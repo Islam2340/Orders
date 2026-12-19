@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="sepia">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f4efe6" />
+  <title>Заявки 1С</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root, [data-theme="light"] {
+      --bg: #f6f6f4;
+      --surface: #ffffff;
+      --surface-2: #ecece8;
+      --border: #dcdcd6;
+      --text: #1f1f1d;
+      --muted: #6c6c65;
+      --accent: #4c6444;
+      --accent-text: #ffffff;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+    }
+    [data-theme="sepia"] {
+      --bg: #f4efe6;
+      --surface: #fbf8f1;
+      --surface-2: #eae2d3;
+      --border: #d9cebc;
+      --text: #2e2922;
+      --muted: #756b5d;
+      --accent: #556b45;
+      --accent-text: #fbf8f1;
+      --warn: #a15415;
+      --warn-bg: #f5e2c4;
+      --danger: #a63429;
+    }
+    [data-theme="dark"] {
+      --bg: #181917;
+      --surface: #222421;
+      --surface-2: #2c2f2a;
+      --border: #3a3d37;
+      --text: #e6e4de;
+      --muted: #98978e;
+      --accent: #748c62;
+      --accent-text: #141613;
+      --warn: #e09f3e;
+      --warn-bg: #3b2f1c;
+      --danger: #e05a4f;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 72px;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+    .header-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .client-btn {
+      flex: 1; text-align: left; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; color: var(--text); font-size: 14px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .client-btn span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+    .icon-btn {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; height: 40px; min-width: 40px;
+      padding: 0 10px; font-size: 14px; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center;
+    }
+    .meta-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); margin-top: 6px;
+    }
+
+    .container { padding: 12px; max-width: 720px; margin: 0 auto; }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input[type="text"], input[type="number"], textarea {
+      width: 100%; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 15px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+
+    .breadcrumbs {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      margin-bottom: 10px; font-size: 13px;
+    }
+    .crumb {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 4px 9px; cursor: pointer; color: var(--text);
+    }
+    .crumb.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; cursor: pointer;
+    }
+    .folder-card {
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 600; background: var(--surface-2);
+    }
+    .prod-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .prod-name { font-size: 15px; font-weight: 500; line-height: 1.3; }
+    .prod-sub { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; background: var(--accent); color: var(--accent-text);
+      white-space: nowrap;
+    }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+
+    .btn {
+      background: var(--accent); color: var(--accent-text);
+      border: none; border-radius: 10px; padding: 11px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
+    }
+    .btn-sec {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); height: 60px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .nav-btn.active { color: var(--accent); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 50; display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .sheet {
+      background: var(--surface); width: 100%; max-width: 600px;
+      border-radius: 18px 18px 0 0; padding: 16px;
+      max-height: 88vh; overflow-y: auto; border-top: 1px solid var(--border);
+    }
+    .sheet-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; }
+
+    .qty-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+    .qty-step {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 10px; padding: 10px 0;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .warn-text {
+      color: var(--warn); background: var(--warn-bg);
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; margin: 8px 0;
+    }
+
+    .photos-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .photo-thumb {
+      position: relative; width: 72px; height: 72px; border-radius: 8px;
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del {
+      position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: rgba(0,0,0,0.7); color: #fff;
+      font-size: 13px; cursor: pointer;
+    }
+
+    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 14px; }
+    .toast {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--bg); padding: 8px 14px;
+      border-radius: 999px; font-size: 13px; z-index: 100; display: none;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <button class="client-btn" id="btnSelectClient">
+      <span>Клиент / Черновик</span>
+      <div id="headerClientName">Не выбран</div>
+    </button>
+    <button class="icon-btn" id="btnLoadBase" title="Загрузить базу JSON">📂</button>
+    <button class="icon-btn" id="btnTheme" title="Сменить тему">◐</button>
+  </div>
+  <div class="meta-bar">
+    <span id="baseDateInfo">База не загружена</span>
+    <span id="draftStatsInfo">Позиций: 0</span>
+  </div>
+  <input type="file" id="fileBaseInput" accept=".json,application/json" class="hidden" />
+</header>
+
+<main class="container">
+  <!-- TAB 1: КАТАЛОГ -->
+  <section id="tabCatalog">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Поиск от 2 символов (можно несколько слов)..." autocomplete="off" />
+      <button class="icon-btn" id="btnClearSearch" title="Очистить">✕</button>
+      <button class="icon-btn" id="btnScan" title="Сканер штрихкода">📷</button>
+    </div>
+    <div id="breadcrumbs" class="breadcrumbs"></div>
+    <div id="catalogList" class="list"></div>
+  </section>
+
+  <!-- TAB 2: ЗАЯВКА -->
+  <section id="tabOrder" class="hidden">
+    <div id="orderItemsList" class="list"></div>
+
+    <div class="card" style="margin-top: 12px; cursor: default;">
+      <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">Комментарий к заявке</label>
+      <textarea id="orderComment" rows="2" placeholder="Условия отгрузки, упаковка, заметки..."></textarea>
+
+      <div style="margin-top: 10px;">
+        <button class="btn btn-sec" id="btnAddPhoto" type="button">📎 Прикрепить фото к комментарию</button>
+        <input type="file" id="photoInput" accept="image/*" multiple class="hidden" />
+        <div id="orderPhotosGrid" class="photos-grid"></div>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <button class="btn" id="btnShare">Поделиться (Excel + фото)</button>
+      <div class="btn-row">
+        <button class="btn btn-sec" id="btnExportXlsx">Скачать Excel</button>
+        <button class="btn btn-sec" id="btnCopyText">Копировать текстом</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-sec" id="btnArchiveOrder">В архив</button>
+        <button class="btn btn-danger" id="btnClearDraft">Очистить заявку</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ИСТОРИЯ -->
+  <section id="tabHistory" class="hidden">
+    <div id="historyList" class="list"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="tabCatalog">📁<span>Каталог</span></button>
+  <button class="nav-btn" data-tab="tabOrder">📝<span id="navOrderLabel">Заявка (0)</span></button>
+  <button class="nav-btn" data-tab="tabHistory">🕘<span>История</span></button>
+</nav>
+
+<!-- MODAL: Ввод количества -->
+<div class="modal-backdrop" id="qtyModal">
+  <div class="sheet">
+    <h3 class="sheet-title" id="qtyModalName">Товар</h3>
+    <div style="font-size:13px; color:var(--muted); margin-bottom:8px;" id="qtyModalStock">Остаток: 0</div>
+    <input type="number" id="qtyInput" inputmode="decimal" step="any" min="0" placeholder="Количество" />
+    <div class="qty-controls">
+      <button class="qty-step" data-delta="-1">-1</button>
+      <button class="qty-step" data-delta="1">+1</button>
+      <button class="qty-step" data-delta="5">+5</button>
+      <button class="qty-step" data-delta="10">+10</button>
+    </div>
+    <div id="qtyWarn" class="warn-text hidden">Внимание: количество превышает остаток в 1С.</div>
+    <input type="text" id="qtyItemComment" placeholder="Комментарий к позиции (необязательно)" style="margin-top:6px;" />
+    <div class="btn-row" style="margin-top:12px;">
+      <button class="btn btn-danger hidden" id="btnQtyRemove">Убрать</button>
+      <button class="btn btn-sec" id="btnQtyCancel">Отмена</button>
+      <button class="btn" id="btnQtySave" style="grid-column: span 2;">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Клиенты и черновики -->
+<div class="modal-backdrop" id="clientModal">
+  <div class="sheet">
+    <h3 class="sheet-title">Черновики и клиенты</h3>
+    <div id="draftsSwitchList" class="list" style="margin-bottom:12px;"></div>
+    <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+    <div style="font-size:13px; font-weight:600; margin-bottom:6px;">Новая заявка / выбрать клиента</div>
+    <input type="text" id="clientSearchInput" placeholder="Поиск клиента от 2 символов или введите имя..." />
+    <div id="clientsList" class="list" style="margin-top:8px; max-height:240px; overflow-y:auto;"></div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-sec" id="btnCloseClientModal">Закрыть</button>
+      <button class="btn" id="btnUseCustomClient">Создать с этим именем</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Просмотр фото -->
+<div class="modal-backdrop" id="photoPreviewModal" style="align-items:center;">
+  <div class="sheet" style="border-radius:14px; text-align:center;">
+    <img id="photoPreviewImg" src="" style="max-width:100%; max-height:70vh; border-radius:8px;" />
+    <div class="btn-row" style="margin-top:10px;">
+      <a id="photoDownloadLink" download="photo.jpg" class="btn btn-sec" style="text-decoration:none; text-align:center;">Скачать</a>
+      <button class="btn" id="btnClosePhotoPreview">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Сканер -->
+<div class="modal-backdrop" id="scannerModal" style="align-items:center;">
+  <div class="sheet" style="border-radius:14px;">
+    <h3 class="sheet-title">Наведите на штрихкод</h3>
+    <video id="scannerVideo" autoplay playsinline style="width:100%; border-radius:10px; background:#000; max-height:50vh;"></video>
+    <button class="btn btn-sec" id="btnCloseScanner" style="margin-top:10px;">Закрыть камеру</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // === IndexedDB ===
+  const DB_NAME = 'Orders1C_PWA';
+  const STORE = 'kv';
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  async function dbGet(key) {
+    const db = await openDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const r = tx.objectStore(STORE).get(key);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function dbSet(key, val) {
+    const db = await openDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(val, key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+
+  // === State ===
+  let base = null; // { d, c: [], g: [[id, parentId, name]], p: [[name, stock, folderId, barcode]] }
+  let folderMap = new Map();
+  let childFolders = new Map();
+  let productsByFolder = new Map();
+  let productsIndexed = [];
+
+  let drafts = [];
+  let activeDraftId = null;
+  let history = [];
+  let currentFolderId = 0;
+  let searchQuery = '';
+  let searchTimer = null;
+  let editingProduct = null;
+  let scannerStream = null;
+
+  const $ = id => document.getElementById(id);
+  const themes = ['sepia', 'light', 'dark'];
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.style.display = 'none', 2200);
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function getActiveDraft() {
+    let d = drafts.find(x => x.id === activeDraftId);
+    if (!d) {
+      d = { id: uid(), client: 'Без клиента', items: [], comment: '', photos: [], updatedAt: Date.now() };
+      drafts.push(d);
+      activeDraftId = d.id;
+    }
+    return d;
+  }
+
+  async function saveDrafts() {
+    const d = getActiveDraft();
+    d.updatedAt = Date.now();
+    await dbSet('drafts', drafts);
+    await dbSet('activeDraftId', activeDraftId);
+    updateHeader();
+  }
+
+  async function saveHistory() {
+    await dbSet('history', history);
+  }
+
+  // === Index base ===
+  function indexBase() {
+    folderMap.clear();
+    childFolders.clear();
+    productsByFolder.clear();
+    productsIndexed = [];
+    if (!base) return;
+
+    (base.g || []).forEach(g => {
+      const id = g[0], parent = g[1] || 0, name = String(g[2] || '');
+      folderMap.set(id, { id, parent, name });
+      if (!childFolders.has(parent)) childFolders.set(parent, []);
+      childFolders.get(parent).push({ id, parent, name });
+    });
+    for (const arr of childFolders.values()) arr.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+
+    (base.p || []).forEach((p, idx) => {
+      const item = {
+        idx,
+        name: String(p[0] || ''),
+        nameLower: String(p[0] || '').toLowerCase(),
+        stock: Number(p[1]) || 0,
+        folderId: p[2] || 0,
+        barcode: p[3] ? String(p[3]) : ''
+      };
+      productsIndexed.push(item);
+      if (!productsByFolder.has(item.folderId)) productsByFolder.set(item.folderId, []);
+      productsByFolder.get(item.folderId).push(item);
+    });
+  }
+
+  function getFolderPath(folderId) {
+    const path = [];
+    let cur = folderId;
+    let guard = 0;
+    while (cur && folderMap.has(cur) && guard++ < 20) {
+      const f = folderMap.get(cur);
+      path.unshift(f);
+      cur = f.parent;
+    }
+    return path;
+  }
+
+  // === Render Header ===
+  function updateHeader() {
+    const d = getActiveDraft();
+    $('headerClientName').textContent = d.client || 'Без клиента';
+    $('baseDateInfo').textContent = base ? `База: ${base.d || 'загружена'} (${productsIndexed.length})` : 'База не загружена';
+    const totalQty = d.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+    $('draftStatsInfo').textContent = `Позиций: ${d.items.length} · Шт: ${totalQty}`;
+    $('navOrderLabel').textContent = `Заявка (${d.items.length})`;
+  }
+
+  // === Render Catalog ===
+  function renderCatalog() {
+    const list = $('catalogList');
+    const crumbs = $('breadcrumbs');
+    list.innerHTML = '';
+    crumbs.innerHTML = '';
+
+    if (!base) {
+      list.innerHTML = `<div class="empty">Нажмите 📂 сверху, чтобы загрузить файл базы (.json) из 1С.</div>`;
+      return;
+    }
+
+    const draft = getActiveDraft();
+    const inDraftMap = new Map(draft.items.map(i => [i.name, i.qty]));
+    const q = searchQuery.trim().toLowerCase();
+
+    if (q.length >= 2) {
+      const tokens = q.split(/\s+/).filter(Boolean);
+      const matches = [];
+      for (const p of productsIndexed) {
+        let ok = true;
+        for (const t of tokens) {
+          if (!p.nameLower.includes(t) && !p.barcode.includes(t)) { ok = false; break; }
+        }
+        if (ok) {
+          matches.push(p);
+          if (matches.length >= 80) break;
+        }
+      }
+      if (!matches.length) {
+        list.innerHTML = `<div class="empty">Ничего не найдено по запросу «${escapeHtml(searchQuery)}»</div>`;
+        return;
+      }
+      matches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true)));
+      if (matches.length === 80) {
+        const note = document.createElement('div');
+        note.className = 'empty';
+        note.style.padding = '10px';
+        note.textContent = 'Показаны первые 80 совпадений. Уточните запрос.';
+        list.appendChild(note);
+      }
+      return;
+    }
+
+    // Breadcrumbs
+    const path = getFolderPath(currentFolderId);
+    const rootBtn = document.createElement('button');
+    rootBtn.className = 'crumb' + (currentFolderId === 0 ? ' active' : '');
+    rootBtn.textContent = 'Все папки';
+    rootBtn.onclick = () => { currentFolderId = 0; renderCatalog(); };
+    crumbs.appendChild(rootBtn);
+
+    path.forEach((f, i) => {
+      const b = document.createElement('button');
+      b.className = 'crumb' + (i === path.length - 1 ? ' active' : '');
+      b.textContent = f.name;
+      b.onclick = () => { currentFolderId = f.id; renderCatalog(); };
+      crumbs.appendChild(b);
+    });
+
+    // Subfolders
+    const subs = childFolders.get(currentFolderId) || [];
+    subs.forEach(f => {
+      const card = document.createElement('div');
+      card.className = 'card folder-card';
+      card.innerHTML = `<span>📁 ${escapeHtml(f.name)}</span><span style="color:var(--muted)">›</span>`;
+      card.onclick = () => { currentFolderId = f.id; renderCatalog(); };
+      list.appendChild(card);
+    });
+
+    // Products in current folder
+    const prods = productsByFolder.get(currentFolderId) || [];
+    prods.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false)));
+
+    if (!subs.length && !prods.length) {
+      list.innerHTML = `<div class="empty">Папка пуста</div>`;
+    }
+  }
+
+  function createProductCard(p, inOrderQty, showFolder) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const folderName = showFolder && folderMap.has(p.folderId) ? folderMap.get(p.folderId).name : '';
+    const overStock = inOrderQty && inOrderQty > p.stock;
+    card.innerHTML = `
+      <div class="prod-top">
+        <div class="prod-name">${escapeHtml(p.name)}</div>
+        ${inOrderQty ? `<span class="badge ${overStock ? 'badge-warn' : ''}">В заявке: ${inOrderQty}</span>` : ''}
+      </div>
+      <div class="prod-sub">
+        <span>Остаток: <b>${p.stock}</b></span>
+        ${folderName ? `<span>📁 ${escapeHtml(folderName)}</span>` : ''}
+      </div>
+    `;
+    card.onclick = () => openQtyModal(p);
+    return card;
+  }
+
+  // === Qty Modal ===
+  function openQtyModal(product) {
+    editingProduct = product;
+    const draft = getActiveDraft();
+    const existing = draft.items.find(i => i.name === product.name);
+
+    $('qtyModalName').textContent = product.name;
+    $('qtyModalStock').textContent = `Остаток в 1С: ${product.stock}`;
+    $('qtyInput').value = existing ? existing.qty : 1;
+    $('qtyItemComment').value = existing ? (existing.comment || '') : '';
+    $('btnQtyRemove').classList.toggle('hidden', !existing);
+    checkQtyWarning();
+    $('qtyModal').classList.add('open');
+    setTimeout(() => { $('qtyInput').focus(); $('qtyInput').select(); }, 50);
+  }
+
+  function checkQtyWarning() {
+    if (!editingProduct) return;
+    const val = Number($('qtyInput').value) || 0;
+    $('qtyWarn').classList.toggle('hidden', val <= editingProduct.stock);
+  }
+
+  $('qtyInput').addEventListener('input', checkQtyWarning);
+  document.querySelectorAll('.qty-step').forEach(btn => {
+    btn.onclick = () => {
+      const cur = Number($('qtyInput').value) || 0;
+      const next = Math.max(0, cur + Number(btn.dataset.delta));
+      $('qtyInput').value = next;
+      checkQtyWarning();
+    };
+  });
+
+  $('btnQtyCancel').onclick = () => $('qtyModal').classList.remove('open');
+  $('btnQtyRemove').onclick = async () => {
+    const draft = getActiveDraft();
+    draft.items = draft.items.filter(i => i.name !== editingProduct.name);
+    await saveDrafts();
+    $('qtyModal').classList.remove('open');
+    renderCatalog();
+    renderOrder();
+  };
+  $('btnQtySave').onclick = async () => {
+    const qty = Number($('qtyInput').value);
+    const comment = $('qtyItemComment').value.trim();
+    const draft = getActiveDraft();
+    if (!qty || qty <= 0) {
+      draft.items = draft.items.filter(i => i.name !== editingProduct.name);
+    } else {
+      const idx = draft.items.findIndex(i => i.name === editingProduct.name);
+      const entry = { name: editingProduct.name, qty, stock: editingProduct.stock, comment };
+      if (idx >= 0) draft.items[idx] = entry;
+      else draft.items.push(entry);
+    }
+    await saveDrafts();
+    $('qtyModal').classList.remove('open');
+    renderCatalog();
+    renderOrder();
+    toast('Сохранено');
+  };
+
+  // === Render Order ===
+  function renderOrder() {
+    const draft = getActiveDraft();
+    const list = $('orderItemsList');
+    list.innerHTML = '';
+
+    if (!draft.items.length) {
+      list.innerHTML = `<div class="empty">В заявке пока нет позиций. Добавьте их из каталога.</div>`;
+    } else {
+      draft.items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const over = item.stock !== undefined && item.qty > item.stock;
+        card.innerHTML = `
+          <div class="prod-top">
+            <div class="prod-name">${escapeHtml(item.name)}</div>
+            <span class="badge ${over ? 'badge-warn' : ''}">${item.qty} шт.</span>
+          </div>
+          ${item.comment ? `<div class="prod-sub">💬 ${escapeHtml(item.comment)}</div>` : ''}
+        `;
+        card.onclick = () => {
+          const prod = productsIndexed.find(p => p.name === item.name) || { name: item.name, stock: item.stock || 0 };
+          openQtyModal(prod);
+        };
+        list.appendChild(card);
+      });
+    }
+
+    $('orderComment').value = draft.comment || '';
+    renderOrderPhotos();
+  }
+
+  function renderOrderPhotos() {
+    const draft = getActiveDraft();
+    const grid = $('orderPhotosGrid');
+    grid.innerHTML = '';
+    (draft.photos || []).forEach((dataUrl, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'photo-thumb';
+      wrap.innerHTML = `<img src="${dataUrl}" /><button class="photo-del" title="Удалить">×</button>`;
+      wrap.querySelector('img').onclick = () => {
+        $('photoPreviewImg').src = dataUrl;
+        $('photoDownloadLink').href = dataUrl;
+        $('photoDownloadLink').download = `photo_${i + 1}.jpg`;
+        $('photoPreviewModal').classList.add('open');
+      };
+      wrap.querySelector('.photo-del').onclick = async (e) => {
+        e.stopPropagation();
+        draft.photos.splice(i, 1);
+        await saveDrafts();
+        renderOrderPhotos();
+      };
+      grid.appendChild(wrap);
+    });
+  }
+
+  $('orderComment').addEventListener('input', () => {
+    getActiveDraft().comment = $('orderComment').value;
+    saveDrafts();
+  });
+
+  // === Photo Compression ===
+  $('btnAddPhoto').onclick = () => $('photoInput').click();
+  $('photoInput').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const draft = getActiveDraft();
+    draft.photos = draft.photos || [];
+    for (const file of files) {
+      const compressed = await compressImage(file, 1200, 0.75);
+      draft.photos.push(compressed);
+    }
+    e.target.value = '';
+    await saveDrafts();
+    renderOrderPhotos();
+    toast(`Добавлено фото: ${files.length}`);
+  });
+
+  function compressImage(file, maxSide, quality) {
+    return new Promise((res, rej) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w > h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          res(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = rej;
+        img.src = reader.result;
+      };
+      reader.onerror = rej;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function dataUrlToFile(dataUrl, filename) {
+    const [meta, b64] = dataUrl.split(',');
+    const mime = meta.match(/:(.*?);/)[1];
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], filename, { type: mime });
+  }
+
+  // === Excel & Share ===
+  function buildWorkbookBlob(order) {
+    if (typeof XLSX === 'undefined') {
+      toast('Нет библиотеки Excel (откройте один раз с интернетом)');
+      return null;
+    }
+    const hasComments = order.items.some(i => i.comment);
+    const rows = [hasComments ? ['Наименование', 'Количество', 'Комментарий'] : ['Наименование', 'Количество']];
+    order.items.forEach(i => {
+      rows.push(hasComments ? [i.name, Number(i.qty), i.comment || ''] : [i.name, Number(i.qty)]);
+    });
+
+    const wb = XLSX.utils.book_new();
+    const ws1 = XLSX.utils.aoa_to_sheet(rows);
+    ws1['!cols'] = [{ wch: 48 }, { wch: 12 }, { wch: 28 }];
+    XLSX.utils.book_append_sheet(wb, ws1, 'Заявка');
+
+    const dateStr = new Date().toLocaleString('ru-RU');
+    const ws2 = XLSX.utils.aoa_to_sheet([
+      ['Клиент', order.client || ''],
+      ['Дата', dateStr],
+      ['Комментарий', order.comment || ''],
+      ['Фото прикреплено', (order.photos || []).length]
+    ]);
+    ws2['!cols'] = [{ wch: 18 }, { wch: 45 }];
+    XLSX.utils.book_append_sheet(wb, ws2, 'Инфо');
+
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const safeClient = (order.client || 'Клиент').replace(/[^\wа-яА-ЯёЁ-]+/g, '_').slice(0, 30);
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const filename = `Заявка_${safeClient}_${dd}-${mm}.xlsx`;
+    return {
+      blob: new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      filename
+    };
+  }
+
+  function downloadExcel(order) {
+    if (!order.items.length) return toast('Заявка пуста');
+    const res = buildWorkbookBlob(order);
+    if (!res) return;
+    const url = URL.createObjectURL(res.blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = res.filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('Excel сохранен');
+  }
+
+  $('btnExportXlsx').onclick = () => downloadExcel(getActiveDraft());
+
+  $('btnShare').onclick = async () => {
+    const order = getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    const res = buildWorkbookBlob(order);
+    if (!res) return;
+
+    const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
+    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
+    const allFiles = [xlsxFile, ...photoFiles];
+
+    if (navigator.canShare && navigator.canShare({ files: allFiles })) {
+      try {
+        await navigator.share({ files: allFiles, title: res.filename, text: `Заявка: ${order.client}` });
+        return;
+      } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (navigator.canShare && navigator.canShare({ files: [xlsxFile] })) {
+      try {
+        await navigator.share({ files: [xlsxFile], title: res.filename });
+        return;
+      } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    downloadExcel(order);
+  };
+
+  $('btnCopyText').onclick = async () => {
+    const o = getActiveDraft();
+    if (!o.items.length) return toast('Заявка пуста');
+    const lines = [`Заявка: ${o.client}`];
+    o.items.forEach((i, idx) => {
+      lines.push(`${idx + 1}. ${i.name} — ${i.qty} шт.${i.comment ? ` (${i.comment})` : ''}`);
+    });
+    if (o.comment) lines.push(`\nКомментарий: ${o.comment}`);
+    await navigator.clipboard.writeText(lines.join('\n'));
+    toast('Скопировано в буфер');
+  };
+
+  $('btnArchiveOrder').onclick = async () => {
+    const o = getActiveDraft();
+    if (!o.items.length) return toast('Заявка пуста');
+    history.unshift({
+      ...JSON.parse(JSON.stringify(o)),
+      archivedAt: new Date().toLocaleString('ru-RU')
+    });
+    await saveHistory();
+    drafts = drafts.filter(x => x.id !== o.id);
+    activeDraftId = drafts[0] ? drafts[0].id : null;
+    await saveDrafts();
+    renderCatalog();
+    renderOrder();
+    renderHistory();
+    toast('Заявка перенесена в архив');
+  };
+
+  $('btnClearDraft').onclick = async () => {
+    const o = getActiveDraft();
+    if (!confirm('Очистить текущую заявку?')) return;
+    o.items = []; o.comment = ''; o.photos = [];
+    await saveDrafts();
+    renderCatalog();
+    renderOrder();
+  };
+
+  // === History ===
+  function renderHistory() {
+    const list = $('historyList');
+    list.innerHTML = '';
+    if (!history.length) {
+      list.innerHTML = `<div class="empty">Архив заявок пуст</div>`;
+      return;
+    }
+    history.forEach((h, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.cursor = 'default';
+      const totalQty = h.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      card.innerHTML = `
+        <div class="prod-top">
+          <div class="prod-name">${escapeHtml(h.client)}</div>
+          <span class="badge">${h.items.length} поз. / ${totalQty} шт.</span>
+        </div>
+        <div class="prod-sub">${escapeHtml(h.archivedAt || '')}${h.photos?.length ? ` · 📷 ${h.photos.length}` : ''}</div>
+        ${h.comment ? `<div class="prod-sub">💬 ${escapeHtml(h.comment)}</div>` : ''}
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn btn-sec btn-repeat">Повторить</button>
+          <button class="btn btn-sec btn-xls">Excel</button>
+        </div>
+      `;
+      card.querySelector('.btn-repeat').onclick = async () => {
+        const clone = {
+          id: uid(),
+          client: h.client,
+          items: JSON.parse(JSON.stringify(h.items)),
+          comment: h.comment || '',
+          photos: [],
+          updatedAt: Date.now()
+        };
+        drafts.unshift(clone);
+        activeDraftId = clone.id;
+        await saveDrafts();
+        switchTab('tabOrder');
+        toast('Создан черновик по архиву');
+      };
+      card.querySelector('.btn-xls').onclick = () => downloadExcel(h);
+      list.appendChild(card);
+    });
+  }
+
+  // === Clients & Drafts Modal ===
+  $('btnSelectClient').onclick = () => {
+    renderDraftsModal();
+    $('clientSearchInput').value = '';
+    renderClientsList('');
+    $('clientModal').classList.add('open');
+  };
+  $('btnCloseClientModal').onclick = () => $('clientModal').classList.remove('open');
+
+  function renderDraftsModal() {
+    const box = $('draftsSwitchList');
+    box.innerHTML = '';
+    drafts.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'card';
+      row.style.borderColor = d.id === activeDraftId ? 'var(--accent)' : 'var(--border)';
+      row.innerHTML = `
+        <div class="prod-top">
+          <div class="prod-name">${escapeHtml(d.client)}</div>
+          <span class="badge">${d.items.length} поз.</span>
+        </div>
+      `;
+      row.onclick = async () => {
+        activeDraftId = d.id;
+        await saveDrafts();
+        $('clientModal').classList.remove('open');
+        renderCatalog(); renderOrder();
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function renderClientsList(q) {
+    const box = $('clientsList');
+    box.innerHTML = '';
+    const clients = (base?.c || []).map(c => Array.isArray(c) ? String(c[1] || c[0]) : String(c));
+    const trimmed = q.trim().toLowerCase();
+    const filtered = trimmed.length >= 2
+      ? clients.filter(c => c.toLowerCase().includes(trimmed)).slice(0, 60)
+      : clients.slice(0, 40);
+
+    filtered.forEach(name => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.style.padding = '9px 12px';
+      el.textContent = name;
+      el.onclick = () => selectOrCreateDraftForClient(name);
+      box.appendChild(el);
+    });
+  }
+
+  async function selectOrCreateDraftForClient(name) {
+    const cur = getActiveDraft();
+    if (!cur.items.length && cur.client === 'Без клиента') {
+      cur.client = name;
+    } else {
+      const existing = drafts.find(d => d.client === name);
+      if (existing) activeDraftId = existing.id;
+      else {
+        const nd = { id: uid(), client: name, items: [], comment: '', photos: [], updatedAt: Date.now() };
+        drafts.unshift(nd);
+        activeDraftId = nd.id;
+      }
+    }
+    await saveDrafts();
+    $('clientModal').classList.remove('open');
+    renderCatalog(); renderOrder();
+  }
+
+  $('clientSearchInput').addEventListener('input', e => renderClientsList(e.target.value));
+  $('btnUseCustomClient').onclick = () => {
+    const name = $('clientSearchInput').value.trim();
+    if (!name) return toast('Введите имя клиента');
+    selectOrCreateDraftForClient(name);
+  };
+
+  // === Search & Scanner ===
+  $('searchInput').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      searchQuery = e.target.value;
+      renderCatalog();
+    }, 150);
+  });
+  $('btnClearSearch').onclick = () => {
+    $('searchInput').value = '';
+    searchQuery = '';
+    renderCatalog();
+  };
+
+  $('btnScan').onclick = async () => {
+    if (!('BarcodeDetector' in window)) {
+      return toast('Сканер камеры не поддерживается этим браузером');
+    }
+    try {
+      scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      $('scannerVideo').srcObject = scannerStream;
+      $('scannerModal').classList.add('open');
+      const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code'] });
+      const scanLoop = async () => {
+        if (!scannerStream) return;
+        try {
+          const codes = await detector.detect($('scannerVideo'));
+          if (codes.length) {
+            const val = codes[0].rawValue;
+            stopScanner();
+            $('searchInput').value = val;
+            searchQuery = val;
+            renderCatalog();
+            toast(`Найден код: ${val}`);
+            return;
+          }
+        } catch {}
+        requestAnimationFrame(scanLoop);
+      };
+      requestAnimationFrame(scanLoop);
+    } catch {
+      toast('Нет доступа к камере');
+    }
+  };
+  function stopScanner() {
+    if (scannerStream) {
+      scannerStream.getTracks().forEach(t => t.stop());
+      scannerStream = null;
+    }
+    $('scannerModal').classList.remove('open');
+  }
+  $('btnCloseScanner').onclick = stopScanner;
+  $('btnClosePhotoPreview').onclick = () => $('photoPreviewModal').classList.remove('open');
+
+  // === Load Base JSON ===
+  $('btnLoadBase').onclick = () => $('fileBaseInput').click();
+  $('fileBaseInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.p)) throw new Error('bad format');
+      base = parsed;
+      await dbSet('base', base);
+      currentFolderId = 0;
+      indexBase();
+      updateHeader();
+      renderCatalog();
+      toast(`База загружена: ${productsIndexed.length} поз.`);
+    } catch {
+      toast('Ошибка чтения JSON-файла');
+    }
+    e.target.value = '';
+  });
+
+  // === Theme & Tabs ===
+  $('btnTheme').onclick = async () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'sepia';
+    const next = themes[(themes.indexOf(cur) + 1) % themes.length];
+    document.documentElement.setAttribute('data-theme', next);
+    await dbSet('theme', next);
+  };
+
+  function switchTab(tabId) {
+    ['tabCatalog', 'tabOrder', 'tabHistory'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    if (tabId === 'tabOrder') renderOrder();
+    if (tabId === 'tabHistory') renderHistory();
+  }
+  document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  // === Init ===
+  (async () => {
+    const savedTheme = await dbGet('theme');
+    if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    base = (await dbGet('base')) || null;
+    drafts = (await dbGet('drafts')) || [];
+    activeDraftId = (await dbGet('activeDraftId')) || null;
+    history = (await dbGet('history')) || [];
+    indexBase();
+    updateHeader();
+    renderCatalog();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  })();
+})();
+</script>
+</body>
+</html>
