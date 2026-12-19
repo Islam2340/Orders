@@ -6,7 +6,10 @@
   <meta name="theme-color" content="#f4efe6" />
   <title>Заявки 1С</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root, [data-theme="light"] {
       --bg: #f6f6f4;
@@ -202,6 +205,7 @@
     </button>
     <button class="icon-btn" id="btnLoadBase" title="Загрузить базу JSON">📂</button>
     <button class="icon-btn" id="btnTheme" title="Сменить тему">◐</button>
+    <button class="icon-btn" id="btnUpdateApp" title="Обновить приложение">🔄</button>
   </div>
   <div class="meta-bar">
     <span id="baseDateInfo">База не загружена</span>
@@ -315,7 +319,8 @@
 <div class="modal-backdrop" id="scannerModal" style="align-items:center;">
   <div class="sheet" style="border-radius:14px;">
     <h3 class="sheet-title">Наведите на штрихкод</h3>
-    <video id="scannerVideo" autoplay playsinline style="width:100%; border-radius:10px; background:#000; max-height:50vh;"></video>
+    <video id="scannerVideo" autoplay playsinline class="hidden" style="width:100%; border-radius:10px; background:#000; max-height:50vh;"></video>
+    <div id="qrReader" class="hidden" style="width:100%; border-radius:10px; overflow:hidden; background:#000;"></div>
     <button class="btn btn-sec" id="btnCloseScanner" style="margin-top:10px;">Закрыть камеру</button>
   </div>
 </div>
@@ -979,43 +984,113 @@
     renderCatalog();
   };
 
+  let html5QrCode = null;
+
+  function handleScannedCode(val) {
+    const code = String(val || '').trim();
+    if (!code) return;
+    stopScanner();
+
+    const exact = productsIndexed.filter(p => p.barcode && p.barcode === code);
+    if (exact.length === 1) {
+      openQtyModal(exact[0]);
+      toast(`Найден: ${exact[0].name}`);
+      return;
+    }
+    const partial = productsIndexed.filter(p => p.barcode && p.barcode.includes(code));
+    if (partial.length === 1) {
+      openQtyModal(partial[0]);
+      toast(`Найден: ${partial[0].name}`);
+      return;
+    }
+
+    $('searchInput').value = code;
+    searchQuery = code;
+    renderCatalog();
+    toast(partial.length ? `Найдено позиций: ${partial.length}` : `Код ${code} не найден в базе`);
+  }
+
   $('btnScan').onclick = async () => {
-    if (!('BarcodeDetector' in window)) {
-      return toast('Сканер камеры не поддерживается этим браузером');
+    $('scannerModal').classList.add('open');
+
+    // 1. Нативный BarcodeDetector (быстро на Android Chrome/Edge)
+    if ('BarcodeDetector' in window) {
+      try {
+        $('scannerVideo').classList.remove('hidden');
+        $('qrReader').classList.add('hidden');
+        scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        $('scannerVideo').srcObject = scannerStream;
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code'] });
+        const scanLoop = async () => {
+          if (!scannerStream) return;
+          try {
+            const codes = await detector.detect($('scannerVideo'));
+            if (codes.length) {
+              handleScannedCode(codes[0].rawValue);
+              return;
+            }
+          } catch {}
+          requestAnimationFrame(scanLoop);
+        };
+        requestAnimationFrame(scanLoop);
+        return;
+      } catch {
+        stopScanner();
+        return toast('Нет доступа к камере');
+      }
+    }
+
+    // 2. Универсальный сканер Html5Qrcode (работает на iPhone Safari и остальных браузерах)
+    if (typeof Html5Qrcode === 'undefined') {
+      stopScanner();
+      return toast('Библиотека сканера не загружена (откройте раз с интернетом)');
     }
     try {
-      scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      $('scannerVideo').srcObject = scannerStream;
-      $('scannerModal').classList.add('open');
-      const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code'] });
-      const scanLoop = async () => {
-        if (!scannerStream) return;
-        try {
-          const codes = await detector.detect($('scannerVideo'));
-          if (codes.length) {
-            const val = codes[0].rawValue;
-            stopScanner();
-            $('searchInput').value = val;
-            searchQuery = val;
-            renderCatalog();
-            toast(`Найден код: ${val}`);
-            return;
-          }
-        } catch {}
-        requestAnimationFrame(scanLoop);
-      };
-      requestAnimationFrame(scanLoop);
+      $('scannerVideo').classList.add('hidden');
+      $('qrReader').classList.remove('hidden');
+      html5QrCode = new Html5Qrcode('qrReader');
+      await html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 150 } },
+        (decodedText) => handleScannedCode(decodedText),
+        () => {}
+      );
     } catch {
+      stopScanner();
       toast('Нет доступа к камере');
     }
   };
+
   function stopScanner() {
     if (scannerStream) {
       scannerStream.getTracks().forEach(t => t.stop());
       scannerStream = null;
     }
+    if (html5QrCode) {
+      const inst = html5QrCode;
+      html5QrCode = null;
+      inst.stop().then(() => inst.clear()).catch(() => {});
+    }
+    $('scannerVideo').classList.add('hidden');
+    $('qrReader').classList.add('hidden');
     $('scannerModal').classList.remove('open');
   }
+
+  // === Update App (с сохранением всех данных в IndexedDB) ===
+  $('btnUpdateApp').onclick = async () => {
+    toast('Обновление приложения...');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+    } catch {}
+    setTimeout(() => location.reload(), 300);
+  };
   $('btnCloseScanner').onclick = stopScanner;
   $('btnClosePhotoPreview').onclick = () => $('photoPreviewModal').classList.remove('open');
 
