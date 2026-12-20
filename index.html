@@ -263,6 +263,24 @@
       padding: 8px 10px; border-radius: 8px; font-size: 13px; margin: 8px 0;
     }
 
+    .order-toolbar {
+      display: flex; gap: 6px; margin-bottom: 10px; align-items: center;
+    }
+    .order-toolbar .btn { flex: 1; padding: 10px 8px; font-size: 13px; }
+    .swipe-wrap {
+      position: relative; overflow: hidden; border-radius: 12px;
+      touch-action: pan-y;
+    }
+    .swipe-bg {
+      position: absolute; inset: 0; background: var(--danger); color: #fff;
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 18px; font-size: 13px; font-weight: 700;
+      border-radius: 12px;
+    }
+    .swipe-fg {
+      position: relative; z-index: 2; transition: transform 0.18s ease;
+    }
+    .swipe-fg.dragging { transition: none; }
     .photos-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .photo-thumb {
       position: relative; width: 72px; height: 72px; border-radius: 8px;
@@ -320,9 +338,11 @@
 
   <!-- TAB 2: ЗАЯВКА -->
   <section id="tabOrder" class="hidden">
-    <div class="btn-row" style="margin-top: 0; margin-bottom: 10px;">
-      <button class="btn" id="btnOrderAddItems" type="button">➕ Добавить позиции</button>
+    <div class="order-toolbar">
+      <button class="btn" id="btnOrderAddItems" type="button">➕ Позиции</button>
       <button class="btn btn-sec" id="btnOrderVoice" type="button">🎤 Голосом</button>
+      <button class="icon-btn" id="btnOrderScan" type="button" title="Сканер штрихкода">📷</button>
+      <button class="icon-btn" id="btnOrderSort" type="button" title="Сортировать по алфавиту">А-Я</button>
     </div>
     <div id="orderItemsList" class="list"></div>
 
@@ -331,7 +351,11 @@
       <textarea id="orderComment" rows="2" placeholder="Условия отгрузки, упаковка, заметки..."></textarea>
 
       <div style="margin-top: 10px;">
-        <button class="btn btn-sec" id="btnAddPhoto" type="button">📎 Прикрепить фото к комментарию</button>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-sec" id="btnTakePhoto" type="button">📷 Сфоткать</button>
+          <button class="btn btn-sec" id="btnAddPhoto" type="button">🖼️ Из галереи</button>
+        </div>
+        <input type="file" id="cameraPhotoInput" accept="image/*" capture="environment" class="hidden" />
         <input type="file" id="photoInput" accept="image/*" multiple class="hidden" />
         <div id="orderPhotosGrid" class="photos-grid"></div>
       </div>
@@ -971,8 +995,15 @@
       list.innerHTML = `<div class="empty">В заявке пока нет позиций. Добавьте их из каталога.</div>`;
     } else {
       draft.items.forEach(item => {
+        const wrap = document.createElement('div');
+        wrap.className = 'swipe-wrap';
+
+        const bg = document.createElement('div');
+        bg.className = 'swipe-bg';
+        bg.textContent = '🗑 Удалить';
+
         const card = document.createElement('div');
-        card.className = 'card';
+        card.className = 'card swipe-fg';
         const over = item.stock !== undefined && item.qty > item.stock;
         card.innerHTML = `
           <div class="prod-top">
@@ -981,11 +1012,56 @@
           </div>
           ${item.comment ? `<div class="prod-sub">💬 ${escapeHtml(item.comment)}</div>` : ''}
         `;
+
+        let startX = 0, startY = 0, dx = 0, swiping = false, moved = false;
+        card.addEventListener('touchstart', (e) => {
+          const t = e.touches[0];
+          startX = t.clientX; startY = t.clientY; dx = 0; swiping = false; moved = false;
+        }, { passive: true });
+
+        card.addEventListener('touchmove', (e) => {
+          const t = e.touches[0];
+          const diffX = t.clientX - startX;
+          const diffY = t.clientY - startY;
+          if (!swiping) {
+            if (Math.abs(diffX) > 12 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
+              swiping = true;
+              moved = true;
+              card.classList.add('dragging');
+            } else {
+              return;
+            }
+          }
+          dx = Math.min(0, diffX);
+          card.style.transform = `translateX(${dx}px)`;
+        }, { passive: true });
+
+        card.addEventListener('touchend', async () => {
+          card.classList.remove('dragging');
+          if (swiping && dx < -90) {
+            card.style.transform = 'translateX(-100%)';
+            setTimeout(async () => {
+              draft.items = draft.items.filter(i => i.name !== item.name);
+              await saveDrafts();
+              renderCatalog();
+              renderOrder();
+              toast(`Удалено: ${item.name}`);
+            }, 160);
+          } else {
+            card.style.transform = '';
+          }
+          swiping = false;
+        });
+
         card.onclick = () => {
+          if (moved) { moved = false; return; }
           const prod = productsIndexed.find(p => p.name === item.name) || { name: item.name, stock: item.stock || 0 };
           openQtyModal(prod);
         };
-        list.appendChild(card);
+
+        wrap.appendChild(bg);
+        wrap.appendChild(card);
+        list.appendChild(wrap);
       });
     }
 
@@ -1023,8 +1099,25 @@
   });
 
   // === Photo Compression ===
+  async function handlePhotoFiles(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const draft = getActiveDraft();
+    draft.photos = draft.photos || [];
+    for (const file of files) {
+      const compressed = await compressImage(file, 1200, 0.75);
+      draft.photos.push(compressed);
+    }
+    e.target.value = '';
+    await saveDrafts();
+    renderOrderPhotos();
+    toast(`Добавлено фото: ${files.length}`);
+  }
+  $('btnTakePhoto').onclick = () => $('cameraPhotoInput').click();
   $('btnAddPhoto').onclick = () => $('photoInput').click();
-  $('photoInput').addEventListener('change', async (e) => {
+  $('cameraPhotoInput').addEventListener('change', handlePhotoFiles);
+  $('photoInput').addEventListener('change', handlePhotoFiles);
+  if (false) $('photoInput').addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     const draft = getActiveDraft();
@@ -1124,29 +1217,87 @@
 
   $('btnExportXlsx').onclick = () => downloadExcel(getActiveDraft());
 
+  function formatOrderText(o) {
+    const lines = [`Заявка: ${o.client}`];
+    o.items.forEach((i, idx) => {
+      lines.push(`${idx + 1}. ${i.name} — ${i.qty} шт.${i.comment ? ` (${i.comment})` : ''}`);
+    });
+    if (o.comment) lines.push(`
+Комментарий: ${o.comment}`);
+    return lines.join('
+');
+  }
+
+  function buildCsvFile(order, baseFilename) {
+    const hasComments = order.items.some(i => i.comment);
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [hasComments ? ['Наименование', 'Количество', 'Комментарий'] : ['Наименование', 'Количество']];
+    order.items.forEach(i => {
+      rows.push(hasComments ? [i.name, i.qty, i.comment || ''] : [i.name, i.qty]);
+    });
+    const csv = '﻿' + rows.map(r => r.map(esc).join(';')).join('
+');
+    const csvName = baseFilename.replace(/\.xlsx$/i, '.csv');
+    return new File([csv], csvName, { type: 'text/csv;charset=utf-8' });
+  }
+
   $('btnShare').onclick = async () => {
     const order = getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
+    const orderText = formatOrderText(order);
+
+    if (!navigator.share) {
+      downloadExcel(order);
+      return toast('Браузер не поддерживает меню «Поделиться»');
+    }
+
     const res = buildWorkbookBlob(order);
-    if (!res) return;
-
-    const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
     const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
-    const allFiles = [xlsxFile, ...photoFiles];
 
-    if (navigator.canShare && navigator.canShare({ files: allFiles })) {
-      try {
-        await navigator.share({ files: allFiles, title: res.filename, text: `Заявка: ${order.client}` });
-        return;
-      } catch (e) { if (e.name === 'AbortError') return; }
+    // 1. Пробуем отправить Excel + фото (или только Excel)
+    if (res) {
+      const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
+      const variants = photoFiles.length ? [[xlsxFile, ...photoFiles], [xlsxFile]] : [[xlsxFile]];
+      for (const files of variants) {
+        try {
+          if (!navigator.canShare || navigator.canShare({ files })) {
+            await navigator.share({ files, title: res.filename, text: `Заявка: ${order.client}` });
+            return;
+          }
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+        }
+      }
+
+      // 2. Android Chrome часто блокирует .xlsx в Web Share API — пробуем .csv (открывается в Excel) + фото
+      const csvFile = buildCsvFile(order, res.filename);
+      const csvVariants = photoFiles.length ? [[csvFile, ...photoFiles], [csvFile]] : [[csvFile]];
+      for (const files of csvVariants) {
+        try {
+          if (!navigator.canShare || navigator.canShare({ files })) {
+            await navigator.share({ files, title: csvFile.name, text: orderText });
+            return;
+          }
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+        }
+      }
     }
-    if (navigator.canShare && navigator.canShare({ files: [xlsxFile] })) {
+
+    // 3. Если файлы запрещены — отправляем текстом (с фото, если возможно, или чистым текстом)
+    if (photoFiles.length) {
       try {
-        await navigator.share({ files: [xlsxFile], title: res.filename });
+        await navigator.share({ files: photoFiles, title: `Заявка: ${order.client}`, text: orderText });
         return;
-      } catch (e) { if (e.name === 'AbortError') return; }
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
     }
-    downloadExcel(order);
+    try {
+      await navigator.share({ title: `Заявка: ${order.client}`, text: orderText });
+    } catch (e) {
+      if (e.name !== 'AbortError') downloadExcel(order);
+    }
   };
 
   $('btnCopyText').onclick = async () => {
@@ -1671,6 +1822,15 @@
   $('btnVoice').onclick = openVoiceModal;
   $('btnOrderVoice').onclick = openVoiceModal;
   $('btnOrderAddItems').onclick = () => switchTab('tabCatalog');
+  $('btnOrderScan').onclick = () => $('btnScan').click();
+  $('btnOrderSort').onclick = async () => {
+    const draft = getActiveDraft();
+    if (draft.items.length < 2) return toast('Нечего сортировать');
+    draft.items.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    await saveDrafts();
+    renderOrder();
+    toast('Отсортировано по алфавиту');
+  };
   $('btnVoiceOpenSettings').onclick = () => {
     stopVoiceRecording();
     openSettingsModal();
@@ -1697,53 +1857,78 @@
     $('btnVoiceRecord').classList.remove('btn-rec');
   }
 
-  $('btnVoiceRecord').onclick = () => {
-    if (isRecording) {
-      stopVoiceRecording();
-      return;
-    }
+  let voiceCommittedText = '';
+
+  function startSpeechSession() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      return toast('Нажмите на поле текста и используйте микрофон на клавиатуре');
+      $('voiceText').focus();
+      return toast('Используйте микрофон 🎤 на клавиатуре телефона');
     }
     try {
-      const baseText = $('voiceText').value.trim();
-      let finalChunk = '';
       speechRec = new SR();
       speechRec.lang = 'ru-RU';
-      speechRec.continuous = true;
+      speechRec.continuous = false;
       speechRec.interimResults = true;
+      speechRec.maxAlternatives = 1;
 
       speechRec.onstart = () => {
         isRecording = true;
         $('btnVoiceRecord').textContent = '⏹ Остановить запись (слушаю...)';
         $('btnVoiceRecord').classList.add('btn-rec');
       };
+
       speechRec.onresult = (e) => {
         let interim = '';
-        finalChunk = '';
-        for (let i = 0; i < e.results.length; i++) {
+        let newlyFinal = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
           const t = e.results[i][0].transcript;
-          if (e.results[i].isFinal) finalChunk += t + ' ';
+          if (e.results[i].isFinal) newlyFinal += t + ' ';
           else interim += t;
         }
-        const prefix = baseText ? baseText + ' ' : '';
-        $('voiceText').value = (prefix + finalChunk + interim).trim();
+        if (newlyFinal) {
+          voiceCommittedText = (voiceCommittedText + ' ' + newlyFinal).trim();
+        }
+        $('voiceText').value = (voiceCommittedText + (interim ? ' ' + interim : '')).trim();
       };
+
       speechRec.onerror = (e) => {
-        if (e.error !== 'no-speech' && e.error !== 'aborted') {
+        if (e.error === 'no-speech') return;
+        if (e.error === 'aborted') return;
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          toast('Нет доступа к микрофону. Разрешите микрофон в настройках браузера или диктуйте с клавиатуры');
+        } else if (e.error === 'network') {
+          toast('Для встроенного микрофона нужен интернет (или диктуйте с клавиатуры)');
+        } else {
           toast('Ошибка микрофона: ' + e.error);
         }
         stopVoiceRecording();
       };
+
       speechRec.onend = () => {
-        if (isRecording) stopVoiceRecording();
+        if (isRecording) {
+          // Автоперезапуск сессии на Android, чтобы можно было диктовать длинный список без обрыва
+          setTimeout(() => {
+            if (isRecording) startSpeechSession();
+          }, 120);
+        }
       };
+
       speechRec.start();
     } catch {
       stopVoiceRecording();
-      toast('Не удалось запустить микрофон');
+      $('voiceText').focus();
+      toast('Используйте микрофон 🎤 на клавиатуре телефона');
     }
+  }
+
+  $('btnVoiceRecord').onclick = () => {
+    if (isRecording) {
+      stopVoiceRecording();
+      return;
+    }
+    voiceCommittedText = $('voiceText').value.trim();
+    startSpeechSession();
   };
 
   // Russian words -> digits converter (1..999 + colloquial)
