@@ -416,7 +416,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v27</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v28</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -737,7 +737,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v27</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v28</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -818,7 +818,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v27</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v28</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -855,7 +855,7 @@
     </div>
 
     
-    <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
+    <div id="cloudSettingsBlock"><div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
       <div style="font-size:14px; font-weight:700; margin-bottom:6px;">☁️ Облачная база (приватный GitHub)</div>
 
       <label class="field-label" for="settingGhRepo">Репозиторий (логин/репозиторий)</label>
@@ -882,7 +882,7 @@
       <button class="btn btn-sec" id="btnSyncCloudFromSettings" type="button" style="margin-top:8px;">Скачать базу из GitHub сейчас</button>
     </div>
 
-    <button class="btn" id="btnSaveSettings" type="button" style="margin-top:12px;">Сохранить настройки</button>
+    <button class="btn" id="btnSaveSettings" type="button" style="margin-top:12px;">Сохранить настройки</button></div>
   </div>
 </div>
 
@@ -2523,10 +2523,10 @@
     const model = userObj?.ai?.model || cfg.model || '';
 
     const setVal = (id, v) => { const el = $(id); if (el && v !== undefined) el.value = v; };
-    setVal('ghRepo', repo);
-    setVal('ghBranch', branch);
-    setVal('ghFile', file);
-    setVal('ghToken', token);
+    setVal('settingGhRepo', repo);
+    setVal('settingGhBranch', branch);
+    setVal('settingGhPath', file);
+    setVal('settingGhToken', token);
     setVal('aiApiKey', apiKey);
     setVal('aiModel', model);
     if (typeof settings === 'object' && settings) {
@@ -2543,20 +2543,22 @@
   function hideSensitiveSettingsForRep() {
     const isAdmin = authState.role === 'admin';
     const perms = getCurrentUserPermissions();
-    const allowTokenInput = isAdmin || !!perms.canSettings;
+    const canEditSettings = isAdmin || !!perms.canSettings;
     const modal = $('settingsModal');
     if (!modal) return;
-    modal.querySelectorAll('input, select, textarea').forEach(inp => {
-      const row = inp.closest('.field, .form-group, label, .card') || inp.parentElement;
-      if (!row) return;
-      const id = (inp.id || '').toLowerCase();
-      const isTokenField = id.includes('token');
-      const isSecret = id.includes('repo') || id.includes('branch') || id.includes('file') || id.includes('key') || id.includes('cloud') || id.includes('gh');
-      if (isTokenField) {
-        row.classList.toggle('hidden', !allowTokenInput);
-      } else if (isSecret) {
-        row.classList.toggle('hidden', !isAdmin);
-      }
+    const cloudBlock = $('cloudSettingsBlock');
+    if (cloudBlock) cloudBlock.classList.toggle('hidden', !canEditSettings);
+    const tokenInp = $('settingGhToken');
+    if (tokenInp) {
+      const tokenWrap = tokenInp.closest('.input-eye-wrap, .field, .form-group, div') || tokenInp.parentElement;
+      if (tokenWrap) tokenWrap.classList.toggle('hidden', !canEditSettings);
+      tokenInp.classList.remove('hidden');
+    }
+    ['settingGhRepo', 'settingGhPath', 'settingGhBranch'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      const wrap = el.closest('.field, .form-group, div') || el.parentElement;
+      if (wrap) wrap.classList.toggle('hidden', !isAdmin);
     });
   }
 
