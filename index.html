@@ -492,7 +492,22 @@
 </div>
 
 <!-- MODAL: Настройки -->
-<div class="modal-backdrop" id="settingsModal">
+  <!-- MODAL: ПОДЕЛИТЬСЯ ЗАЯВКОЙ -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal">
+      <div class="modal-title">Отправить заявку</div>
+      <div class="modal-sub" id="shareModalSub">Выберите способ отправки</div>
+      <div class="list" style="margin-top:10px;">
+        <button class="btn" id="btnShareWhatsApp" type="button">💬 Отправить в WhatsApp (текст)</button>
+        <button class="btn btn-sec" id="btnShareTelegram" type="button">✈️ Отправить в Telegram (текст)</button>
+        <button class="btn btn-sec" id="btnShareSystemFile" type="button">📎 Файл (Excel / CSV) через меню телефона</button>
+        <button class="btn btn-sec" id="btnShareSystemText" type="button">📤 Текст через меню телефона</button>
+      </div>
+      <button class="btn btn-sec" id="btnShareClose" type="button" style="margin-top:12px;">Закрыть</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <h3 class="sheet-title" style="margin:0;">Настройки</h3>
@@ -1238,62 +1253,137 @@
     return new File([csv], csvName, { type: 'text/csv;charset=utf-8' });
   }
 
-  $('btnShare').onclick = async () => {
+  function openShareModal(order) {
+    $('shareModalSub').textContent = `${order.client} • Позиций: ${order.items.length}`;
+    $('shareModal').classList.add('open');
+  }
+
+  $('btnShareClose').onclick = () => $('shareModal').classList.remove('open');
+  $('shareModal').addEventListener('click', (e) => {
+    if (e.target === $('shareModal')) $('shareModal').classList.remove('open');
+  });
+
+  $('btnShareWhatsApp').onclick = () => {
     const order = getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
-    const orderText = formatOrderText(order);
+    const text = formatOrderText(order);
+    $('shareModal').classList.remove('open');
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  };
 
-    if (!navigator.share) {
-      downloadExcel(order);
-      return toast('Браузер не поддерживает меню «Поделиться»');
-    }
+  $('btnShareTelegram').onclick = () => {
+    const order = getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    const text = formatOrderText(order);
+    $('shareModal').classList.remove('open');
+    window.open('https://t.me/share/url?url=%20&text=' + encodeURIComponent(text), '_blank');
+  };
 
-    const res = buildWorkbookBlob(order);
-    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
-
-    // 1. Пробуем отправить Excel + фото (или только Excel)
-    if (res) {
-      const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
-      const variants = photoFiles.length ? [[xlsxFile, ...photoFiles], [xlsxFile]] : [[xlsxFile]];
-      for (const files of variants) {
-        try {
-          if (!navigator.canShare || navigator.canShare({ files })) {
-            await navigator.share({ files, title: res.filename, text: `Заявка: ${order.client}` });
-            return;
-          }
-        } catch (e) {
-          if (e.name === 'AbortError') return;
-        }
-      }
-
-      // 2. Android Chrome часто блокирует .xlsx в Web Share API — пробуем .csv (открывается в Excel) + фото
-      const csvFile = buildCsvFile(order, res.filename);
-      const csvVariants = photoFiles.length ? [[csvFile, ...photoFiles], [csvFile]] : [[csvFile]];
-      for (const files of csvVariants) {
-        try {
-          if (!navigator.canShare || navigator.canShare({ files })) {
-            await navigator.share({ files, title: csvFile.name, text: orderText });
-            return;
-          }
-        } catch (e) {
-          if (e.name === 'AbortError') return;
-        }
-      }
-    }
-
-    // 3. Если файлы запрещены — отправляем текстом (с фото, если возможно, или чистым текстом)
-    if (photoFiles.length) {
+  $('btnShareSystemText').onclick = async () => {
+    const order = getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    const text = formatOrderText(order);
+    $('shareModal').classList.remove('open');
+    if (navigator.share) {
       try {
-        await navigator.share({ files: photoFiles, title: `Заявка: ${order.client}`, text: orderText });
+        await navigator.share({ title: `Заявка: ${order.client}`, text });
         return;
       } catch (e) {
         if (e.name === 'AbortError') return;
       }
     }
+    toast('Меню «Поделиться» недоступно в этом браузере — выберите WhatsApp или Telegram');
+  };
+
+  $('btnShareSystemFile').onclick = async () => {
+    const order = getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    $('shareModal').classList.remove('open');
+    if (!navigator.share) {
+      return toast('Браузер не поддерживает отправку файлов — используйте «Скачать Excel»');
+    }
+    const res = buildWorkbookBlob(order);
+    if (!res) return;
+    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
+    const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
+    const csvFile = buildCsvFile(order, res.filename);
+
+    let payload = null;
+    if (navigator.canShare) {
+      const candidates = [
+        photoFiles.length ? { files: [xlsxFile, ...photoFiles], title: res.filename, text: `Заявка: ${order.client}` } : null,
+        { files: [xlsxFile], title: res.filename, text: `Заявка: ${order.client}` },
+        photoFiles.length ? { files: [csvFile, ...photoFiles], title: csvFile.name, text: `Заявка: ${order.client}` } : null,
+        { files: [csvFile], title: csvFile.name, text: `Заявка: ${order.client}` },
+        photoFiles.length ? { files: photoFiles, title: `Заявка: ${order.client}`, text: formatOrderText(order) } : null
+      ].filter(Boolean);
+      for (const c of candidates) {
+        try {
+          if (navigator.canShare({ files: c.files })) { payload = c; break; }
+        } catch {}
+      }
+    } else {
+      payload = { files: [csvFile], title: csvFile.name, text: `Заявка: ${order.client}` };
+    }
+
+    if (!payload) {
+      return toast('Браузер блокирует отправку файлов. Отправьте текстом или нажмите «Скачать Excel»');
+    }
     try {
-      await navigator.share({ title: `Заявка: ${order.client}`, text: orderText });
+      await navigator.share(payload);
     } catch (e) {
-      if (e.name !== 'AbortError') downloadExcel(order);
+      if (e.name !== 'AbortError') {
+        toast('Не удалось открыть меню файлов — отправьте через WhatsApp или Telegram');
+      }
+    }
+  };
+
+  $('btnShare').onclick = async () => {
+    const order = getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+
+    if (!navigator.share) {
+      openShareModal(order);
+      return;
+    }
+
+    const orderText = formatOrderText(order);
+    const res = buildWorkbookBlob(order);
+    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
+
+    // Синхронно выбираем ОДИН поддерживаемый вариант, чтобы не сжечь user gesture
+    let payload = null;
+    if (res && navigator.canShare) {
+      const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
+      const csvFile = buildCsvFile(order, res.filename);
+      const candidates = [
+        photoFiles.length ? { files: [xlsxFile, ...photoFiles], title: res.filename, text: `Заявка: ${order.client}` } : null,
+        { files: [xlsxFile], title: res.filename, text: `Заявка: ${order.client}` },
+        photoFiles.length ? { files: [csvFile, ...photoFiles], title: csvFile.name, text: orderText } : null,
+        { files: [csvFile], title: csvFile.name, text: orderText },
+        photoFiles.length ? { files: photoFiles, title: `Заявка: ${order.client}`, text: orderText } : null
+      ].filter(Boolean);
+
+      for (const c of candidates) {
+        try {
+          if (navigator.canShare({ files: c.files })) {
+            payload = c;
+            break;
+          }
+        } catch {}
+      }
+    }
+
+    if (!payload) {
+      payload = { title: `Заявка: ${order.client}`, text: orderText };
+    }
+
+    try {
+      await navigator.share(payload);
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      // Если системное меню не открылось — показываем окно с прямыми кнопками WhatsApp / Telegram
+      openShareModal(order);
     }
   };
 
