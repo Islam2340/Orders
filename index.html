@@ -410,13 +410,76 @@
       border-radius: 999px; font-size: 13px; z-index: 100; display: none;
     }
     .hidden { display: none !important; }
+  
+    .prev-buy-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 6px; padding: 4px 8px; border-radius: 8px;
+      background: rgba(74, 158, 92, 0.16); color: #8be09e;
+      border: 1px solid rgba(74, 158, 92, 0.38);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .prev-buy-badge:active { transform: scale(0.97); opacity: 0.85; }
+    .prev-filter-row {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .chip-prev {
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      cursor: pointer;
+    }
+    .chip-prev.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .history-top-bar {
+      display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+    }
+    .history-summary-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 13px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .history-summary-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .hist-actions-row {
+      display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+    }
+    .hist-actions-row .btn {
+      flex: 1 1 auto; min-width: 0; padding: 8px 10px; font-size: 13px;
+    }
+    .hist-btn-icon {
+      flex: 0 0 auto !important; min-width: 40px !important; padding: 8px 10px !important;
+    }
+    .hist-photo-grid {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+    }
+    .hist-photo-thumb {
+      width: 72px; height: 72px; object-fit: cover; border-radius: 8px;
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .lightbox-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.92);
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .lightbox-backdrop.hidden { display: none !important; }
+    .lightbox-backdrop img {
+      max-width: 100%; max-height: 90vh; border-radius: 8px; object-fit: contain;
+    }
+    .lightbox-close {
+      position: fixed; top: 16px; right: 16px; width: 40px; height: 40px;
+      border-radius: 50%; border: none; background: rgba(255,255,255,0.18);
+      color: #fff; font-size: 20px; cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v30</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v31</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -456,6 +519,7 @@
       <button class="icon-btn" id="btnVoice" title="Голосовой ввод">🎤</button>
       <button class="icon-btn" id="btnScan" title="Сканер штрихкода">📷</button>
     </div>
+    <div id="prevFilterRow" class="prev-filter-row hidden"></div>
     <div id="breadcrumbs" class="breadcrumbs"></div>
     <div id="catalogList" class="list"></div>
   </section>
@@ -529,6 +593,10 @@
 
   <!-- TAB 5: ИСТОРИЯ -->
   <section id="tabHistory" class="hidden">
+    <div class="history-top-bar">
+      <div id="historyDailySummary" class="history-summary-card"></div>
+      <button class="btn btn-sec" id="btnCleanOldHistory" type="button" style="font-size:13px; padding:8px 12px;">🧹 Очистить старше 30 дней</button>
+    </div>
     <div id="historyList" class="list"></div>
   </section>
 </main>
@@ -737,7 +805,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v30</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v31</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -818,7 +886,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v30</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v31</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -890,6 +958,26 @@
   </div>
 </div>
 
+
+<div class="modal-backdrop" id="historyViewModal">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+      <h3 class="sheet-title" id="histViewTitle" style="margin:0; font-size:16px;">Заявка из истории</h3>
+      <button class="icon-btn" id="btnCloseHistView" style="height:32px; min-width:32px;">✕</button>
+    </div>
+    <div id="histViewMeta" class="prod-sub" style="margin-bottom:8px;"></div>
+    <div id="histViewComment" class="prod-sub" style="margin-bottom:8px;"></div>
+    <div id="histViewItems" class="list" style="max-height:42vh; overflow-y:auto; margin-bottom:10px;"></div>
+    <div id="histViewPhotos" class="hist-photo-grid"></div>
+    <div class="hist-actions-row" id="histViewActions" style="margin-top:12px;"></div>
+  </div>
+</div>
+
+<div class="lightbox-backdrop hidden" id="photoLightbox">
+  <button class="lightbox-close" id="btnCloseLightbox" type="button">✕</button>
+  <img id="lightboxImg" src="" alt="Фото" />
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -941,7 +1029,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v30';
+  const APP_VERSION = 'v31';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -995,12 +1083,82 @@
     return d;
   }
 
+  let filterPrevOnly = false;
+  let lastPrevFilterClient = '';
+
+  function backupDraftsSync() {
+    try {
+      const payload = { drafts, activeDraftId, ts: Date.now() };
+      localStorage.setItem('orders1c_drafts_backup', JSON.stringify(payload));
+    } catch (e) {}
+  }
+
   async function saveDrafts() {
     const d = getActiveDraft();
     d.updatedAt = Date.now();
+    backupDraftsSync();
     await dbSet('drafts', drafts);
     await dbSet('activeDraftId', activeDraftId);
     updateHeader();
+  }
+
+  window.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') backupDraftsSync();
+  });
+  window.addEventListener('pagehide', backupDraftsSync);
+  window.addEventListener('beforeunload', backupDraftsSync);
+
+  function parseHistoryDate(h) {
+    if (h && typeof h.archivedTs === 'number' && !isNaN(h.archivedTs)) return new Date(h.archivedTs);
+    if (h && typeof h.archivedAt === 'string') {
+      const m = h.archivedAt.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+      if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    }
+    return null;
+  }
+
+  function formatShortDate(h) {
+    const d = parseHistoryDate(h);
+    if (!d) return '';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dd}.${mm}`;
+  }
+
+  function getClientPreviousItemsMap(clientName) {
+    const map = new Map();
+    if (!clientName || clientName === 'Без клиента') return map;
+    for (const h of history) {
+      if (h.client !== clientName) continue;
+      const dt = formatShortDate(h);
+      const ts = parseHistoryDate(h)?.getTime() || 0;
+      for (const it of (h.items || [])) {
+        if (!map.has(it.name)) {
+          map.set(it.name, { qty: Number(it.qty || 1), date: dt, ts });
+        }
+      }
+    }
+    return map;
+  }
+
+  async function quickAddPrevItem(product, qty) {
+    const draft = getActiveDraft();
+    const existing = draft.items.find(i => i.name === product.name);
+    if (existing) {
+      existing.qty = qty;
+    } else {
+      draft.items.push({
+        name: product.name,
+        barcode: product.barcode || '',
+        stock: product.stock,
+        qty,
+        comment: ''
+      });
+    }
+    await saveDrafts();
+    renderCatalog();
+    renderOrder();
+    toast(`Добавлено: ${product.name} (${qty} шт.)`);
   }
 
   async function saveReadyOrders() {
@@ -1095,8 +1253,40 @@
     }
 
     const draft = getActiveDraft();
+    if (draft.client !== lastPrevFilterClient) {
+      lastPrevFilterClient = draft.client;
+      filterPrevOnly = false;
+    }
+    const prevMap = getClientPreviousItemsMap(draft.client);
+    const prevRow = $('prevFilterRow');
+    if (prevRow) {
+      if (prevMap.size > 0) {
+        prevRow.classList.remove('hidden');
+        prevRow.innerHTML = `<button type="button" class="chip-prev ${filterPrevOnly ? 'active' : ''}" id="btnTogglePrevFilter">🕒 Брал ранее (${prevMap.size})</button>`;
+        $('btnTogglePrevFilter').onclick = () => {
+          filterPrevOnly = !filterPrevOnly;
+          renderCatalog();
+        };
+      } else {
+        prevRow.classList.add('hidden');
+        prevRow.innerHTML = '';
+        filterPrevOnly = false;
+      }
+    }
     const inDraftMap = new Map(draft.items.map(i => [i.name, i.qty]));
     const q = searchQuery.trim().toLowerCase();
+
+    if (filterPrevOnly && q.length < 2) {
+      const prevProducts = productsIndexed
+        .filter(p => prevMap.has(p.name))
+        .sort((a, b) => (prevMap.get(b.name)?.ts || 0) - (prevMap.get(a.name)?.ts || 0));
+      if (!prevProducts.length) {
+        list.innerHTML = `<div class="empty">Товары из прошлых заявок не найдены в текущей базе</div>`;
+        return;
+      }
+      prevProducts.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
+      return;
+    }
 
     function getDescendantFolderIds(rootId) {
       const ids = new Set([rootId]);
@@ -1143,7 +1333,7 @@
           h1.className = 'search-section-title';
           h1.textContent = `В папке «${curFolderName}» (${inFolderMatches.length})`;
           list.appendChild(h1);
-          inFolderMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false)));
+          inFolderMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false, prevMap.get(p.name))));
         }
         if (otherMatches.length) {
           const h2 = document.createElement('div');
@@ -1151,10 +1341,10 @@
           h2.style.marginTop = inFolderMatches.length ? '10px' : '0';
           h2.textContent = `В других папках (${otherMatches.length})`;
           list.appendChild(h2);
-          otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true)));
+          otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
         }
       } else {
-        otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true)));
+        otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
       }
       return;
     }
@@ -1187,18 +1377,21 @@
 
     // Products in current folder
     const prods = productsByFolder.get(currentFolderId) || [];
-    prods.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false)));
+    prods.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false, prevMap.get(p.name))));
 
     if (!subs.length && !prods.length) {
       list.innerHTML = `<div class="empty">Папка пуста</div>`;
     }
   }
 
-  function createProductCard(p, inOrderQty, showFolder) {
+  function createProductCard(p, inOrderQty, showFolder, prevInfo) {
     const card = document.createElement('div');
     card.className = 'card';
     const folderName = showFolder && folderMap.has(p.folderId) ? folderMap.get(p.folderId).name : '';
     const overStock = inOrderQty && inOrderQty > p.stock;
+    const prevBadgeHtml = prevInfo
+      ? `<div class="prev-buy-badge" title="Нажмите, чтобы добавить ${prevInfo.qty} шт.">🕒 Брал${prevInfo.date ? ' ' + prevInfo.date : ''}: ${prevInfo.qty} шт.</div>`
+      : '';
     card.innerHTML = `
       <div class="prod-top">
         <div class="prod-name">${escapeHtml(p.name)}</div>
@@ -1208,7 +1401,15 @@
         <span>Остаток: <b>${p.stock}</b></span>
         ${folderName ? `<span>📁 ${escapeHtml(folderName)}</span>` : ''}
       </div>
+      ${prevBadgeHtml}
     `;
+    const prevBtn = card.querySelector('.prev-buy-badge');
+    if (prevBtn) {
+      prevBtn.onclick = (e) => {
+        e.stopPropagation();
+        quickAddPrevItem(p, prevInfo.qty);
+      };
+    }
     card.onclick = () => openQtyModal(p);
     return card;
   }
@@ -1872,7 +2073,8 @@
     if (!o.items.length) return toast('Заявка пуста');
     history.unshift({
       ...JSON.parse(JSON.stringify(o)),
-      archivedAt: new Date().toLocaleString('ru-RU')
+      archivedAt: new Date().toLocaleString('ru-RU'),
+      archivedTs: Date.now()
     });
     await saveHistory();
     drafts = drafts.filter(x => x.id !== o.id);
@@ -2058,7 +2260,8 @@
       card.querySelector('.btn-r-arch').onclick = async () => {
         history.unshift({
           ...JSON.parse(JSON.stringify(r)),
-          archivedAt: new Date().toLocaleString('ru-RU')
+          archivedAt: new Date().toLocaleString('ru-RU'),
+      archivedTs: Date.now()
         });
         readyOrders.splice(idx, 1);
         await saveHistory();
@@ -2975,7 +3178,137 @@
   };
 
   // === History ===
+  function openPhotoLightbox(src) {
+    $('lightboxImg').src = src;
+    $('photoLightbox').classList.remove('hidden');
+  }
+
+  $('btnCloseLightbox').onclick = () => $('photoLightbox').classList.add('hidden');
+  $('photoLightbox').onclick = (e) => {
+    if (e.target === $('photoLightbox')) $('photoLightbox').classList.add('hidden');
+  };
+  $('btnCloseHistView').onclick = () => $('historyViewModal').classList.remove('open');
+
+  function openHistoryViewModal(h, idx) {
+    $('histViewTitle').textContent = h.client || 'Заявка';
+    const totalQty = (h.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+    $('histViewMeta').textContent = `${h.archivedAt || ''} · ${h.items.length} поз. / ${totalQty} шт.`;
+    $('histViewComment').textContent = h.comment ? `💬 ${h.comment}` : '';
+    $('histViewComment').classList.toggle('hidden', !h.comment);
+
+    const itemsBox = $('histViewItems');
+    itemsBox.innerHTML = '';
+    (h.items || []).forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'card';
+      row.style.padding = '8px 10px';
+      row.innerHTML = `
+        <div class="prod-top">
+          <div class="prod-name" style="font-size:13px;">${escapeHtml(it.name)}</div>
+          <span class="badge">${it.qty} шт.</span>
+        </div>
+        ${it.comment ? `<div class="prod-sub">💬 ${escapeHtml(it.comment)}</div>` : ''}
+      `;
+      itemsBox.appendChild(row);
+    });
+
+    const photosBox = $('histViewPhotos');
+    photosBox.innerHTML = '';
+    if (Array.isArray(h.photos) && h.photos.length) {
+      h.photos.forEach(ph => {
+        const src = typeof ph === 'string' ? ph : (ph?.dataUrl || ph?.url || '');
+        if (!src) return;
+        const img = document.createElement('img');
+        img.className = 'hist-photo-thumb';
+        img.src = src;
+        img.onclick = () => openPhotoLightbox(src);
+        photosBox.appendChild(img);
+      });
+    }
+
+    const actions = $('histViewActions');
+    actions.innerHTML = `
+      <button class="btn btn-sec" id="hvBtnPdf">PDF</button>
+      <button class="btn btn-sec" id="hvBtnText">Текст</button>
+      <button class="btn btn-sec" id="hvBtnCsv">CSV</button>
+      <button class="btn btn-sec hist-btn-icon" id="hvBtnDel" title="Удалить">🗑</button>
+    `;
+    $('hvBtnPdf').onclick = () => downloadPdf(h);
+    $('hvBtnText').onclick = () => shareOrderText(h);
+    $('hvBtnCsv').onclick = () => shareOrderCsv(h);
+    $('hvBtnDel').onclick = async () => {
+      if (!confirm(`Удалить заявку «${h.client}» из истории?`)) return;
+      history.splice(idx, 1);
+      await saveHistory();
+      $('historyViewModal').classList.remove('open');
+      renderHistory();
+      renderCatalog();
+      toast('Удалено из истории');
+    };
+
+    $('historyViewModal').classList.add('open');
+  }
+
+  function renderHistoryDailySummary() {
+    const box = $('historyDailySummary');
+    if (!box) return;
+    const now = new Date();
+    const todayY = now.getFullYear(), todayM = now.getMonth(), todayD = now.getDate();
+    let todayOrders = 0, todayPos = 0, todayQty = 0;
+    for (const h of history) {
+      const d = parseHistoryDate(h);
+      if (d && d.getFullYear() === todayY && d.getMonth() === todayM && d.getDate() === todayD) {
+        todayOrders++;
+        todayPos += (h.items || []).length;
+        todayQty += (h.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+      }
+    }
+    let paidSum = 0;
+    if (typeof debtPayments === 'object' && debtPayments) {
+      for (const k of Object.keys(debtPayments)) {
+        const p = debtPayments[k];
+        if (!p || !p.paid) continue;
+        if (p.updatedAt || p.at) {
+          const pd = new Date(p.updatedAt || p.at);
+          if (pd.getFullYear() === todayY && pd.getMonth() === todayM && pd.getDate() === todayD) {
+            paidSum += Number(p.paid || 0);
+          }
+        } else {
+          paidSum += Number(p.paid || 0);
+        }
+      }
+    }
+    const fmtSum = Math.round(paidSum).toLocaleString('ru-RU');
+    box.innerHTML = `
+      <div class="history-summary-row">
+        <span>📊 <b>Сегодня:</b> ${todayOrders} заяв. (${todayPos} поз. / ${todayQty} шт.)</span>
+      </div>
+      <div class="history-summary-row" style="opacity:0.85;">
+        <span>💰 Оплаты по долгам: <b>${fmtSum} ₽</b></span>
+      </div>
+    `;
+  }
+
+  $('btnCleanOldHistory').onclick = async () => {
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const oldCount = history.filter(h => {
+      const d = parseHistoryDate(h);
+      return d && d.getTime() < cutoff;
+    }).length;
+    if (!oldCount) return toast('Нет записей старше 30 дней');
+    if (!confirm(`Удалить ${oldCount} записей старше 30 дней?`)) return;
+    history = history.filter(h => {
+      const d = parseHistoryDate(h);
+      return !d || d.getTime() >= cutoff;
+    });
+    await saveHistory();
+    renderHistory();
+    renderCatalog();
+    toast(`Удалено записей: ${oldCount}`);
+  };
+
   function renderHistory() {
+    renderHistoryDailySummary();
     const list = $('historyList');
     list.innerHTML = '';
     if (!history.length) {
@@ -2983,9 +3316,15 @@
       return;
     }
     history.forEach((h, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'swipe-wrap';
+
+      const bg = document.createElement('div');
+      bg.className = 'swipe-bg';
+      bg.textContent = '🗑 Удалить';
+
       const card = document.createElement('div');
-      card.className = 'card';
-      card.style.cursor = 'default';
+      card.className = 'card swipe-fg';
       const totalQty = h.items.reduce((s, i) => s + Number(i.qty || 0), 0);
       card.innerHTML = `
         <div class="prod-top">
@@ -2994,12 +3333,65 @@
         </div>
         <div class="prod-sub">${escapeHtml(h.archivedAt || '')}${h.photos?.length ? ` · 📷 ${h.photos.length}` : ''}</div>
         ${h.comment ? `<div class="prod-sub">💬 ${escapeHtml(h.comment)}</div>` : ''}
-        <div class="btn-row" style="margin-top:10px;">
+        <div class="hist-actions-row">
+          <button class="btn btn-sec hist-btn-icon btn-view" title="Просмотр">👁</button>
           <button class="btn btn-sec btn-repeat">Повторить</button>
           <button class="btn btn-sec btn-pdf">PDF</button>
+          <button class="btn btn-sec btn-share-text">Текст</button>
+          <button class="btn btn-sec btn-share-csv">CSV</button>
+          <button class="btn btn-sec hist-btn-icon btn-del" title="Удалить">🗑</button>
         </div>
       `;
-      card.querySelector('.btn-repeat').onclick = async () => {
+
+      const doDelete = async () => {
+        if (!confirm(`Удалить заявку «${h.client}» из истории?`)) {
+          card.style.transition = 'transform 0.2s ease';
+          card.style.transform = 'translateX(0)';
+          return;
+        }
+        history.splice(idx, 1);
+        await saveHistory();
+        renderHistory();
+        renderCatalog();
+        toast('Удалено из истории');
+      };
+
+      let startX = 0, startY = 0, dx = 0, swiping = false, moved = false;
+      card.addEventListener('touchstart', e => {
+        if (e.target.closest('button')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        dx = 0; swiping = false; moved = false;
+        card.style.transition = 'none';
+      }, { passive: true });
+      card.addEventListener('touchmove', e => {
+        if (e.target.closest('button')) return;
+        const curX = e.touches[0].clientX - startX;
+        const curY = e.touches[0].clientY - startY;
+        if (!swiping && Math.abs(curX) > 10 && Math.abs(curX) > Math.abs(curY)) swiping = true;
+        if (swiping && curX < 0) {
+          moved = true;
+          dx = Math.max(curX, -140);
+          card.style.transform = `translateX(${dx}px)`;
+        }
+      }, { passive: true });
+      card.addEventListener('touchend', () => {
+        if (!swiping) return;
+        if (dx <= -90) {
+          doDelete();
+        } else {
+          card.style.transition = 'transform 0.2s ease';
+          card.style.transform = 'translateX(0)';
+        }
+      });
+
+      card.onclick = (e) => {
+        if (moved || e.target.closest('button')) return;
+        openHistoryViewModal(h, idx);
+      };
+      card.querySelector('.btn-view').onclick = (e) => { e.stopPropagation(); openHistoryViewModal(h, idx); };
+      card.querySelector('.btn-repeat').onclick = async (e) => {
+        e.stopPropagation();
         const clone = {
           id: uid(),
           client: h.client,
@@ -3014,8 +3406,14 @@
         switchTab('tabOrder');
         toast('Создан черновик по архиву');
       };
-      card.querySelector('.btn-pdf').onclick = () => downloadPdf(h);
-      list.appendChild(card);
+      card.querySelector('.btn-pdf').onclick = (e) => { e.stopPropagation(); downloadPdf(h); };
+      card.querySelector('.btn-share-text').onclick = (e) => { e.stopPropagation(); shareOrderText(h); };
+      card.querySelector('.btn-share-csv').onclick = (e) => { e.stopPropagation(); shareOrderCsv(h); };
+      card.querySelector('.btn-del').onclick = (e) => { e.stopPropagation(); doDelete(); };
+
+      wrap.appendChild(bg);
+      wrap.appendChild(card);
+      list.appendChild(wrap);
     });
   }
 
