@@ -8,7 +8,8 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root, [data-theme="light"] {
@@ -362,9 +363,10 @@
     </div>
 
     <div style="margin-top: 12px;">
-      <button class="btn" id="btnShare">Поделиться (Excel + фото)</button>
+      <button class="btn" id="btnShare">Поделиться (PDF)</button>
+      <button class="btn btn-sec" id="btnShareText" type="button" style="margin-top: 8px;">📤 Отправить текстом</button>
       <div class="btn-row">
-        <button class="btn btn-sec" id="btnExportXlsx">Скачать Excel</button>
+        <button class="btn btn-sec" id="btnExportPdf">Скачать PDF</button>
         <button class="btn btn-sec" id="btnCopyText">Копировать текстом</button>
       </div>
       <div class="btn-row">
@@ -498,10 +500,10 @@
       <div class="modal-title">Отправить заявку</div>
       <div class="modal-sub" id="shareModalSub">Выберите формат для отправки (WhatsApp, Telegram...)</div>
       <div class="list" style="margin-top:10px;">
-        <button class="btn" id="btnShareXlsx" type="button">📊 Отправить Excel (.xlsx) через...</button>
-        <button class="btn btn-sec" id="btnShareCsv" type="button">📄 Отправить таблицу для Excel (.csv) через...</button>
+        <button class="btn" id="btnSharePdf" type="button">📄 Отправить PDF через...</button>
+        <button class="btn btn-sec" id="btnShareCsv" type="button">📊 Отправить таблицу (.csv) через...</button>
       </div>
-      <div class="hint-text" id="shareModalHint" style="margin-top:8px;">Если браузер на Android блокирует отправку .xlsx в меню «Поделиться», выберите .csv — он открывается в Excel и 1С.</div>
+      <div class="hint-text" id="shareModalHint" style="margin-top:8px;">Нажмите «Отправить PDF через...», чтобы выбрать WhatsApp, Telegram или другое приложение.</div>
       <button class="btn btn-sec" id="btnShareClose" type="button" style="margin-top:12px;">Закрыть</button>
     </div>
   </div>
@@ -1179,57 +1181,153 @@
     return new File([arr], filename, { type: mime });
   }
 
-  // === Excel & Share ===
-  function buildWorkbookBlob(order) {
-    if (typeof XLSX === 'undefined') {
-      toast('Нет библиотеки Excel (откройте один раз с интернетом)');
-      return null;
-    }
-    const hasComments = order.items.some(i => i.comment);
-    const rows = [hasComments ? ['Наименование', 'Количество', 'Комментарий'] : ['Наименование', 'Количество']];
-    order.items.forEach(i => {
-      rows.push(hasComments ? [i.name, Number(i.qty), i.comment || ''] : [i.name, Number(i.qty)]);
-    });
+  // === PDF & Share ===
+  let preparedPdfFile = null;
 
-    const wb = XLSX.utils.book_new();
-    const ws1 = XLSX.utils.aoa_to_sheet(rows);
-    ws1['!cols'] = [{ wch: 48 }, { wch: 12 }, { wch: 28 }];
-    XLSX.utils.book_append_sheet(wb, ws1, 'Заявка');
-
-    const dateStr = new Date().toLocaleString('ru-RU');
-    const ws2 = XLSX.utils.aoa_to_sheet([
-      ['Клиент', order.client || ''],
-      ['Дата', dateStr],
-      ['Комментарий', order.comment || ''],
-      ['Фото прикреплено', (order.photos || []).length]
-    ]);
-    ws2['!cols'] = [{ wch: 18 }, { wch: 45 }];
-    XLSX.utils.book_append_sheet(wb, ws2, 'Инфо');
-
-    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  function makeOrderFilename(order, ext) {
     const safeClient = (order.client || 'Клиент').replace(/[^\wа-яА-ЯёЁ-]+/g, '_').slice(0, 30);
     const now = new Date();
     const dd = String(now.getDate()).padStart(2, '0');
     const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const filename = `Заявка_${safeClient}_${dd}-${mm}.xlsx`;
-    return {
-      blob: new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-      filename
-    };
+    return `Заявка_${safeClient}_${dd}-${mm}.${ext}`;
   }
 
-  function downloadExcel(order) {
+  function buildPdfBlob(order) {
+    return new Promise((resolve) => {
+      if (typeof pdfMake === 'undefined') {
+        toast('Нет библиотеки PDF (откройте один раз с интернетом и нажмите 🔄)');
+        return resolve(null);
+      }
+
+      const hasComments = order.items.some(i => i.comment);
+      const totalQty = order.items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      const dateStr = new Date().toLocaleString('ru-RU', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      const headerRow = hasComments
+        ? [
+            { text: '№', style: 'th', alignment: 'center' },
+            { text: 'Наименование', style: 'th' },
+            { text: 'Кол-во', style: 'th', alignment: 'right' },
+            { text: 'Комментарий', style: 'th' }
+          ]
+        : [
+            { text: '№', style: 'th', alignment: 'center' },
+            { text: 'Наименование', style: 'th' },
+            { text: 'Кол-во', style: 'th', alignment: 'right' }
+          ];
+
+      const body = [headerRow];
+      order.items.forEach((item, idx) => {
+        const row = [
+          { text: String(idx + 1), alignment: 'center', color: '#555555' },
+          { text: String(item.name || '') },
+          { text: String(item.qty), alignment: 'right', bold: true }
+        ];
+        if (hasComments) row.push({ text: String(item.comment || ''), color: '#444444' });
+        body.push(row);
+      });
+
+      const totalRow = hasComments
+        ? [
+            { text: '', border: [false, true, false, false] },
+            { text: 'Итого:', bold: true, alignment: 'right', border: [false, true, false, false] },
+            { text: String(totalQty), bold: true, alignment: 'right', border: [false, true, false, false] },
+            { text: '', border: [false, true, false, false] }
+          ]
+        : [
+            { text: '', border: [false, true, false, false] },
+            { text: 'Итого:', bold: true, alignment: 'right', border: [false, true, false, false] },
+            { text: String(totalQty), bold: true, alignment: 'right', border: [false, true, false, false] }
+          ];
+      body.push(totalRow);
+
+      const content = [
+        { text: order.client || 'Клиент', style: 'title' },
+        { text: `Дата: ${dateStr}   •   Позиций: ${order.items.length}   •   Всего шт.: ${totalQty}`, style: 'meta' },
+        {
+          table: {
+            headerRows: 1,
+            widths: hasComments ? [24, '*', 48, 120] : [24, '*', 56],
+            body
+          },
+          layout: {
+            fillColor: (rowIndex) => {
+              if (rowIndex === 0) return '#e9ece6';
+              if (rowIndex === body.length - 1) return null;
+              return rowIndex % 2 === 0 ? '#f8f8f6' : null;
+            },
+            hLineColor: () => '#cccccc',
+            vLineColor: () => '#dddddd',
+            paddingLeft: () => 6,
+            paddingRight: () => 6,
+            paddingTop: () => 5,
+            paddingBottom: () => 5
+          }
+        }
+      ];
+
+      if (order.comment && order.comment.trim()) {
+        content.push({
+          text: [
+            { text: 'Комментарий к заявке: ', bold: true },
+            { text: order.comment.trim() }
+          ],
+          margin: [0, 12, 0, 0],
+          fontSize: 10
+        });
+      }
+
+      const photos = order.photos || [];
+      if (photos.length) {
+        content.push({ text: 'Прикреплённые фото:', bold: true, fontSize: 10, margin: [0, 14, 0, 6] });
+        photos.forEach((dataUrl) => {
+          content.push({
+            image: dataUrl,
+            fit: [480, 340],
+            margin: [0, 4, 0, 8]
+          });
+        });
+      }
+
+      const docDef = {
+        pageSize: 'A4',
+        pageMargins: [28, 28, 28, 28],
+        defaultStyle: { font: 'Roboto', fontSize: 10, color: '#1a1a1a' },
+        styles: {
+          title: { fontSize: 15, bold: true, margin: [0, 0, 0, 4] },
+          meta: { fontSize: 9, color: '#666666', margin: [0, 0, 0, 10] },
+          th: { bold: true, fontSize: 10, color: '#1a1a1a' }
+        },
+        content
+      };
+
+      const filename = makeOrderFilename(order, 'pdf');
+      try {
+        pdfMake.createPdf(docDef).getBlob((blob) => {
+          resolve({ blob, filename });
+        });
+      } catch (e) {
+        toast('Ошибка создания PDF: ' + (e.message || e));
+        resolve(null);
+      }
+    });
+  }
+
+  async function downloadPdf(order) {
     if (!order.items.length) return toast('Заявка пуста');
-    const res = buildWorkbookBlob(order);
+    toast('Формирую PDF...');
+    const res = await buildPdfBlob(order);
     if (!res) return;
     const url = URL.createObjectURL(res.blob);
     const a = document.createElement('a');
     a.href = url; a.download = res.filename; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    toast('Excel сохранен');
+    toast('PDF сохранен');
   }
 
-  $('btnExportXlsx').onclick = () => downloadExcel(getActiveDraft());
+  $('btnExportPdf').onclick = () => downloadPdf(getActiveDraft());
 
   function formatOrderText(o) {
     const lines = [`Заявка: ${o.client}`];
@@ -1240,21 +1338,28 @@
     return lines.join('\n');
   }
 
-  function buildCsvFile(order, baseFilename) {
+  function buildCsvFile(order) {
     const hasComments = order.items.some(i => i.comment);
     const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [hasComments ? ['Наименование', 'Количество', 'Комментарий'] : ['Наименование', 'Количество']];
+    const rows = [
+      [order.client || 'Клиент', ''],
+      hasComments ? ['Наименование', 'Количество', 'Комментарий'] : ['Наименование', 'Количество']
+    ];
     order.items.forEach(i => {
       rows.push(hasComments ? [i.name, i.qty, i.comment || ''] : [i.name, i.qty]);
     });
+    if (order.comment) {
+      rows.push(['', '']);
+      rows.push(['Комментарий:', order.comment]);
+    }
     const csv = '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n');
-    const csvName = baseFilename.replace(/\.xlsx$/i, '.csv');
+    const csvName = makeOrderFilename(order, 'csv');
     return new File([csv], csvName, { type: 'text/csv' });
   }
 
   function openShareModal(order, hintText) {
     $('shareModalSub').textContent = `${order.client} • Позиций: ${order.items.length}`;
-    $('shareModalHint').textContent = hintText || 'Если браузер на Android блокирует отправку .xlsx в меню «Поделиться», выберите .csv — он открывается в Excel и 1С.';
+    $('shareModalHint').textContent = hintText || 'Нажмите «Отправить PDF через...», чтобы выбрать WhatsApp, Telegram или другое приложение.';
     $('shareModal').classList.add('open');
   }
 
@@ -1263,48 +1368,48 @@
     if (e.target === $('shareModal')) $('shareModal').classList.remove('open');
   });
 
-  async function tryNativeFileShare(files, title) {
-    if (!navigator.share) {
-      throw new Error('NO_SHARE_API');
-    }
-    await navigator.share({ files, title });
-  }
-
-  $('btnShareXlsx').onclick = async () => {
+  $('btnSharePdf').onclick = async () => {
     const order = getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
-    const res = buildWorkbookBlob(order);
-    if (!res) return;
-    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
-    const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
-    const files = photoFiles.length ? [xlsxFile, ...photoFiles] : [xlsxFile];
+    if (!navigator.share) {
+      $('shareModal').classList.remove('open');
+      return downloadPdf(order);
+    }
+
+    let pdfFile = preparedPdfFile;
+    if (!pdfFile) {
+      const res = await buildPdfBlob(order);
+      if (!res) return;
+      pdfFile = new File([res.blob], res.filename, { type: 'application/pdf' });
+      preparedPdfFile = pdfFile;
+    }
 
     try {
-      await tryNativeFileShare(files, res.filename);
+      await navigator.share({ files: [pdfFile], title: pdfFile.name });
       $('shareModal').classList.remove('open');
     } catch (e) {
       if (e.name === 'AbortError') return;
-      $('shareModalHint').textContent = `Браузер не разрешил отправку .xlsx (${e.name || e.message}). Нажмите «Отправить таблицу для Excel (.csv) через...» — этот формат разрешён в Android.`;
-      toast('Android блокирует .xlsx — используйте кнопку .csv ниже');
+      $('shareModalHint').textContent = `Не удалось отправить PDF (${e.name || e.message}). Попробуйте CSV ниже или кнопку «Скачать PDF».`;
+      toast('Ошибка отправки PDF: ' + (e.name || e.message));
     }
   };
 
   $('btnShareCsv').onclick = async () => {
     const order = getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
-    const res = buildWorkbookBlob(order);
-    if (!res) return;
+    if (!navigator.share) {
+      return toast('Браузер не поддерживает системное меню «Поделиться»');
+    }
     const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
-    const csvFile = buildCsvFile(order, res.filename);
+    const csvFile = buildCsvFile(order);
     const files = photoFiles.length ? [csvFile, ...photoFiles] : [csvFile];
 
     try {
-      await tryNativeFileShare(files, csvFile.name);
+      await navigator.share({ files, title: csvFile.name });
       $('shareModal').classList.remove('open');
     } catch (e) {
       if (e.name === 'AbortError') return;
-      $('shareModalHint').textContent = `Не удалось открыть системное меню (${e.name || e.message}). Возможно, браузер не поддерживает отправку файлов из PWA.`;
-      toast('Браузер не поддерживает отправку файлов: ' + (e.name || 'ошибка'));
+      toast('Не удалось открыть меню: ' + (e.name || 'ошибка'));
     }
   };
 
@@ -1312,50 +1417,47 @@
     const order = getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
 
-    if (!navigator.share) {
-      openShareModal(order, 'Этот браузер не поддерживает системное меню «Поделиться». Откройте приложение в Chrome или используйте «Скачать Excel».');
-      return;
-    }
-
-    const res = buildWorkbookBlob(order);
+    preparedPdfFile = null;
+    const res = await buildPdfBlob(order);
     if (!res) return;
-    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
-    const xlsxFile = new File([res.blob], res.filename, { type: res.blob.type });
-    const csvFile = buildCsvFile(order, res.filename);
+    const pdfFile = new File([res.blob], res.filename, { type: 'application/pdf' });
+    preparedPdfFile = pdfFile;
 
-    // 1. Синхронно выбираем разрешённый формат: сначала .xlsx, если браузер его блокирует — .csv (Excel)
-    let chosenFiles = null;
-    let chosenTitle = res.filename;
-
-    if (navigator.canShare) {
-      const candidates = [
-        photoFiles.length ? { files: [xlsxFile, ...photoFiles], title: res.filename } : null,
-        { files: [xlsxFile], title: res.filename },
-        photoFiles.length ? { files: [csvFile, ...photoFiles], title: csvFile.name } : null,
-        { files: [csvFile], title: csvFile.name }
-      ].filter(Boolean);
-
-      for (const c of candidates) {
-        try {
-          if (navigator.canShare({ files: c.files })) {
-            chosenFiles = c.files;
-            chosenTitle = c.title;
-            break;
-          }
-        } catch {}
-      }
-    }
-
-    if (!chosenFiles) {
-      openShareModal(order);
+    if (!navigator.share) {
+      openShareModal(order, 'Этот браузер не поддерживает меню «Поделиться». Нажмите «Скачать PDF».');
       return;
     }
 
     try {
-      await tryNativeFileShare(chosenFiles, chosenTitle);
+      if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({ files: [pdfFile], title: pdfFile.name });
+        return;
+      }
+      openShareModal(order, 'Нажмите кнопку ниже для отправки PDF или CSV.');
     } catch (e) {
       if (e.name === 'AbortError') return;
-      openShareModal(order, `Системное меню не открылось напрямую (${e.name || e.message}). Попробуйте выбрать формат вручную ниже.`);
+      // Если PDF готовился дольше, чем живёт жест нажатия — открываем окно с уже готовым файлом (отправка пойдёт мгновенно)
+      openShareModal(order, 'PDF готов! Нажмите «Отправить PDF через...», чтобы выбрать WhatsApp или Telegram.');
+    }
+  };
+
+  $('btnShareText').onclick = async () => {
+    const order = getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    const text = formatOrderText(order);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Заявка: ${order.client}`, text });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Меню недоступно — текст скопирован в буфер');
+    } catch {
+      toast('Не удалось открыть меню «Поделиться»');
     }
   };
 
@@ -1419,7 +1521,7 @@
         ${h.comment ? `<div class="prod-sub">💬 ${escapeHtml(h.comment)}</div>` : ''}
         <div class="btn-row" style="margin-top:10px;">
           <button class="btn btn-sec btn-repeat">Повторить</button>
-          <button class="btn btn-sec btn-xls">Excel</button>
+          <button class="btn btn-sec btn-pdf">PDF</button>
         </div>
       `;
       card.querySelector('.btn-repeat').onclick = async () => {
@@ -1437,7 +1539,7 @@
         switchTab('tabOrder');
         toast('Создан черновик по архиву');
       };
-      card.querySelector('.btn-xls').onclick = () => downloadExcel(h);
+      card.querySelector('.btn-pdf').onclick = () => downloadPdf(h);
       list.appendChild(card);
     });
   }
