@@ -240,7 +240,8 @@
       <span>Клиент / Черновик</span>
       <div id="headerClientName">Не выбран</div>
     </button>
-    <button class="icon-btn" id="btnLoadBase" title="Загрузить базу JSON">📂</button>
+    <button class="icon-btn" id="btnSyncCloud" title="Обновить базу из облака (GitHub)">☁️</button>
+    <button class="icon-btn" id="btnLoadBase" title="Загрузить базу с устройства">📂</button>
     <button class="icon-btn" id="btnTheme" title="Сменить тему">◐</button>
     <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
     <button class="icon-btn" id="btnUpdateApp" title="Обновить приложение">🔄</button>
@@ -436,6 +437,34 @@
       <button class="btn btn-sec" id="btnTestAi" type="button" style="margin-top:10px;">Проверить подключение API</button>
     </div>
 
+    
+    <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
+      <div style="font-size:14px; font-weight:700; margin-bottom:6px;">☁️ Облачная база (приватный GitHub)</div>
+
+      <label class="field-label" for="settingGhRepo">Репозиторий (логин/репозиторий)</label>
+      <input type="text" id="settingGhRepo" placeholder="username/my-1c-base" autocomplete="off" />
+
+      <div class="btn-row" style="margin-top:0;">
+        <div>
+          <label class="field-label" for="settingGhPath">Файл</label>
+          <input type="text" id="settingGhPath" placeholder="base.json" autocomplete="off" />
+        </div>
+        <div>
+          <label class="field-label" for="settingGhBranch">Ветка</label>
+          <input type="text" id="settingGhBranch" placeholder="main" autocomplete="off" />
+        </div>
+      </div>
+
+      <label class="field-label" for="settingGhToken">GitHub Token (Fine-grained, только чтение)</label>
+      <div style="display:flex; gap:6px;">
+        <input type="password" id="settingGhToken" placeholder="github_pat_..." autocomplete="off" />
+        <button class="icon-btn" id="btnToggleGhToken" type="button" title="Показать/скрыть">👁</button>
+      </div>
+
+      <div class="hint-text">Токен хранится только в памяти телефона. По кнопке ☁️ в шапке база скачивается напрямую из вашего приватного репозитория.</div>
+      <button class="btn btn-sec" id="btnSyncCloudFromSettings" type="button" style="margin-top:8px;">Скачать базу из GitHub сейчас</button>
+    </div>
+
     <button class="btn" id="btnSaveSettings" type="button" style="margin-top:12px;">Сохранить настройки</button>
   </div>
 </div>
@@ -493,7 +522,11 @@
     voiceMode: 'local',
     aiUrl: 'https://api.groq.com/openai/v1',
     aiKey: '',
-    aiModel: 'llama-3.3-70b-versatile'
+    aiModel: 'llama-3.3-70b-versatile',
+    ghRepo: '',
+    ghPath: 'base.json',
+    ghBranch: 'main',
+    ghToken: ''
   };
   let speechRec = null;
   let isRecording = false;
@@ -1274,6 +1307,10 @@
     $('settingAiUrl').value = settings.aiUrl || '';
     $('settingAiKey').value = settings.aiKey || '';
     $('settingAiModel').value = settings.aiModel || '';
+    $('settingGhRepo').value = settings.ghRepo || '';
+    $('settingGhPath').value = settings.ghPath || 'base.json';
+    $('settingGhBranch').value = settings.ghBranch || 'main';
+    $('settingGhToken').value = settings.ghToken || '';
     toggleAiSettingsVisibility();
     $('settingsModal').classList.add('open');
   }
@@ -1302,17 +1339,97 @@
     };
   });
 
+  $('btnToggleGhToken').onclick = () => {
+    const inp = $('settingGhToken');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+
   $('btnSaveSettings').onclick = async () => {
     settings = {
       voiceMode: $('settingVoiceMode').value,
       aiUrl: $('settingAiUrl').value.trim(),
       aiKey: $('settingAiKey').value.trim(),
-      aiModel: $('settingAiModel').value.trim()
+      aiModel: $('settingAiModel').value.trim(),
+      ghRepo: $('settingGhRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, ''),
+      ghPath: $('settingGhPath').value.trim().replace(/^\/+/, '') || 'base.json',
+      ghBranch: $('settingGhBranch').value.trim() || 'main',
+      ghToken: $('settingGhToken').value.trim()
     };
     await dbSet('settings', settings);
     updateVoiceModeUI();
     $('settingsModal').classList.remove('open');
     toast('Настройки сохранены');
+  };
+
+  // === Cloud Base Sync (Private GitHub) ===
+  async function syncBaseFromGitHub(customCfg) {
+    const cfg = customCfg || settings;
+    const repo = (cfg.ghRepo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    const path = (cfg.ghPath || 'base.json').trim().replace(/^\/+/, '') || 'base.json';
+    const branch = (cfg.ghBranch || 'main').trim() || 'main';
+    const token = (cfg.ghToken || '').trim();
+
+    if (!repo || !token) {
+      toast('Укажите репозиторий и токен GitHub в настройках (⚙️)');
+      openSettingsModal();
+      return false;
+    }
+
+    const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+    const url = `https://api.github.com/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
+
+    toast('Загрузка базы из GitHub...');
+    try {
+      const resp = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Accept': 'application/vnd.github.raw+json'
+        }
+      });
+
+      if (resp.status === 401 || resp.status === 403) {
+        throw new Error('Нет доступа (проверьте токен GitHub)');
+      }
+      if (resp.status === 404) {
+        throw new Error('Файл или репозиторий не найден');
+      }
+      if (!resp.ok) {
+        throw new Error(`Ошибка GitHub (${resp.status})`);
+      }
+
+      const text = await resp.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed.p)) {
+        throw new Error('Неверный формат файла базы');
+      }
+
+      base = parsed;
+      await dbSet('base', base);
+      currentFolderId = 0;
+      indexBase();
+      updateHeader();
+      renderCatalog();
+      toast(`База обновлена: ${productsIndexed.length} поз.`);
+      return true;
+    } catch (err) {
+      toast(err.message || 'Ошибка загрузки из GitHub');
+      return false;
+    }
+  }
+
+  $('btnSyncCloud').onclick = () => syncBaseFromGitHub();
+  $('btnSyncCloudFromSettings').onclick = async () => {
+    const ok = await syncBaseFromGitHub({
+      ghRepo: $('settingGhRepo').value,
+      ghPath: $('settingGhPath').value,
+      ghBranch: $('settingGhBranch').value,
+      ghToken: $('settingGhToken').value
+    });
+    if (ok) {
+      $('btnSaveSettings').click();
+    }
   };
 
   function getAiEndpoint(baseUrl) {
