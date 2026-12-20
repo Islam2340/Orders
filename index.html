@@ -79,10 +79,47 @@
     .client-btn span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
     .icon-btn {
       background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--text); border-radius: 10px; height: 40px; min-width: 40px;
-      padding: 0 10px; font-size: 14px; cursor: pointer; display: inline-flex;
-      align-items: center; justify-content: center;
+      color: var(--text); border-radius: 10px; height: 38px; min-width: 36px;
+      padding: 0 8px; font-size: 15px; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; flex-shrink: 0;
     }
+    select {
+      width: 100%; background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 10px; font-size: 14px; outline: none;
+    }
+    select:focus { border-color: var(--accent); }
+    .btn-rec { background: var(--danger); color: #fff; animation: pulseRec 1.2s infinite; }
+    @keyframes pulseRec {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+    .mode-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: var(--muted); background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 10px; margin-bottom: 10px;
+    }
+    .link-btn {
+      background: none; border: none; color: var(--accent);
+      font-size: 12px; font-weight: 600; cursor: pointer; padding: 0;
+    }
+    .review-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .review-top { display: flex; align-items: center; gap: 8px; }
+    .review-top input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .review-raw { font-size: 12px; color: var(--muted); flex: 1; }
+    .review-controls { display: grid; grid-template-columns: 1fr 78px; gap: 6px; align-items: center; }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 999px; padding: 5px 10px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .field-label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin: 8px 0 4px; }
+    .hint-text { font-size: 12px; color: var(--muted); line-height: 1.35; margin: 6px 0 0; }
     .meta-bar {
       display: flex; justify-content: space-between; align-items: center;
       font-size: 11px; color: var(--muted); margin-top: 6px;
@@ -205,6 +242,7 @@
     </button>
     <button class="icon-btn" id="btnLoadBase" title="Загрузить базу JSON">📂</button>
     <button class="icon-btn" id="btnTheme" title="Сменить тему">◐</button>
+    <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
     <button class="icon-btn" id="btnUpdateApp" title="Обновить приложение">🔄</button>
   </div>
   <div class="meta-bar">
@@ -220,6 +258,7 @@
     <div class="search-row">
       <input type="text" id="searchInput" placeholder="Поиск от 2 символов (можно несколько слов)..." autocomplete="off" />
       <button class="icon-btn" id="btnClearSearch" title="Очистить">✕</button>
+      <button class="icon-btn" id="btnVoice" title="Голосовой ввод">🎤</button>
       <button class="icon-btn" id="btnScan" title="Сканер штрихкода">📷</button>
     </div>
     <div id="breadcrumbs" class="breadcrumbs"></div>
@@ -228,6 +267,7 @@
 
   <!-- TAB 2: ЗАЯВКА -->
   <section id="tabOrder" class="hidden">
+    <button class="btn btn-sec" id="btnOrderVoice" type="button" style="margin-bottom: 10px;">🎤 Надиктовать позиции голосом</button>
     <div id="orderItemsList" class="list"></div>
 
     <div class="card" style="margin-top: 12px; cursor: default;">
@@ -325,6 +365,81 @@
   </div>
 </div>
 
+<!-- MODAL: Голосовой ввод -->
+<div class="modal-backdrop" id="voiceModal">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h3 class="sheet-title" style="margin:0;">Голосовой ввод</h3>
+      <button class="icon-btn" id="btnCloseVoiceModal" style="height:32px; min-width:32px;">✕</button>
+    </div>
+
+    <div class="mode-bar">
+      <span id="voiceModeLabel">Режим: Локальный парсер</span>
+      <button class="link-btn" id="btnVoiceOpenSettings" type="button">⚙️ Изменить</button>
+    </div>
+
+    <button class="btn" id="btnVoiceRecord" type="button" style="margin-bottom:8px;">🎤 Начать запись голосом</button>
+    <textarea id="voiceText" rows="4" placeholder="Надиктуйте через кнопку выше или микрофон на клавиатуре..."></textarea>
+    <div id="voiceHint" class="hint-text"></div>
+
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-sec" id="btnVoiceClear" type="button">Очистить</button>
+      <button class="btn" id="btnVoiceParse" type="button">Разобрать список</button>
+    </div>
+
+    <div id="voiceReviewSection" class="hidden" style="margin-top:14px;">
+      <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;">
+      <div style="font-size:14px; font-weight:700; margin-bottom:8px;">Проверьте распознанные позиции:</div>
+      <div id="voiceReviewList" class="list"></div>
+      <button class="btn" id="btnVoiceConfirmAdd" type="button" style="margin-top:12px;">Добавить выбранные в заявку</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Настройки -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 class="sheet-title" style="margin:0;">Настройки</h3>
+      <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
+    </div>
+
+    <label class="field-label" for="settingVoiceMode">Режим разбора голосового ввода</label>
+    <select id="settingVoiceMode">
+      <option value="local">Локальный парсер (бесплатно, офлайн)</option>
+      <option value="ai">ИИ-разбор (OpenAI-совместимый API)</option>
+    </select>
+
+    <div id="aiSettingsBlock" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+      <div class="field-label" style="margin-top:0;">Быстрые пресеты API</div>
+      <div class="preset-row">
+        <button class="chip" type="button" data-preset="groq">Groq</button>
+        <button class="chip" type="button" data-preset="mistral">Mistral</button>
+        <button class="chip" type="button" data-preset="proxyapi">ProxyAPI (РФ)</button>
+        <button class="chip" type="button" data-preset="deepseek">DeepSeek</button>
+      </div>
+
+      <label class="field-label" for="settingAiUrl">URL сервера (Base URL)</label>
+      <input type="text" id="settingAiUrl" placeholder="https://api.groq.com/openai/v1" autocomplete="off" />
+
+      <label class="field-label" for="settingAiKey">API-ключ</label>
+      <div style="display:flex; gap:6px;">
+        <input type="password" id="settingAiKey" placeholder="sk-... или gsk_..." autocomplete="off" />
+        <button class="icon-btn" id="btnToggleApiKey" type="button" title="Показать/скрыть">👁</button>
+      </div>
+
+      <label class="field-label" for="settingAiModel">Модель</label>
+      <input type="text" id="settingAiModel" placeholder="llama-3.3-70b-versatile" autocomplete="off" />
+
+      <div class="hint-text">Ключ хранится только локально в памяти вашего телефона (IndexedDB).</div>
+
+      <button class="btn btn-sec" id="btnTestAi" type="button" style="margin-top:10px;">Проверить подключение API</button>
+    </div>
+
+    <button class="btn" id="btnSaveSettings" type="button" style="margin-top:12px;">Сохранить настройки</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -374,6 +489,15 @@
   let searchTimer = null;
   let editingProduct = null;
   let scannerStream = null;
+  let settings = {
+    voiceMode: 'local',
+    aiUrl: 'https://api.groq.com/openai/v1',
+    aiKey: '',
+    aiModel: 'llama-3.3-70b-versatile'
+  };
+  let speechRec = null;
+  let isRecording = false;
+  let voiceReviewItems = [];
 
   const $ = id => document.getElementById(id);
   const themes = ['sepia', 'light', 'dark'];
@@ -1136,9 +1260,560 @@
     return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
+
+  // === Settings ===
+  const AI_PRESETS = {
+    groq: { url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+    mistral: { url: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
+    proxyapi: { url: 'https://api.proxyapi.ru/openai/v1', model: 'gpt-4o-mini' },
+    deepseek: { url: 'https://api.deepseek.com/v1', model: 'deepseek-chat' }
+  };
+
+  function openSettingsModal() {
+    $('settingVoiceMode').value = settings.voiceMode || 'local';
+    $('settingAiUrl').value = settings.aiUrl || '';
+    $('settingAiKey').value = settings.aiKey || '';
+    $('settingAiModel').value = settings.aiModel || '';
+    toggleAiSettingsVisibility();
+    $('settingsModal').classList.add('open');
+  }
+
+  function toggleAiSettingsVisibility() {
+    const isAi = $('settingVoiceMode').value === 'ai';
+    $('aiSettingsBlock').style.opacity = isAi ? '1' : '0.55';
+  }
+
+  $('btnSettings').onclick = openSettingsModal;
+  $('btnCloseSettings').onclick = () => $('settingsModal').classList.remove('open');
+  $('settingVoiceMode').addEventListener('change', toggleAiSettingsVisibility);
+  $('btnToggleApiKey').onclick = () => {
+    const inp = $('settingAiKey');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.onclick = () => {
+      const p = AI_PRESETS[btn.dataset.preset];
+      if (!p) return;
+      $('settingAiUrl').value = p.url;
+      $('settingAiModel').value = p.model;
+      $('settingVoiceMode').value = 'ai';
+      toggleAiSettingsVisibility();
+      toast(`Выбран пресет: ${btn.textContent}`);
+    };
+  });
+
+  $('btnSaveSettings').onclick = async () => {
+    settings = {
+      voiceMode: $('settingVoiceMode').value,
+      aiUrl: $('settingAiUrl').value.trim(),
+      aiKey: $('settingAiKey').value.trim(),
+      aiModel: $('settingAiModel').value.trim()
+    };
+    await dbSet('settings', settings);
+    updateVoiceModeUI();
+    $('settingsModal').classList.remove('open');
+    toast('Настройки сохранены');
+  };
+
+  function getAiEndpoint(baseUrl) {
+    let u = (baseUrl || '').trim().replace(/\/+$/, '');
+    if (!u) return '';
+    if (!u.endsWith('/chat/completions')) u += '/chat/completions';
+    return u;
+  }
+
+  $('btnTestAi').onclick = async () => {
+    const url = getAiEndpoint($('settingAiUrl').value);
+    const key = $('settingAiKey').value.trim();
+    const model = $('settingAiModel').value.trim();
+    if (!url || !key || !model) return toast('Заполните URL, API-ключ и модель');
+    $('btnTestAi').disabled = true;
+    $('btnTestAi').textContent = 'Проверка...';
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: 'Ответь одним словом: ОК' }],
+          max_tokens: 10,
+          temperature: 0
+        })
+      });
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 120)}`);
+      }
+      toast('Подключение работает!');
+    } catch (err) {
+      toast('Ошибка API: ' + (err.message || 'нет связи'));
+    } finally {
+      $('btnTestAi').disabled = false;
+      $('btnTestAi').textContent = 'Проверить подключение API';
+    }
+  };
+
+  // === Voice Input & Parsing ===
+  function updateVoiceModeUI() {
+    const isAi = settings.voiceMode === 'ai';
+    $('voiceModeLabel').textContent = isAi
+      ? `Режим: ИИ-разбор (${settings.aiModel || 'API'})`
+      : 'Режим: Локальный парсер (офлайн)';
+    $('voiceHint').textContent = isAi
+      ? 'Диктуйте в свободной форме: «десяток белых кабелей тайп си, пять стекол на 15 про, три блока 20 ватт».'
+      : 'Диктуйте подряд со словом «штук» после количества: «кабель тайп си 1м 10 штук стекло 15 про 5 штук».';
+  }
+
+  function openVoiceModal() {
+    if (!base || !productsIndexed.length) {
+      return toast('Сначала загрузите базу товаров (.json)');
+    }
+    updateVoiceModeUI();
+    $('voiceModal').classList.add('open');
+  }
+
+  $('btnVoice').onclick = openVoiceModal;
+  $('btnOrderVoice').onclick = openVoiceModal;
+  $('btnVoiceOpenSettings').onclick = () => {
+    stopVoiceRecording();
+    openSettingsModal();
+  };
+  $('btnCloseVoiceModal').onclick = () => {
+    stopVoiceRecording();
+    $('voiceModal').classList.remove('open');
+  };
+  $('btnVoiceClear').onclick = () => {
+    stopVoiceRecording();
+    $('voiceText').value = '';
+    $('voiceReviewSection').classList.add('hidden');
+    $('voiceReviewList').innerHTML = '';
+    voiceReviewItems = [];
+  };
+
+  function stopVoiceRecording() {
+    isRecording = false;
+    if (speechRec) {
+      try { speechRec.stop(); } catch {}
+      speechRec = null;
+    }
+    $('btnVoiceRecord').textContent = '🎤 Начать запись голосом';
+    $('btnVoiceRecord').classList.remove('btn-rec');
+  }
+
+  $('btnVoiceRecord').onclick = () => {
+    if (isRecording) {
+      stopVoiceRecording();
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      return toast('Нажмите на поле текста и используйте микрофон на клавиатуре');
+    }
+    try {
+      const baseText = $('voiceText').value.trim();
+      let finalChunk = '';
+      speechRec = new SR();
+      speechRec.lang = 'ru-RU';
+      speechRec.continuous = true;
+      speechRec.interimResults = true;
+
+      speechRec.onstart = () => {
+        isRecording = true;
+        $('btnVoiceRecord').textContent = '⏹ Остановить запись (слушаю...)';
+        $('btnVoiceRecord').classList.add('btn-rec');
+      };
+      speechRec.onresult = (e) => {
+        let interim = '';
+        finalChunk = '';
+        for (let i = 0; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalChunk += t + ' ';
+          else interim += t;
+        }
+        const prefix = baseText ? baseText + ' ' : '';
+        $('voiceText').value = (prefix + finalChunk + interim).trim();
+      };
+      speechRec.onerror = (e) => {
+        if (e.error !== 'no-speech' && e.error !== 'aborted') {
+          toast('Ошибка микрофона: ' + e.error);
+        }
+        stopVoiceRecording();
+      };
+      speechRec.onend = () => {
+        if (isRecording) stopVoiceRecording();
+      };
+      speechRec.start();
+    } catch {
+      stopVoiceRecording();
+      toast('Не удалось запустить микрофон');
+    }
+  };
+
+  // Russian words -> digits converter (1..999 + colloquial)
+  function russianWordsToNumbers(text) {
+    const units = {
+      'ноль': 0, 'один': 1, 'одна': 1, 'одну': 1, 'раз': 1,
+      'два': 2, 'две': 2, 'пару': 2, 'пара': 2, 'парочку': 2,
+      'три': 3, 'четыре': 4, 'пять': 5, 'шесть': 6, 'семь': 7, 'восемь': 8, 'девять': 9,
+      'десять': 10, 'десяток': 10, 'одиннадцать': 11, 'двенадцать': 12, 'тринадцать': 13,
+      'четырнадцать': 14, 'пятнадцать': 15, 'шестнадцать': 16, 'семнадцать': 17,
+      'восемнадцать': 18, 'девятнадцать': 19
+    };
+    const tens = {
+      'двадцать': 20, 'тридцать': 30, 'сорок': 40, 'пятьдесят': 50, 'полсотни': 50,
+      'шестьдесят': 60, 'семьдесят': 70, 'восемьдесят': 80, 'девяносто': 90
+    };
+    const hundreds = {
+      'сто': 100, 'сотня': 100, 'сотню': 100, 'двести': 200, 'триста': 300,
+      'четыреста': 400, 'пятьсот': 500, 'шестьсот': 600, 'семьсот': 700,
+      'восемьсот': 800, 'девятьсот': 900
+    };
+
+    const words = text.split(/(\s+)/);
+    const out = [];
+    let i = 0;
+    while (i < words.length) {
+      const w = words[i];
+      if (/^\s+$/.test(w)) { out.push(w); i++; continue; }
+      const clean = w.toLowerCase().replace(/ё/g, 'е').replace(/[.,;:!?]+$/, '');
+      const punct = w.slice(clean.length);
+
+      if (clean === 'полтора' || clean === 'полторы') {
+        out.push('1.5' + punct); i++; continue;
+      }
+
+      if (hundreds[clean] !== undefined || tens[clean] !== undefined || units[clean] !== undefined) {
+        let sum = 0;
+        let lastPunct = punct;
+        let j = i;
+        let consumed = false;
+
+        const peekClean = (idx) => {
+          if (idx >= words.length) return '';
+          return words[idx].toLowerCase().replace(/ё/g, 'е').replace(/[.,;:!?]+$/, '');
+        };
+
+        if (hundreds[peekClean(j)] !== undefined) {
+          sum += hundreds[peekClean(j)];
+          lastPunct = words[j].slice(peekClean(j).length);
+          j += 2; consumed = true;
+        }
+        if (j < words.length && tens[peekClean(j)] !== undefined) {
+          sum += tens[peekClean(j)];
+          lastPunct = words[j].slice(peekClean(j).length);
+          j += 2; consumed = true;
+        }
+        if (j < words.length && units[peekClean(j)] !== undefined) {
+          // Don't merge two standalone units like "один два"
+          if (!consumed || sum >= 20) {
+            sum += units[peekClean(j)];
+            lastPunct = words[j].slice(peekClean(j).length);
+            j += 2; consumed = true;
+          }
+        }
+        if (consumed) {
+          out.push(String(sum) + lastPunct);
+          // Re-insert trailing space if we jumped over one
+          if (j - 1 < words.length && /^\s+$/.test(words[j - 1])) out.push(words[j - 1]);
+          i = j;
+          continue;
+        }
+      }
+      out.push(w);
+      i++;
+    }
+    return out.join('');
+  }
+
+  // Transliteration & synonym dictionary for local product matching
+  const SYNONYM_PHRASES = [
+    [/тайп[\s-]?си|тип[\s-]?си/g, 'type-c usb-c'],
+    [/лайтн?инг/g, 'lightning'],
+    [/айфон[а-я]*/g, 'iphone'],
+    [/самсунг[а-я]*/g, 'samsung'],
+    [/к?сяоми|ксиоми/g, 'xiaomi'],
+    [/редми/g, 'redmi'],
+    [/хонор[а-я]*/g, 'honor'],
+    [/хуавей[а-я]*/g, 'huawei'],
+    [/ре?алми|рилми/g, 'realme'],
+    [/поко/g, 'poco'],
+    [/юсб|юэсби/g, 'usb'],
+    [/\bпро\b/g, 'pro'],
+    [/\bмакс\b/g, 'max'],
+    [/\bплюс\b/g, 'plus'],
+    [/\bмини\b/g, 'mini'],
+    [/\bультра\b/g, 'ultra'],
+    [/(\d+)\s*(?:ватт?а?о?в?|вт)\b/g, '$1w $1вт'],
+    [/(\d+(?:[.,]\d+)?)\s*(?:метр[а-я]*)\b/g, '$1м $1m']
+  ];
+
+  const STOP_WORDS = new Set(['на', 'для', 'по', 'и', 'с', 'в', 'к', 'от', 'под', 'еще', 'ещё', 'нужно', 'надо', 'добавь', 'закинь', 'возьми']);
+
+  function expandQueryTokens(rawQuery) {
+    let q = String(rawQuery || '').toLowerCase().replace(/ё/g, 'е').replace(/[,;:.!?()]+/g, ' ');
+    for (const [re, rep] of SYNONYM_PHRASES) q = q.replace(re, rep);
+    const rawTokens = q.split(/\s+/).filter(t => t && !STOP_WORDS.has(t));
+
+    // Map each token to a group of acceptable variants
+    return rawTokens.map(t => {
+      const variants = new Set([t]);
+      if (t === 'type-c' || t === 'usb-c') { variants.add('type-c'); variants.add('usb-c'); variants.add('typec'); variants.add('usbc'); }
+      if (t.startsWith('кабел') || t.startsWith('провод') || t.startsWith('шнур')) { variants.add('кабел'); variants.add('провод'); }
+      if (t.startsWith('стекл') || t.startsWith('защитк')) { variants.add('стекл'); }
+      if (t.startsWith('чехл') || t.startsWith('чехол')) { variants.add('чех'); }
+      if (t.startsWith('блок') || t.startsWith('блоч') || t.startsWith('адаптер') || t.startsWith('заряд')) {
+        variants.add('блок'); variants.add('адаптер'); variants.add('заряд'); variants.add('сзу');
+      }
+      // Russian stem prefix for words >= 5 chars
+      if (/^[а-я]{5,}$/.test(t)) {
+        variants.add(t.slice(0, Math.max(4, t.length - 2)));
+      }
+      return Array.from(variants);
+    });
+  }
+
+  function findBestProducts(rawQuery, limit = 5) {
+    const tokenGroups = expandQueryTokens(rawQuery);
+    if (!tokenGroups.length) return [];
+
+    const scored = [];
+    for (const p of productsIndexed) {
+      const name = p.nameLower.replace(/ё/g, 'е');
+      let score = 0;
+      let matchedGroups = 0;
+
+      for (const variants of tokenGroups) {
+        let bestGroupScore = 0;
+        for (const v of variants) {
+          if (!v) continue;
+          if (name.includes(v)) {
+            // Exact word boundary bonus
+            const isExact = new RegExp(`(^|[^a-zа-я0-9])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-zа-я0-9]|$)`).test(name);
+            const s = isExact ? 3 : 2;
+            if (s > bestGroupScore) bestGroupScore = s;
+          }
+        }
+        if (bestGroupScore > 0) {
+          matchedGroups++;
+          score += bestGroupScore;
+        }
+      }
+
+      if (matchedGroups > 0) {
+        // Bonus for matching higher fraction of query tokens
+        const coverage = matchedGroups / tokenGroups.length;
+        const finalScore = score + coverage * 4;
+        scored.push({ product: p, score: finalScore, coverage });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score || a.product.name.length - b.product.name.length);
+    return scored.slice(0, limit).map(x => x.product);
+  }
+
+  function parseVoiceLocal(rawText) {
+    const normalized = russianWordsToNumbers(rawText.replace(/ё/g, 'е').replace(/Ё/g, 'Е'));
+    const items = [];
+
+    // Primary: split by "N штук / шт / упаковок / уп / коробок / пачек"
+    const unitRe = /(\d+(?:[.,]\d+)?)\s*(?:штук[иа]?|шт\.?|упаково?к[иа]?|уп\.?|коробо?к[иа]?|кор\.?|паче?к[иа]?|пач\.?)(?=\s|$|[,;.])/gi;
+    let lastIndex = 0;
+    let match;
+    while ((match = unitRe.exec(normalized)) !== null) {
+      const phrase = normalized.slice(lastIndex, match.index).replace(/^[\s,.;:-]+|[\s,.;:-]+$/g, '');
+      const qty = parseFloat(match[1].replace(',', '.'));
+      if (phrase && qty > 0) {
+        items.push({ query: phrase, qty });
+      }
+      lastIndex = unitRe.lastIndex;
+    }
+
+    // Fallback: if no "штук" markers found, try splitting by newlines / semicolons with trailing number
+    if (!items.length) {
+      const lines = normalized.split(/[\n;]+/).map(s => s.trim()).filter(Boolean);
+      for (const line of lines) {
+        const m = line.match(/^(.+?)\s*[-—:]?\s*(\d+(?:[.,]\d+)?)$/);
+        if (m) {
+          const phrase = m[1].trim();
+          const qty = parseFloat(m[2].replace(',', '.'));
+          if (phrase && qty > 0) items.push({ query: phrase, qty });
+        }
+      }
+    }
+
+    return items;
+  }
+
+  async function parseVoiceAI(rawText) {
+    const url = getAiEndpoint(settings.aiUrl);
+    if (!url || !settings.aiKey || !settings.aiModel) {
+      throw new Error('Заполните URL, API-ключ и модель в настройках (⚙️)');
+    }
+    const sysPrompt =
+      'Ты парсер голосовых заявок для магазина. Тебе дают продиктованный текст со списком товаров и количеством. ' +
+      'Раздели его на отдельные позиции и верни ТОЛЬКО валидный JSON-массив объектов вида [{"query":"...","qty":10}]. ' +
+      'Важно: цифры, относящиеся к модели/характеристикам (15 Pro, 20W, 1м, USB 3.0), оставляй в "query", а заказанное количество выноси в число "qty". ' +
+      'Популярные англоязычные термины (тайп си -> Type-C, айфон -> iPhone, лайтинг -> Lightning, ватт -> W) переводи в стандартный вид. ' +
+      'Никакого лишнего текста, только JSON-массив.';
+
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + settings.aiKey
+      },
+      body: JSON.stringify({
+        model: settings.aiModel,
+        temperature: 0,
+        messages: [
+          { role: 'system', content: sysPrompt },
+          { role: 'user', content: rawText }
+        ]
+      })
+    });
+
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => '');
+      throw new Error(`Ошибка API (${resp.status}): ${errTxt.slice(0, 120)}`);
+    }
+    const data = await resp.json();
+    const content = data?.choices?.[0]?.message?.content || '';
+    const jsonMatch = content.match(/\[[\s\S]*\]/);
+    if (!jsonMatch) throw new Error('ИИ вернул неожиданный формат ответа');
+    const arr = JSON.parse(jsonMatch[0]);
+    if (!Array.isArray(arr)) throw new Error('Ответ ИИ не является списком');
+
+    return arr
+      .map(x => ({ query: String(x.query || x.name || '').trim(), qty: Number(x.qty || x.quantity || 1) }))
+      .filter(x => x.query && x.qty > 0);
+  }
+
+  $('btnVoiceParse').onclick = async () => {
+    stopVoiceRecording();
+    const text = $('voiceText').value.trim();
+    if (!text) return toast('Сначала надиктуйте или введите текст');
+
+    $('btnVoiceParse').disabled = true;
+    $('btnVoiceParse').textContent = settings.voiceMode === 'ai' ? 'ИИ разбирает...' : 'Разбираю...';
+
+    try {
+      const parsed = settings.voiceMode === 'ai'
+        ? await parseVoiceAI(text)
+        : parseVoiceLocal(text);
+
+      if (!parsed.length) {
+        toast(settings.voiceMode === 'ai'
+          ? 'ИИ не нашёл позиций в тексте'
+          : 'Не удалось разобрать. Добавьте слово «штук» после количества');
+        return;
+      }
+
+      voiceReviewItems = parsed.map(item => {
+        const candidates = findBestProducts(item.query, 6);
+        return {
+          raw: item.query,
+          qty: item.qty,
+          candidates,
+          selectedName: candidates[0] ? candidates[0].name : '',
+          checked: candidates.length > 0
+        };
+      });
+
+      renderVoiceReview();
+    } catch (err) {
+      toast(err.message || 'Ошибка разбора');
+    } finally {
+      $('btnVoiceParse').disabled = false;
+      $('btnVoiceParse').textContent = 'Разобрать список';
+    }
+  };
+
+  function renderVoiceReview() {
+    const list = $('voiceReviewList');
+    list.innerHTML = '';
+    const draft = getActiveDraft();
+    const inDraftMap = new Map(draft.items.map(i => [i.name, i.qty]));
+
+    voiceReviewItems.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'review-card';
+
+      const selProd = item.candidates.find(p => p.name === item.selectedName) || null;
+      const inDraftQty = selProd ? inDraftMap.get(selProd.name) : 0;
+      const stockInfo = selProd
+        ? `Ост: ${selProd.stock}${inDraftQty ? ` · уже в заявке: ${inDraftQty}` : ''}`
+        : 'Не найдено в базе';
+
+      const optionsHtml = item.candidates.length
+        ? item.candidates.map(p => `<option value="${escapeHtml(p.name)}" ${p.name === item.selectedName ? 'selected' : ''}>${escapeHtml(p.name)} (ост. ${p.stock})</option>`).join('')
+        : '<option value="">— Совпадений нет —</option>';
+
+      card.innerHTML = `
+        <div class="review-top">
+          <input type="checkbox" class="rv-chk" ${item.checked ? 'checked' : ''} ${!item.candidates.length ? 'disabled' : ''} />
+          <div class="review-raw">«${escapeHtml(item.raw)}» · <span>${stockInfo}</span></div>
+        </div>
+        <div class="review-controls">
+          <select class="rv-sel" ${!item.candidates.length ? 'disabled' : ''}>${optionsHtml}</select>
+          <input type="number" class="rv-qty" inputmode="decimal" step="any" min="0" value="${item.qty}" />
+        </div>
+      `;
+
+      card.querySelector('.rv-chk').onchange = (e) => { item.checked = e.target.checked; updateConfirmBtnCount(); };
+      card.querySelector('.rv-sel').onchange = (e) => {
+        item.selectedName = e.target.value;
+        item.checked = !!item.selectedName;
+        renderVoiceReview();
+      };
+      card.querySelector('.rv-qty').oninput = (e) => { item.qty = Number(e.target.value) || 0; };
+
+      list.appendChild(card);
+    });
+
+    $('voiceReviewSection').classList.remove('hidden');
+    updateConfirmBtnCount();
+  }
+
+  function updateConfirmBtnCount() {
+    const cnt = voiceReviewItems.filter(x => x.checked && x.selectedName && x.qty > 0).length;
+    $('btnVoiceConfirmAdd').textContent = `Добавить выбранные в заявку (${cnt})`;
+  }
+
+  $('btnVoiceConfirmAdd').onclick = async () => {
+    const toAdd = voiceReviewItems.filter(x => x.checked && x.selectedName && x.qty > 0);
+    if (!toAdd.length) return toast('Нет выбранных позиций');
+
+    const draft = getActiveDraft();
+    for (const row of toAdd) {
+      const prod = productsIndexed.find(p => p.name === row.selectedName);
+      const existing = draft.items.find(i => i.name === row.selectedName);
+      if (existing) {
+        existing.qty = Number(existing.qty) + Number(row.qty);
+      } else {
+        draft.items.push({
+          name: row.selectedName,
+          qty: Number(row.qty),
+          stock: prod ? prod.stock : 0,
+          comment: ''
+        });
+      }
+    }
+
+    await saveDrafts();
+    renderCatalog();
+    renderOrder();
+    $('voiceModal').classList.remove('open');
+    $('voiceText').value = '';
+    $('voiceReviewSection').classList.add('hidden');
+    voiceReviewItems = [];
+    toast(`Добавлено позиций: ${toAdd.length}`);
+  };
+
   // === Init ===
   (async () => {
     const savedTheme = await dbGet('theme');
+    const savedSettings = await dbGet('settings');
+    if (savedSettings) settings = { ...settings, ...savedSettings };
     if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
     base = (await dbGet('base')) || null;
     drafts = (await dbGet('drafts')) || [];
