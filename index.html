@@ -250,6 +250,11 @@
       padding: 6px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
     }
     .perm-item input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .rep-clients-box {
+      max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      margin-top: 6px; padding: 6px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
     .ready-details { margin-top: 8px; font-size: 13px; color: var(--text); }
     .ready-details summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; user-select: none; }
     .ready-items-list { margin-top: 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
@@ -723,10 +728,17 @@
         <div style="display:flex; flex-direction:column; gap:6px;">
           <input type="text" id="repLoginInput" placeholder="Логин представителя" />
           <input type="password" id="repPassInput" placeholder="Пароль представителя" />
-          <input type="text" id="repPresetSelectHint" placeholder="Клиенты отбора (через ; или выбери пресет ниже)" />
-          <select id="repPresetSelect">
-            <option value="">— Из сохранённого отбора (пресета) —</option>
-          </select>
+          <div style="font-size:12px; font-weight:600; color:var(--muted); margin-top:4px;">Доступные клиенту контрагенты (заявки + долги)</div>
+          <div class="preset-bar" style="margin-top:0;">
+            <select id="repPresetSelect">
+              <option value="">— Подставить из сохранённого отбора —</option>
+            </select>
+            <button class="btn btn-sec" id="btnRepAllClients" type="button" style="width:auto; padding:7px 10px; font-size:11px; white-space:nowrap;">Все</button>
+            <button class="btn btn-sec" id="btnRepClearClients" type="button" style="width:auto; padding:7px 10px; font-size:11px; white-space:nowrap;">Очистить</button>
+          </div>
+          <input type="search" id="repClientSearch" placeholder="Поиск клиента для выдачи доступа..." autocomplete="off" />
+          <div id="repClientCounter" style="font-size:11px; color:var(--muted);">Выбрано: 0 (если 0 — видны все)</div>
+          <div id="repClientsChecklist" class="rep-clients-box"></div>
           <div class="perm-grid">
             <label class="perm-item"><input type="checkbox" id="permCatalog" checked /> Каталог</label>
             <label class="perm-item"><input type="checkbox" id="permOrder" checked /> Заявка</label>
@@ -883,6 +895,7 @@
   let history = [];
   let debtFilter = { mode: 'all', clients: [] };
   let debtPresets = [];
+  let repSelectedClients = new Set();
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2305,6 +2318,69 @@
     });
   }
 
+  function getAllKnownClients() {
+    const set = new Set();
+    (base?.clients || []).forEach(c => {
+      const name = typeof c === 'string' ? c : (c?.name || c?.n || '');
+      if (name && String(name).trim()) set.add(String(name).trim());
+    });
+    getNormalizedDebts().forEach(d => {
+      if (d.client && String(d.client).trim()) set.add(String(d.client).trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ru', { sensitivity: 'base' }));
+  }
+
+  function getRepAllowedClientsSet() {
+    if (authState.role === 'admin') return null;
+    const perms = getCurrentUserPermissions();
+    if (Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0) {
+      return new Set(perms.allowedClients);
+    }
+    return null;
+  }
+
+  function renderRepClientsChecklist() {
+    const box = $('repClientsChecklist');
+    if (!box) return;
+    const q = ($('repClientSearch')?.value || '').trim().toLowerCase();
+    const all = getAllKnownClients();
+    const list = q ? all.filter(c => c.toLowerCase().includes(q)) : all;
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:6px;">Клиенты не найдены</div>';
+    } else {
+      const frag = document.createDocumentFragment();
+      list.forEach(name => {
+        const lbl = document.createElement('label');
+        lbl.className = 'filter-item';
+        lbl.style.padding = '6px 8px';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = repSelectedClients.has(name);
+        chk.onchange = () => {
+          if (chk.checked) repSelectedClients.add(name);
+          else repSelectedClients.delete(name);
+          updateRepClientCounter();
+        };
+        const sp = document.createElement('span');
+        sp.className = 'filter-item-name';
+        sp.textContent = name;
+        lbl.appendChild(chk);
+        lbl.appendChild(sp);
+        frag.appendChild(lbl);
+      });
+      box.appendChild(frag);
+    }
+    updateRepClientCounter();
+  }
+
+  function updateRepClientCounter() {
+    const el = $('repClientCounter');
+    if (!el) return;
+    const n = repSelectedClients.size;
+    el.textContent = n ? `Выбрано клиентов: ${n}` : 'Выбрано: 0 (пусто = доступ ко всем клиентам)';
+  }
+
   function renderRepUsersList() {
     const box = $('repUsersList');
     if (!box) return;
@@ -2338,7 +2414,8 @@
         $('permSettings').checked = !!p.canSettings;
         $('permEditPay').checked = p.canEditPay !== false;
         $('permClearPay').checked = !!p.canClearPay;
-        $('repPresetSelectHint').value = (p.allowedClients || []).join('; ');
+        repSelectedClients = new Set(p.allowedClients || []);
+        renderRepClientsChecklist();
       };
       card.querySelector('.btn-rep-del').onclick = async () => {
         authState.users.splice(idx, 1);
@@ -2364,6 +2441,8 @@
         opt.textContent = `${p.name} (${p.clients.length})`;
         sel.appendChild(opt);
       });
+      $('repClientSearch').value = '';
+      renderRepClientsChecklist();
       renderRepUsersList();
     }
     $('authModal').classList.add('open');
@@ -2374,7 +2453,21 @@
   });
   $('repPresetSelect').onchange = () => {
     const p = debtPresets.find(x => x.name === $('repPresetSelect').value);
-    if (p) $('repPresetSelectHint').value = (p.clients || []).join('; ');
+    if (p) {
+      repSelectedClients = new Set(p.clients || []);
+      renderRepClientsChecklist();
+    }
+  };
+  $('repClientSearch').addEventListener('input', renderRepClientsChecklist);
+  $('btnRepAllClients').onclick = () => {
+    const q = ($('repClientSearch').value || '').trim().toLowerCase();
+    const all = getAllKnownClients();
+    (q ? all.filter(c => c.toLowerCase().includes(q)) : all).forEach(c => repSelectedClients.add(c));
+    renderRepClientsChecklist();
+  };
+  $('btnRepClearClients').onclick = () => {
+    repSelectedClients.clear();
+    renderRepClientsChecklist();
   };
   $('btnAuthLogin').onclick = async () => {
     const login = $('authLoginInput').value.trim();
@@ -2408,7 +2501,7 @@
     if (!login) return toast('Укажите логин представителя');
     const existingIdx = (authState.users || []).findIndex(u => u.login.toLowerCase() === login.toLowerCase());
     if (existingIdx === -1 && !pass) return toast('Задайте пароль для нового представителя');
-    const rawClients = $('repPresetSelectHint').value.split(';').map(s => s.trim()).filter(Boolean);
+    const rawClients = Array.from(repSelectedClients);
     const perms = {
       tabCatalog: $('permCatalog').checked,
       tabOrder: $('permOrder').checked,
@@ -3763,6 +3856,23 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   })();
 })();
+  (function patchRepClientModal() {
+    const filterBox = () => {
+      const allowSet = getRepAllowedClientsSet();
+      if (!allowSet) return;
+      const listBox = $('clientSearchList');
+      if (!listBox) return;
+      Array.from(listBox.children).forEach(el => {
+        const txt = (el.textContent || '').trim();
+        if (txt && !allowSet.has(txt)) el.classList.add('hidden');
+      });
+    };
+    const btnClient = $('btnSelectClient');
+    if (btnClient) btnClient.addEventListener('click', () => setTimeout(filterBox, 0));
+    const searchInp = $('clientSearchInput');
+    if (searchInp) searchInp.addEventListener('input', () => setTimeout(filterBox, 0));
+  })();
+
 </script>
 </body>
 </html>
