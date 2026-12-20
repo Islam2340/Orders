@@ -416,7 +416,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v28</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v29</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -737,7 +737,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v28</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v29</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -818,7 +818,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v28</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v29</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -3347,11 +3347,12 @@
     $('settingAiUrl').value = settings.aiUrl || '';
     $('settingAiKey').value = settings.aiKey || '';
     $('settingAiModel').value = settings.aiModel || '';
-    $('settingGhRepo').value = settings.ghRepo || '';
-    $('settingGhPath').value = settings.ghPath || 'base.json';
-    $('settingGhBranch').value = settings.ghBranch || 'main';
+    $('settingGhRepo').value = settings.ghRepo || cloudBundleConfig?.repo || '';
+    $('settingGhPath').value = settings.ghPath || cloudBundleConfig?.file || 'base.json';
+    $('settingGhBranch').value = settings.ghBranch || cloudBundleConfig?.branch || 'main';
     $('settingGhToken').value = settings.ghToken || '';
     toggleAiSettingsVisibility();
+    hideSensitiveSettingsForRep();
     $('settingsModal').classList.add('open');
   }
 
