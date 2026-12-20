@@ -128,7 +128,7 @@
     .container { padding: 12px; max-width: 720px; margin: 0 auto; }
 
     .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
-    input[type="text"], input[type="number"], textarea {
+    input[type="text"], input[type="search"], input[type="number"], textarea {
       width: 100%; background: var(--surface); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
       padding: 10px 12px; font-size: 15px; outline: none;
@@ -200,7 +200,12 @@
     }
     .sheet-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; }
 
-    .qty-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+    .qty-controls { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0; }
+    .masked-input { -webkit-text-security: disc; }
+    .search-section-title {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      padding: 6px 4px 2px; text-transform: uppercase; letter-spacing: 0.03em;
+    }
     .qty-step {
       background: var(--surface-2); border: 1px solid var(--border);
       color: var(--text); border-radius: 10px; padding: 10px 0;
@@ -257,7 +262,7 @@
   <!-- TAB 1: КАТАЛОГ -->
   <section id="tabCatalog">
     <div class="search-row">
-      <input type="text" id="searchInput" placeholder="Поиск от 2 символов (можно несколько слов)..." autocomplete="off" />
+      <input type="search" id="searchInput" name="catalog_search_q" placeholder="Поиск от 2 символов (можно несколько слов)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
       <button class="icon-btn" id="btnClearSearch" title="Очистить">✕</button>
       <button class="icon-btn" id="btnVoice" title="Голосовой ввод">🎤</button>
       <button class="icon-btn" id="btnScan" title="Сканер штрихкода">📷</button>
@@ -268,7 +273,10 @@
 
   <!-- TAB 2: ЗАЯВКА -->
   <section id="tabOrder" class="hidden">
-    <button class="btn btn-sec" id="btnOrderVoice" type="button" style="margin-bottom: 10px;">🎤 Надиктовать позиции голосом</button>
+    <div class="btn-row" style="margin-top: 0; margin-bottom: 10px;">
+      <button class="btn" id="btnOrderAddItems" type="button">➕ Добавить позиции</button>
+      <button class="btn btn-sec" id="btnOrderVoice" type="button">🎤 Голосом</button>
+    </div>
     <div id="orderItemsList" class="list"></div>
 
     <div class="card" style="margin-top: 12px; cursor: default;">
@@ -314,10 +322,12 @@
     <div style="font-size:13px; color:var(--muted); margin-bottom:8px;" id="qtyModalStock">Остаток: 0</div>
     <input type="number" id="qtyInput" inputmode="decimal" step="any" min="0" placeholder="Количество" />
     <div class="qty-controls">
-      <button class="qty-step" data-delta="-1">-1</button>
-      <button class="qty-step" data-delta="1">+1</button>
-      <button class="qty-step" data-delta="5">+5</button>
-      <button class="qty-step" data-delta="10">+10</button>
+      <button class="qty-step" type="button" data-qty="2">2</button>
+      <button class="qty-step" type="button" data-qty="3">3</button>
+      <button class="qty-step" type="button" data-qty="5">5</button>
+      <button class="qty-step" type="button" data-qty="7">7</button>
+      <button class="qty-step" type="button" data-qty="10">10</button>
+      <button class="qty-step" type="button" data-qty="15">15</button>
     </div>
     <div id="qtyWarn" class="warn-text hidden">Внимание: количество превышает остаток в 1С.</div>
     <input type="text" id="qtyItemComment" placeholder="Комментарий к позиции (необязательно)" style="margin-top:6px;" />
@@ -425,7 +435,7 @@
 
       <label class="field-label" for="settingAiKey">API-ключ</label>
       <div style="display:flex; gap:6px;">
-        <input type="password" id="settingAiKey" placeholder="sk-... или gsk_..." autocomplete="off" />
+        <input type="text" id="settingAiKey" class="masked-input" placeholder="sk-... или gsk_..." autocomplete="off" spellcheck="false" />
         <button class="icon-btn" id="btnToggleApiKey" type="button" title="Показать/скрыть">👁</button>
       </div>
 
@@ -457,7 +467,7 @@
 
       <label class="field-label" for="settingGhToken">GitHub Token (Fine-grained, только чтение)</label>
       <div style="display:flex; gap:6px;">
-        <input type="password" id="settingGhToken" placeholder="github_pat_..." autocomplete="off" />
+        <input type="text" id="settingGhToken" class="masked-input" placeholder="github_pat_..." autocomplete="off" spellcheck="false" />
         <button class="icon-btn" id="btnToggleGhToken" type="button" title="Показать/скрыть">👁</button>
       </div>
 
@@ -638,30 +648,63 @@
     const inDraftMap = new Map(draft.items.map(i => [i.name, i.qty]));
     const q = searchQuery.trim().toLowerCase();
 
+    function getDescendantFolderIds(rootId) {
+      const ids = new Set([rootId]);
+      const stack = [rootId];
+      while (stack.length) {
+        const cur = stack.pop();
+        const kids = childFolders.get(cur) || [];
+        for (const k of kids) {
+          if (!ids.has(k.id)) { ids.add(k.id); stack.push(k.id); }
+        }
+      }
+      return ids;
+    }
+
     if (q.length >= 2) {
       const tokens = q.split(/\s+/).filter(Boolean);
-      const matches = [];
+      const inFolderSet = currentFolderId ? getDescendantFolderIds(currentFolderId) : null;
+      const inFolderMatches = [];
+      const otherMatches = [];
+
       for (const p of productsIndexed) {
         let ok = true;
         for (const t of tokens) {
           if (!p.nameLower.includes(t) && !p.barcode.includes(t)) { ok = false; break; }
         }
-        if (ok) {
-          matches.push(p);
-          if (matches.length >= 80) break;
+        if (!ok) continue;
+        if (inFolderSet && inFolderSet.has(p.folderId)) {
+          if (inFolderMatches.length < 60) inFolderMatches.push(p);
+        } else {
+          if (otherMatches.length < 60) otherMatches.push(p);
         }
+        if (inFolderMatches.length >= 60 && otherMatches.length >= 60) break;
       }
-      if (!matches.length) {
+
+      if (!inFolderMatches.length && !otherMatches.length) {
         list.innerHTML = `<div class="empty">Ничего не найдено по запросу «${escapeHtml(searchQuery)}»</div>`;
         return;
       }
-      matches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true)));
-      if (matches.length === 80) {
-        const note = document.createElement('div');
-        note.className = 'empty';
-        note.style.padding = '10px';
-        note.textContent = 'Показаны первые 80 совпадений. Уточните запрос.';
-        list.appendChild(note);
+
+      if (currentFolderId && folderMap.has(currentFolderId)) {
+        const curFolderName = folderMap.get(currentFolderId).name;
+        if (inFolderMatches.length) {
+          const h1 = document.createElement('div');
+          h1.className = 'search-section-title';
+          h1.textContent = `В папке «${curFolderName}» (${inFolderMatches.length})`;
+          list.appendChild(h1);
+          inFolderMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false)));
+        }
+        if (otherMatches.length) {
+          const h2 = document.createElement('div');
+          h2.className = 'search-section-title';
+          h2.style.marginTop = inFolderMatches.length ? '10px' : '0';
+          h2.textContent = `В других папках (${otherMatches.length})`;
+          list.appendChild(h2);
+          otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true)));
+        }
+      } else {
+        otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true)));
       }
       return;
     }
@@ -733,7 +776,6 @@
     $('btnQtyRemove').classList.toggle('hidden', !existing);
     checkQtyWarning();
     $('qtyModal').classList.add('open');
-    setTimeout(() => { $('qtyInput').focus(); $('qtyInput').select(); }, 50);
   }
 
   function checkQtyWarning() {
@@ -745,9 +787,7 @@
   $('qtyInput').addEventListener('input', checkQtyWarning);
   document.querySelectorAll('.qty-step').forEach(btn => {
     btn.onclick = () => {
-      const cur = Number($('qtyInput').value) || 0;
-      const next = Math.max(0, cur + Number(btn.dataset.delta));
-      $('qtyInput').value = next;
+      $('qtyInput').value = Number(btn.dataset.qty);
       checkQtyWarning();
     };
   });
@@ -1324,8 +1364,7 @@
   $('btnCloseSettings').onclick = () => $('settingsModal').classList.remove('open');
   $('settingVoiceMode').addEventListener('change', toggleAiSettingsVisibility);
   $('btnToggleApiKey').onclick = () => {
-    const inp = $('settingAiKey');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
+    $('settingAiKey').classList.toggle('masked-input');
   };
   document.querySelectorAll('[data-preset]').forEach(btn => {
     btn.onclick = () => {
@@ -1340,8 +1379,7 @@
   });
 
   $('btnToggleGhToken').onclick = () => {
-    const inp = $('settingGhToken');
-    inp.type = inp.type === 'password' ? 'text' : 'password';
+    $('settingGhToken').classList.toggle('masked-input');
   };
 
   $('btnSaveSettings').onclick = async () => {
@@ -1491,6 +1529,7 @@
 
   $('btnVoice').onclick = openVoiceModal;
   $('btnOrderVoice').onclick = openVoiceModal;
+  $('btnOrderAddItems').onclick = () => switchTab('tabCatalog');
   $('btnVoiceOpenSettings').onclick = () => {
     stopVoiceRecording();
     openSettingsModal();
