@@ -1341,7 +1341,7 @@
     return lines.join('\n');
   }
 
-  function buildCsvFile(order) {
+  function buildCsvFile(order, mimeType = 'text/csv') {
     const hasComments = order.items.some(i => i.comment);
     const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = [
@@ -1356,8 +1356,9 @@
       rows.push(['Комментарий:', order.comment]);
     }
     const csv = '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n');
+    const bytes = new TextEncoder().encode(csv);
     const csvName = makeOrderFilename(order, 'csv');
-    return new File([csv], csvName, { type: 'text/csv' });
+    return new File([bytes], csvName, { type: mimeType });
   }
 
   function openShareModal(order, hintText) {
@@ -1400,9 +1401,12 @@
   async function shareOrderCsv() {
     const order = getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
-    const photoFiles = (order.photos || []).map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
-    const csvFile = buildCsvFile(order);
-    const files = photoFiles.length ? [csvFile, ...photoFiles] : [csvFile];
+
+    let csvFile = buildCsvFile(order, 'text/csv');
+    if (navigator.canShare && !navigator.canShare({ files: [csvFile] })) {
+      const altCsv = buildCsvFile(order, 'text/plain');
+      if (navigator.canShare({ files: [altCsv] })) csvFile = altCsv;
+    }
 
     if (!navigator.share) {
       const url = URL.createObjectURL(csvFile);
@@ -1413,7 +1417,11 @@
     }
 
     try {
-      await navigator.share({ files, title: csvFile.name });
+      await navigator.share({
+        files: [csvFile],
+        title: csvFile.name,
+        text: `Заявка: ${order.client}`
+      });
       $('shareModal').classList.remove('open');
     } catch (e) {
       if (e.name === 'AbortError') return;
