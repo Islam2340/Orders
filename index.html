@@ -180,14 +180,54 @@
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
       background: var(--surface); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); height: 60px;
+      display: grid; grid-template-columns: repeat(5, 1fr); height: 60px;
     }
     .nav-btn {
       background: none; border: none; color: var(--muted);
-      font-size: 11px; font-weight: 600; cursor: pointer;
+      font-size: 10px; font-weight: 600; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       padding: 0 2px;
     }
+    .debt-summary {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .debt-total-val { font-size: 17px; font-weight: 700; color: var(--text); }
+    .debt-total-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .debt-doc-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; }
+    .debt-doc-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 8px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .debt-doc-row.is-paid { opacity: 0.6; border-color: var(--accent); }
+    .debt-doc-row.is-partial { border-color: #c8963e; }
+    .debt-check {
+      width: 22px; height: 22px; accent-color: var(--accent);
+      margin-top: 2px; cursor: pointer; flex-shrink: 0;
+    }
+    .debt-doc-info { flex: 1; min-width: 0; }
+    .debt-doc-title { font-size: 13px; font-weight: 500; line-height: 1.3; word-break: break-word; }
+    .debt-doc-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .debt-doc-paid-tag { font-size: 11px; color: var(--accent); font-weight: 600; margin-top: 3px; }
+    .debt-doc-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .debt-doc-sum { font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .debt-part-btn {
+      font-size: 11px; padding: 4px 8px; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; font-weight: 600;
+    }
+    .filter-list { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+    .filter-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      cursor: pointer; user-select: none;
+    }
+    .filter-item input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .filter-item-name { flex: 1; font-size: 13px; font-weight: 500; }
+    .filter-item-sum { font-size: 12px; color: var(--muted); white-space: nowrap; }
     .ready-details { margin-top: 8px; font-size: 13px; color: var(--text); }
     .ready-details summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; user-select: none; }
     .ready-items-list { margin-top: 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
@@ -413,7 +453,25 @@
     <div id="readyList" class="list"></div>
   </section>
 
-  <!-- TAB 4: ИСТОРИЯ -->
+  <!-- TAB 4: ДОЛГИ -->
+  <section id="tabDebts" class="hidden">
+    <div class="debt-summary">
+      <div>
+        <div class="debt-total-val" id="debtTotalVal">0 ₽</div>
+        <div class="debt-total-sub" id="debtTotalSub">Нет данных по долгам</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sec" id="btnDebtFilter" type="button" style="width:auto; padding:8px 10px; font-size:12px;">⚙️ Отбор</button>
+        <button class="btn btn-sec" id="btnDebtReport" type="button" style="width:auto; padding:8px 10px; font-size:12px;">📤 Оплаты</button>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <input type="search" id="debtSearchInput" placeholder="Поиск клиента по долгам..." autocomplete="off" />
+    </div>
+    <div id="debtsList" class="list"></div>
+  </section>
+
+  <!-- TAB 5: ИСТОРИЯ -->
   <section id="tabHistory" class="hidden">
     <div id="historyList" class="list"></div>
   </section>
@@ -423,6 +481,7 @@
   <button class="nav-btn active" data-tab="tabCatalog">📁<span>Каталог</span></button>
   <button class="nav-btn" data-tab="tabOrder">📝<span id="navOrderLabel">Заявка (0)</span></button>
   <button class="nav-btn" data-tab="tabReady">✅<span id="navReadyLabel">Готовые (0)</span></button>
+  <button class="nav-btn" data-tab="tabDebts">💰<span>Долги</span></button>
   <button class="nav-btn" data-tab="tabHistory">🕘<span>История</span></button>
 </nav>
 
@@ -559,6 +618,59 @@
     </div>
   </div>
 
+  <!-- MODAL: ОТБОР КЛИЕНТОВ ПО ДОЛГАМ -->
+  <div class="modal-backdrop" id="debtFilterModal">
+    <div class="sheet">
+      <h3 class="sheet-title" style="margin-bottom:4px;">Отбор клиентов (Долги)</h3>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Отметьте своих клиентов. Отбор сохраняется при обновлении базы.</div>
+      <input type="search" id="debtFilterSearch" placeholder="Поиск клиента..." autocomplete="off" />
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-sec" id="btnDebtSelectAll" type="button" style="padding:8px; font-size:12px;">Выбрать всех</button>
+        <button class="btn btn-sec" id="btnDebtClearAll" type="button" style="padding:8px; font-size:12px;">Сбросить</button>
+      </div>
+      <div id="debtFilterList" class="filter-list"></div>
+      <div class="btn-row">
+        <button class="btn btn-sec" id="btnDebtFilterClose" type="button">Отмена</button>
+        <button class="btn" id="btnDebtFilterSave" type="button">Сохранить отбор</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ЧАСТИЧНАЯ ОПЛАТА -->
+  <div class="modal-backdrop" id="debtPayModal">
+    <div class="sheet">
+      <h3 class="sheet-title" id="debtPayClient" style="margin-bottom:2px;">Оплата</h3>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;" id="debtPayDoc"></div>
+      <input type="number" id="debtPayAmount" inputmode="decimal" step="any" min="0" placeholder="Внесённая сумма" />
+      <input type="text" id="debtPayNote" placeholder="Комментарий (нал / перевод / дата...)" style="margin-top:8px;" />
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-sec" id="btnDebtPayFull" type="button" style="padding:9px; font-size:12px;">Вся сумма</button>
+        <button class="btn btn-danger" id="btnDebtPayReset" type="button" style="padding:9px; font-size:12px;">Сбросить оплату</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-sec" id="btnDebtPayCancel" type="button">Отмена</button>
+        <button class="btn" id="btnDebtPaySave" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ОТЧЁТ ПО ПРИНЯТЫМ ОПЛАТАМ -->
+  <div class="modal-backdrop" id="debtReportModal">
+    <div class="sheet">
+      <h3 class="sheet-title" style="margin-bottom:4px;">Принятые оплаты</h3>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;" id="debtReportSub"></div>
+      <textarea id="debtReportText" rows="8" readonly style="font-size:12px;"></textarea>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn" id="btnDebtReportShare" type="button">📤 Поделиться</button>
+        <button class="btn btn-sec" id="btnDebtReportCopy" type="button">📋 Копировать</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-danger" id="btnDebtReportClear" type="button" style="padding:9px; font-size:12px;">🗑 Очистить отметки</button>
+        <button class="btn btn-sec" id="btnDebtReportClose" type="button" style="padding:9px; font-size:12px;">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ПОДЕЛИТЬСЯ ЗАЯВКОЙ -->
   <div class="modal-backdrop" id="shareModal">
     <div class="modal">
@@ -689,6 +801,10 @@
   let activeDraftId = null;
   let readyOrders = [];
   let history = [];
+  let debtFilter = { mode: 'all', clients: [] };
+  let debtPayments = {};
+  let debtSearchQuery = '';
+  let expandedDebtClients = new Set();
   let currentFolderId = 0;
   let searchQuery = '';
   let searchTimer = null;
@@ -748,6 +864,14 @@
 
   async function saveHistory() {
     await dbSet('history', history);
+  }
+
+  async function saveDebtFilter() {
+    await dbSet('debtFilter', debtFilter);
+  }
+
+  async function saveDebtPayments() {
+    await dbSet('debtPayments', debtPayments);
   }
 
   // === Index base ===
@@ -1810,6 +1934,383 @@
     });
   }
 
+  // === Debts (Задолженность клиентов) ===
+  function fmtMoney(n) {
+    return Number(n || 0).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ₽';
+  }
+
+  function getDebtKey(clientName, docTitle) {
+    return `${clientName}||${docTitle}`;
+  }
+
+  function getNormalizedDebts() {
+    const raw = base?.debts || base?.dt || [];
+    return raw.map(item => {
+      if (Array.isArray(item)) {
+        const client = String(item[0] || '');
+        const total = Number(item[1]) || 0;
+        const docs = (item[2] || []).map(d => ({
+          title: String(d[0] || ''),
+          docSum: Number(d[1]) || 0,
+          debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0
+        }));
+        return { client, total, docs };
+      }
+      return {
+        client: String(item.c || item.client || ''),
+        total: Number(item.t || item.total) || 0,
+        docs: (item.d || item.docs || []).map(d => Array.isArray(d)
+          ? { title: String(d[0] || ''), docSum: Number(d[1]) || 0, debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0 }
+          : { title: String(d.title || ''), docSum: Number(d.docSum || d.sum) || 0, debt: Number(d.debt) || 0 })
+      };
+    }).sort((a, b) => a.client.localeCompare(b.client, 'ru', { sensitivity: 'base' }));
+  }
+
+  function renderDebts() {
+    const list = $('debtsList');
+    const allDebts = getNormalizedDebts();
+
+    const filterBtn = $('btnDebtFilter');
+    if (debtFilter.mode === 'selected') {
+      filterBtn.textContent = `⚙️ Отбор (${debtFilter.clients.length})`;
+    } else {
+      filterBtn.textContent = '⚙️ Отбор (Все)';
+    }
+
+    if (!allDebts.length) {
+      $('debtTotalVal').textContent = '0 ₽';
+      $('debtTotalSub').textContent = 'В базе нет данных по долгам';
+      list.innerHTML = `<div class="empty">В файле базы пока нет долгов.<br>Обновите обработку в 1С и выгрузите базу заново.</div>`;
+      return;
+    }
+
+    const selectedSet = new Set(debtFilter.clients || []);
+    let visible = debtFilter.mode === 'selected'
+      ? allDebts.filter(d => selectedSet.has(d.client))
+      : allDebts;
+
+    const q = debtSearchQuery.trim().toLowerCase();
+    if (q) {
+      visible = visible.filter(d => d.client.toLowerCase().includes(q));
+    }
+
+    let grandOriginal = 0;
+    let grandRemaining = 0;
+    let grandPaid = 0;
+
+    list.innerHTML = '';
+    if (!visible.length) {
+      $('debtTotalVal').textContent = '0 ₽';
+      $('debtTotalSub').textContent = debtFilter.mode === 'selected'
+        ? 'По вашему отбору нет должников'
+        : 'Ничего не найдено';
+      list.innerHTML = `<div class="empty">Список пуст. Нажмите «⚙️ Отбор», чтобы выбрать клиентов.</div>`;
+      return;
+    }
+
+    visible.forEach(entry => {
+      let clientOriginal = 0;
+      let clientPaid = 0;
+      entry.docs.forEach(doc => {
+        clientOriginal += doc.debt;
+        const p = debtPayments[getDebtKey(entry.client, doc.title)];
+        if (p) clientPaid += Math.min(doc.debt, Number(p.paid) || 0);
+      });
+      if (!entry.docs.length) clientOriginal = entry.total;
+      const clientRemain = Math.max(0, clientOriginal - clientPaid);
+
+      grandOriginal += clientOriginal;
+      grandPaid += clientPaid;
+      grandRemaining += clientRemain;
+
+      const isOpen = expandedDebtClients.has(entry.client);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.cursor = 'default';
+
+      const head = document.createElement('div');
+      head.style.cursor = 'pointer';
+      head.innerHTML = `
+        <div class="prod-top">
+          <div class="prod-name">${escapeHtml(entry.client)}</div>
+          <span class="badge ${clientRemain === 0 ? '' : 'badge-warn'}">${fmtMoney(clientRemain)}</span>
+        </div>
+        <div class="prod-sub">
+          Накладных: ${entry.docs.length}${clientPaid > 0 ? ` · Принято: ${fmtMoney(clientPaid)} (было ${fmtMoney(clientOriginal)})` : ''}
+          <span style="float:right;">${isOpen ? '▲' : '▼'}</span>
+        </div>
+      `;
+      head.onclick = () => {
+        if (expandedDebtClients.has(entry.client)) expandedDebtClients.delete(entry.client);
+        else expandedDebtClients.add(entry.client);
+        renderDebts();
+      };
+      card.appendChild(head);
+
+      if (isOpen) {
+        const docsBox = document.createElement('div');
+        docsBox.className = 'debt-doc-list';
+        entry.docs.forEach(doc => {
+          const key = getDebtKey(entry.client, doc.title);
+          const pay = debtPayments[key];
+          const paidAmt = pay ? Math.min(doc.debt, Number(pay.paid) || 0) : 0;
+          const isFull = paidAmt >= doc.debt && doc.debt > 0;
+          const isPart = paidAmt > 0 && !isFull;
+          const remain = Math.max(0, doc.debt - paidAmt);
+
+          const row = document.createElement('div');
+          row.className = 'debt-doc-row' + (isFull ? ' is-paid' : (isPart ? ' is-partial' : ''));
+
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.className = 'debt-check';
+          chk.checked = isFull;
+          chk.title = 'Оплачено полностью';
+          chk.onchange = async () => {
+            if (chk.checked) {
+              debtPayments[key] = {
+                client: entry.client,
+                doc: doc.title,
+                debt: doc.debt,
+                paid: doc.debt,
+                full: true,
+                note: pay?.note || '',
+                at: new Date().toLocaleString('ru-RU')
+              };
+            } else {
+              delete debtPayments[key];
+            }
+            await saveDebtPayments();
+            renderDebts();
+          };
+
+          const info = document.createElement('div');
+          info.className = 'debt-doc-info';
+          info.innerHTML = `
+            <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
+            ${doc.docSum && doc.docSum !== doc.debt ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)}</div>` : ''}
+            ${isFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
+            ${isPart ? `<div class="debt-doc-paid-tag" style="color:#c8963e;">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
+          `;
+
+          const actions = document.createElement('div');
+          actions.className = 'debt-doc-actions';
+          const sumEl = document.createElement('div');
+          sumEl.className = 'debt-doc-sum';
+          sumEl.textContent = fmtMoney(remain);
+
+          const partBtn = document.createElement('button');
+          partBtn.type = 'button';
+          partBtn.className = 'debt-part-btn';
+          partBtn.textContent = isPart ? 'Изменить' : 'Частично';
+          partBtn.onclick = () => openDebtPayModal(entry.client, doc);
+
+          actions.appendChild(sumEl);
+          actions.appendChild(partBtn);
+
+          row.appendChild(chk);
+          row.appendChild(info);
+          row.appendChild(actions);
+          docsBox.appendChild(row);
+        });
+        card.appendChild(docsBox);
+      }
+
+      list.appendChild(card);
+    });
+
+    $('debtTotalVal').textContent = fmtMoney(grandRemaining);
+    $('debtTotalSub').textContent = `Клиентов: ${visible.length}` + (grandPaid > 0 ? ` · Принято: ${fmtMoney(grandPaid)}` : '');
+  }
+
+  $('debtSearchInput').addEventListener('input', (e) => {
+    debtSearchQuery = e.target.value;
+    renderDebts();
+  });
+
+  // === Debt Filter Modal ===
+  let tempFilterSelected = new Set();
+
+  function renderDebtFilterList(q) {
+    const box = $('debtFilterList');
+    box.innerHTML = '';
+    const allDebts = getNormalizedDebts();
+    const trimmed = (q || '').trim().toLowerCase();
+    const items = trimmed ? allDebts.filter(d => d.client.toLowerCase().includes(trimmed)) : allDebts;
+
+    const frag = document.createDocumentFragment();
+    items.forEach(d => {
+      const lbl = document.createElement('label');
+      lbl.className = 'filter-item';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = tempFilterSelected.has(d.client);
+      chk.onchange = () => {
+        if (chk.checked) tempFilterSelected.add(d.client);
+        else tempFilterSelected.delete(d.client);
+      };
+      const nameEl = document.createElement('span');
+      nameEl.className = 'filter-item-name';
+      nameEl.textContent = d.client;
+      const sumEl = document.createElement('span');
+      sumEl.className = 'filter-item-sum';
+      sumEl.textContent = fmtMoney(d.total);
+      lbl.appendChild(chk);
+      lbl.appendChild(nameEl);
+      lbl.appendChild(sumEl);
+      frag.appendChild(lbl);
+    });
+    box.appendChild(frag);
+  }
+
+  $('btnDebtFilter').onclick = () => {
+    const allDebts = getNormalizedDebts();
+    if (debtFilter.mode === 'selected') {
+      tempFilterSelected = new Set(debtFilter.clients || []);
+    } else {
+      tempFilterSelected = new Set(allDebts.map(d => d.client));
+    }
+    $('debtFilterSearch').value = '';
+    renderDebtFilterList('');
+    $('debtFilterModal').classList.add('open');
+  };
+
+  $('debtFilterSearch').addEventListener('input', (e) => renderDebtFilterList(e.target.value));
+  $('btnDebtSelectAll').onclick = () => {
+    getNormalizedDebts().forEach(d => tempFilterSelected.add(d.client));
+    renderDebtFilterList($('debtFilterSearch').value);
+  };
+  $('btnDebtClearAll').onclick = () => {
+    tempFilterSelected.clear();
+    renderDebtFilterList($('debtFilterSearch').value);
+  };
+  $('btnDebtFilterClose').onclick = () => $('debtFilterModal').classList.remove('open');
+  $('debtFilterModal').addEventListener('click', (e) => {
+    if (e.target === $('debtFilterModal')) $('debtFilterModal').classList.remove('open');
+  });
+  $('btnDebtFilterSave').onclick = async () => {
+    const allCount = getNormalizedDebts().length;
+    if (tempFilterSelected.size === 0 || tempFilterSelected.size === allCount) {
+      debtFilter = { mode: 'all', clients: [] };
+    } else {
+      debtFilter = { mode: 'selected', clients: Array.from(tempFilterSelected) };
+    }
+    await saveDebtFilter();
+    $('debtFilterModal').classList.remove('open');
+    renderDebts();
+    toast(debtFilter.mode === 'selected' ? `Выбрано клиентов: ${debtFilter.clients.length}` : 'Показаны все клиенты');
+  };
+
+  // === Partial Payment Modal ===
+  let editingPayCtx = null;
+
+  function openDebtPayModal(clientName, doc) {
+    editingPayCtx = { clientName, doc };
+    const key = getDebtKey(clientName, doc.title);
+    const existing = debtPayments[key];
+    $('debtPayClient').textContent = clientName;
+    $('debtPayDoc').textContent = `${doc.title} · Долг: ${fmtMoney(doc.debt)}`;
+    $('debtPayAmount').value = existing ? existing.paid : '';
+    $('debtPayNote').value = existing ? (existing.note || '') : '';
+    $('debtPayModal').classList.add('open');
+  }
+
+  $('btnDebtPayFull').onclick = () => {
+    if (editingPayCtx) $('debtPayAmount').value = editingPayCtx.doc.debt;
+  };
+  $('btnDebtPayReset').onclick = async () => {
+    if (!editingPayCtx) return;
+    delete debtPayments[getDebtKey(editingPayCtx.clientName, editingPayCtx.doc.title)];
+    await saveDebtPayments();
+    $('debtPayModal').classList.remove('open');
+    renderDebts();
+    toast('Отметка оплаты сброшена');
+  };
+  $('btnDebtPayCancel').onclick = () => $('debtPayModal').classList.remove('open');
+  $('debtPayModal').addEventListener('click', (e) => {
+    if (e.target === $('debtPayModal')) $('debtPayModal').classList.remove('open');
+  });
+  $('btnDebtPaySave').onclick = async () => {
+    if (!editingPayCtx) return;
+    const amt = Number(String($('debtPayAmount').value).replace(',', '.')) || 0;
+    const key = getDebtKey(editingPayCtx.clientName, editingPayCtx.doc.title);
+    if (amt <= 0) {
+      delete debtPayments[key];
+    } else {
+      debtPayments[key] = {
+        client: editingPayCtx.clientName,
+        doc: editingPayCtx.doc.title,
+        debt: editingPayCtx.doc.debt,
+        paid: amt,
+        full: amt >= editingPayCtx.doc.debt,
+        note: $('debtPayNote').value.trim(),
+        at: new Date().toLocaleString('ru-RU')
+      };
+    }
+    await saveDebtPayments();
+    $('debtPayModal').classList.remove('open');
+    renderDebts();
+    toast('Оплата сохранена');
+  };
+
+  // === Payments Report Modal ===
+  function buildPaymentsReportText() {
+    const entries = Object.values(debtPayments).filter(p => Number(p.paid) > 0);
+    if (!entries.length) return '';
+    const byClient = new Map();
+    let total = 0;
+    entries.forEach(p => {
+      total += Number(p.paid) || 0;
+      if (!byClient.has(p.client)) byClient.set(p.client, []);
+      byClient.get(p.client).push(p);
+    });
+    const lines = [`Принятые оплаты (${new Date().toLocaleDateString('ru-RU')}):`];
+    for (const [client, list] of byClient.entries()) {
+      const cSum = list.reduce((s, x) => s + (Number(x.paid) || 0), 0);
+      lines.push(`\n${client} — ${fmtMoney(cSum)}`);
+      list.forEach(p => {
+        const tag = p.full ? 'полностью' : `частично из ${fmtMoney(p.debt)}`;
+        lines.push(`• ${p.doc}: ${fmtMoney(p.paid)} (${tag})${p.note ? ` [${p.note}]` : ''}`);
+      });
+    }
+    lines.push(`\nИтого принято: ${fmtMoney(total)}`);
+    return lines.join('\n');
+  }
+
+  $('btnDebtReport').onclick = () => {
+    const txt = buildPaymentsReportText();
+    if (!txt) return toast('Нет отмеченных оплат');
+    const count = Object.values(debtPayments).filter(p => Number(p.paid) > 0).length;
+    $('debtReportSub').textContent = `Отмечено документов: ${count}`;
+    $('debtReportText').value = txt;
+    $('debtReportModal').classList.add('open');
+  };
+  $('btnDebtReportClose').onclick = () => $('debtReportModal').classList.remove('open');
+  $('debtReportModal').addEventListener('click', (e) => {
+    if (e.target === $('debtReportModal')) $('debtReportModal').classList.remove('open');
+  });
+  $('btnDebtReportCopy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('debtReportText').value);
+      toast('Отчёт скопирован');
+    } catch { toast('Не удалось скопировать'); }
+  };
+  $('btnDebtReportShare').onclick = async () => {
+    const text = $('debtReportText').value;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Принятые оплаты', text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text); toast('Скопировано в буфер'); } catch {}
+  };
+  $('btnDebtReportClear').onclick = async () => {
+    if (!confirm('Очистить все локальные отметки об оплатах?')) return;
+    debtPayments = {};
+    await saveDebtPayments();
+    $('debtReportModal').classList.remove('open');
+    renderDebts();
+    toast('Отметки оплат очищены');
+  };
+
   // === History ===
   function renderHistory() {
     const list = $('historyList');
@@ -2150,10 +2651,11 @@
   };
 
   function switchTab(tabId) {
-    ['tabCatalog', 'tabOrder', 'tabReady', 'tabHistory'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
+    ['tabCatalog', 'tabOrder', 'tabReady', 'tabDebts', 'tabHistory'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     if (tabId === 'tabOrder') renderOrder();
     if (tabId === 'tabReady') renderReady();
+    if (tabId === 'tabDebts') renderDebts();
     if (tabId === 'tabHistory') renderHistory();
   }
   document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -2904,6 +3406,9 @@
     activeDraftId = (await dbGet('activeDraftId')) || null;
     readyOrders = (await dbGet('readyOrders')) || [];
     history = (await dbGet('history')) || [];
+    const savedDebtFilter = await dbGet('debtFilter');
+    if (savedDebtFilter) debtFilter = savedDebtFilter;
+    debtPayments = (await dbGet('debtPayments')) || {};
     indexBase();
     updateHeader();
     renderCatalog();
