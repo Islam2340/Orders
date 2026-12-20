@@ -1222,10 +1222,8 @@
     o.items.forEach((i, idx) => {
       lines.push(`${idx + 1}. ${i.name} — ${i.qty} шт.${i.comment ? ` (${i.comment})` : ''}`);
     });
-    if (o.comment) lines.push(`
-Комментарий: ${o.comment}`);
-    return lines.join('
-');
+    if (o.comment) lines.push(`\nКомментарий: ${o.comment}`);
+    return lines.join('\n');
   }
 
   function buildCsvFile(order, baseFilename) {
@@ -1235,8 +1233,7 @@
     order.items.forEach(i => {
       rows.push(hasComments ? [i.name, i.qty, i.comment || ''] : [i.name, i.qty]);
     });
-    const csv = '﻿' + rows.map(r => r.map(esc).join(';')).join('
-');
+    const csv = '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n');
     const csvName = baseFilename.replace(/\.xlsx$/i, '.csv');
     return new File([csv], csvName, { type: 'text/csv;charset=utf-8' });
   }
