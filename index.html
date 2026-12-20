@@ -541,7 +541,10 @@
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom: 8px;" id="readyViewMeta"></div>
       <div id="readyViewItems" class="ready-view-list"></div>
-      <div id="readyViewComment" class="card hidden" style="padding:8px 10px; font-size:13px; cursor:default; margin-bottom:8px;"></div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:12px; font-weight:600; color:var(--muted); display:block; margin-bottom:4px;">Комментарий к заявке</label>
+        <textarea id="readyViewCommentInput" rows="2" placeholder="Добавить или изменить комментарий..."></textarea>
+      </div>
       <div id="readyViewPhotos" class="photos-grid" style="margin-bottom:8px;"></div>
       <div class="btn-row-3" style="margin-top:6px;">
         <button class="btn btn-sec" id="btnRvPdf" type="button">📄 PDF</button>
@@ -1693,14 +1696,7 @@
       itemsBox.appendChild(row);
     });
 
-    const commBox = $('readyViewComment');
-    if (r.comment && r.comment.trim()) {
-      commBox.classList.remove('hidden');
-      commBox.innerHTML = `<b>Комментарий:</b> ${escapeHtml(r.comment.trim())}`;
-    } else {
-      commBox.classList.add('hidden');
-      commBox.innerHTML = '';
-    }
+    $('readyViewCommentInput').value = r.comment || '';
 
     const photosGrid = $('readyViewPhotos');
     photosGrid.innerHTML = '';
@@ -1734,6 +1730,13 @@
   $('btnRvTxt').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderText(readyOrders[viewingReadyIdx]); };
   $('btnRvPhotos').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderPhotos(readyOrders[viewingReadyIdx]); };
   $('btnRvEdit').onclick = () => editReadyOrderByIdx(viewingReadyIdx);
+  $('readyViewCommentInput').addEventListener('input', async () => {
+    const r = readyOrders[viewingReadyIdx];
+    if (!r) return;
+    r.comment = $('readyViewCommentInput').value;
+    await saveReadyOrders();
+    renderReady();
+  });
 
   function renderReady() {
     const list = $('readyList');
@@ -1865,8 +1868,15 @@
     const box = $('draftsSwitchList');
     box.innerHTML = '';
     drafts.forEach(d => {
+      const wrap = document.createElement('div');
+      wrap.className = 'swipe-wrap';
+
+      const bg = document.createElement('div');
+      bg.className = 'swipe-bg';
+      bg.textContent = '🗑 Удалить';
+
       const row = document.createElement('div');
-      row.className = 'card';
+      row.className = 'card swipe-fg';
       row.style.borderColor = d.id === activeDraftId ? 'var(--accent)' : 'var(--border)';
       row.innerHTML = `
         <div class="prod-top">
@@ -1874,13 +1884,68 @@
           <span class="badge">${d.items.length} поз.</span>
         </div>
       `;
+
+      let startX = 0, startY = 0, dx = 0, swiping = false, moved = false;
+      row.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        startX = t.clientX; startY = t.clientY; dx = 0; swiping = false; moved = false;
+      }, { passive: true });
+
+      row.addEventListener('touchmove', (e) => {
+        const t = e.touches[0];
+        const diffX = t.clientX - startX;
+        const diffY = t.clientY - startY;
+        if (!swiping) {
+          if (Math.abs(diffX) > 12 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
+            swiping = true;
+            moved = true;
+            row.classList.add('dragging');
+          } else {
+            return;
+          }
+        }
+        dx = Math.min(0, diffX);
+        row.style.transform = `translateX(${dx}px)`;
+      }, { passive: true });
+
+      row.addEventListener('touchend', async () => {
+        row.classList.remove('dragging');
+        if (swiping && dx < -85) {
+          const needConfirm = d.items.length > 0;
+          if (needConfirm && !confirm(`Удалить черновик «${d.client}» (${d.items.length} поз.)?`)) {
+            row.style.transform = '';
+            swiping = false;
+            return;
+          }
+          row.style.transform = 'translateX(-100%)';
+          setTimeout(async () => {
+            drafts = drafts.filter(x => x.id !== d.id);
+            if (activeDraftId === d.id) {
+              activeDraftId = drafts[0] ? drafts[0].id : null;
+            }
+            await saveDrafts();
+            renderDraftsModal();
+            renderCatalog();
+            renderOrder();
+            toast(`Черновик удалён: ${d.client}`);
+          }, 150);
+        } else {
+          row.style.transform = '';
+        }
+        swiping = false;
+      });
+
       row.onclick = async () => {
+        if (moved) { moved = false; return; }
         activeDraftId = d.id;
         await saveDrafts();
         $('clientModal').classList.remove('open');
         renderCatalog(); renderOrder();
       };
-      box.appendChild(row);
+
+      wrap.appendChild(bg);
+      wrap.appendChild(row);
+      box.appendChild(wrap);
     });
   }
 
