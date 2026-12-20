@@ -2516,7 +2516,7 @@
     const repo = userObj?.cloud?.repo || cfg.repo || '';
     const branch = userObj?.cloud?.branch || cfg.branch || 'main';
     const file = userObj?.cloud?.file || cfg.file || 'base.json';
-    const token = userObj?.cloud?.token || cfg.token || '';
+    const token = userObj?.cloud?.token || cfg.token || settings?.ghToken || '';
     const apiKey = userObj?.ai?.apiKey || cfg.apiKey || '';
     const model = userObj?.ai?.model || cfg.model || '';
 
@@ -2531,7 +2531,7 @@
       if (repo) settings.ghRepo = repo;
       if (branch) settings.ghBranch = branch;
       if (file) settings.ghFile = file;
-      if (token) settings.ghToken = token;
+      if (token && !settings.ghToken) settings.ghToken = token;
       if (apiKey) settings.aiApiKey = apiKey;
       if (model) settings.aiModel = model;
       dbSet('settings', settings).catch(() => {});
@@ -2540,14 +2540,21 @@
 
   function hideSensitiveSettingsForRep() {
     const isAdmin = authState.role === 'admin';
+    const perms = getCurrentUserPermissions();
+    const allowTokenInput = isAdmin || !!perms.canSettings;
     const modal = $('settingsModal');
     if (!modal) return;
     modal.querySelectorAll('input, select, textarea').forEach(inp => {
       const row = inp.closest('.field, .form-group, label, .card') || inp.parentElement;
       if (!row) return;
       const id = (inp.id || '').toLowerCase();
-      const isSecret = id.includes('token') || id.includes('repo') || id.includes('branch') || id.includes('file') || id.includes('key') || id.includes('cloud') || id.includes('gh');
-      if (isSecret) row.classList.toggle('hidden', !isAdmin);
+      const isTokenField = id.includes('token');
+      const isSecret = id.includes('repo') || id.includes('branch') || id.includes('file') || id.includes('key') || id.includes('cloud') || id.includes('gh');
+      if (isTokenField) {
+        row.classList.toggle('hidden', !allowTokenInput);
+      } else if (isSecret) {
+        row.classList.toggle('hidden', !isAdmin);
+      }
     });
   }
 
@@ -2601,6 +2608,7 @@
   });
 
   $('btnExportBundle').onclick = () => {
+    const srcCloud = cloudBundleConfig || {};
     const bundle = {
       version: 1,
       exportedAt: new Date().toISOString(),
@@ -2609,11 +2617,11 @@
         users: authState.users || []
       },
       debtPresets: debtPresets || [],
-      cloud: cloudBundleConfig || {
-        repo: settings?.ghRepo || $('ghRepo')?.value || '',
-        branch: settings?.ghBranch || $('ghBranch')?.value || 'main',
-        file: settings?.ghFile || $('ghFile')?.value || 'base.json',
-        token: settings?.ghToken || $('ghToken')?.value || ''
+      cloud: {
+        repo: srcCloud.repo || settings?.ghRepo || $('ghRepo')?.value || '',
+        branch: srcCloud.branch || settings?.ghBranch || $('ghBranch')?.value || 'main',
+        file: srcCloud.file || settings?.ghFile || $('ghFile')?.value || 'base.json',
+        token: ''
       }
     };
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
