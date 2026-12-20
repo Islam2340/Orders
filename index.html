@@ -250,6 +250,21 @@
       padding: 6px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
     }
     .perm-item input { width: 16px; height: 16px; accent-color: var(--accent); }
+    .auth-gate-backdrop {
+      position: fixed; inset: 0; z-index: 999;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .auth-gate-card {
+      width: 100%; max-width: 400px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .auth-gate-title { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+    .auth-gate-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+    .cloud-locked { opacity: 0.45; pointer-events: none; }
     .rep-clients-box {
       max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
       margin-top: 6px; padding: 6px; border-radius: 10px;
@@ -398,6 +413,19 @@
   </style>
 </head>
 <body>
+<!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
+<div class="auth-gate-backdrop hidden" id="authGateModal">
+  <div class="auth-gate-card">
+    <h2 class="auth-gate-title">Вход в систему</h2>
+    <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
+      <input type="password" id="gatePassInput" placeholder="Пароль" autocomplete="current-password" />
+      <button class="btn" id="btnGateLogin" type="button">Войти</button>
+    </div>
+  </div>
+</div>
+
 
 <header>
   <div class="header-top">
@@ -759,6 +787,15 @@
             <button class="btn btn-sec" id="btnAdminPassSave" type="button" style="width:auto; padding:8px 12px; font-size:12px;">Сохранить</button>
           </div>
         </div>
+        <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+          <div style="font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px;">Пакет доступа (config-bundle.json для GitHub)</div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Содержит профили, права, пресеты отборов и настройки облака (без показа токена представителям).</div>
+          <div class="btn-row">
+            <button class="btn btn-sec" id="btnExportBundle" type="button" style="padding:8px; font-size:12px;">⬇ Скачать bundle.json</button>
+            <button class="btn btn-sec" id="btnImportBundle" type="button" style="padding:8px; font-size:12px;">⬆ Загрузить bundle.json</button>
+          </div>
+          <input type="file" id="bundleFileInput" accept=".json,application/json" class="hidden" />
+        </div>
       </div>
     </div>
   </div>
@@ -896,6 +933,9 @@
   let debtFilter = { mode: 'all', clients: [] };
   let debtPresets = [];
   let repSelectedClients = new Set();
+  let isAuthenticatedSession = false;
+  let cloudSyncUnlocked = false;
+  let cloudBundleConfig = null;
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2279,9 +2319,16 @@
       switchTab(firstAllowed);
     }
 
-    $('btnSettings').classList.toggle('hidden', !perms.canSettings);
-    $('btnDebtReportClear').classList.toggle('hidden', !perms.canClearPay);
-    $('btnDebtFilter').classList.toggle('hidden', authState.role !== 'admin' && Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0);
+    const isAdmin = authState.role === 'admin';
+    $('btnSettings').classList.toggle('hidden', !isAdmin && !perms.canSettings);
+    $('btnDebtReportClear').classList.toggle('hidden', !isAdmin && !perms.canClearPay);
+    $('btnDebtFilter').classList.toggle('hidden', !isAdmin && Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0);
+
+    const cloudBtn = $('btnSyncCloud') || $('btnCloudSync') || document.querySelector('[data-action="sync"], #btnCloud, .btn-cloud');
+    if (cloudBtn) {
+      cloudBtn.classList.toggle('cloud-locked', !isAuthenticatedSession);
+      cloudBtn.title = isAuthenticatedSession ? 'Синхронизация с облаком' : 'Сначала войдите по логину и паролю';
+    }
   }
 
   function renderDebtPresetsChips() {
@@ -2426,6 +2473,175 @@
       box.appendChild(card);
     });
   }
+
+  async function applyConfigBundle(bundle) {
+    if (!bundle || typeof bundle !== 'object') return false;
+    if (bundle.auth) {
+      const prevHash = authState.adminPassHash;
+      authState = {
+        ...authState,
+        adminPassHash: bundle.auth.adminPassHash || prevHash,
+        users: Array.isArray(bundle.auth.users) ? bundle.auth.users : (authState.users || [])
+      };
+      await dbSet('authState', authState);
+    }
+    if (Array.isArray(bundle.debtPresets)) {
+      debtPresets = bundle.debtPresets;
+      await dbSet('debtPresets', debtPresets);
+    }
+    if (bundle.cloud) {
+      cloudBundleConfig = bundle.cloud;
+      await dbSet('cloudBundleConfig', cloudBundleConfig);
+    }
+    return true;
+  }
+
+  async function tryFetchRemoteBundle() {
+    try {
+      const res = await fetch('./config-bundle.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return false;
+      const bundle = await res.json();
+      return await applyConfigBundle(bundle);
+    } catch {
+      return false;
+    }
+  }
+
+  function applyCloudConfigForCurrentUser() {
+    const cfg = cloudBundleConfig;
+    if (!cfg) return;
+    const userObj = authState.role === 'admin'
+      ? null
+      : (authState.users || []).find(u => u.login === authState.login);
+    const repo = userObj?.cloud?.repo || cfg.repo || '';
+    const branch = userObj?.cloud?.branch || cfg.branch || 'main';
+    const file = userObj?.cloud?.file || cfg.file || 'base.json';
+    const token = userObj?.cloud?.token || cfg.token || '';
+    const apiKey = userObj?.ai?.apiKey || cfg.apiKey || '';
+    const model = userObj?.ai?.model || cfg.model || '';
+
+    const setVal = (id, v) => { const el = $(id); if (el && v !== undefined) el.value = v; };
+    setVal('ghRepo', repo);
+    setVal('ghBranch', branch);
+    setVal('ghFile', file);
+    setVal('ghToken', token);
+    setVal('aiApiKey', apiKey);
+    setVal('aiModel', model);
+    if (typeof settings === 'object' && settings) {
+      if (repo) settings.ghRepo = repo;
+      if (branch) settings.ghBranch = branch;
+      if (file) settings.ghFile = file;
+      if (token) settings.ghToken = token;
+      if (apiKey) settings.aiApiKey = apiKey;
+      if (model) settings.aiModel = model;
+      dbSet('settings', settings).catch(() => {});
+    }
+  }
+
+  function hideSensitiveSettingsForRep() {
+    const isAdmin = authState.role === 'admin';
+    const modal = $('settingsModal');
+    if (!modal) return;
+    modal.querySelectorAll('input, select, textarea').forEach(inp => {
+      const row = inp.closest('.field, .form-group, label, .card') || inp.parentElement;
+      if (!row) return;
+      const id = (inp.id || '').toLowerCase();
+      const isSecret = id.includes('token') || id.includes('repo') || id.includes('branch') || id.includes('file') || id.includes('key') || id.includes('cloud') || id.includes('gh');
+      if (isSecret) row.classList.toggle('hidden', !isAdmin);
+    });
+  }
+
+  function showAuthGate(show) {
+    const gate = $('authGateModal');
+    if (!gate) return;
+    gate.classList.toggle('hidden', !show);
+    if (show) {
+      $('gateLoginInput').value = '';
+      $('gatePassInput').value = '';
+      setTimeout(() => $('gateLoginInput').focus(), 50);
+    }
+  }
+
+  async function performLogin(login, pass) {
+    const cleanLogin = String(login || '').trim();
+    const hash = await sha256Hex(pass);
+    if (cleanLogin.toLowerCase() === 'admin') {
+      if (hash !== authState.adminPassHash) return { ok: false, msg: 'Неверный пароль админа' };
+      authState.role = 'admin';
+      authState.login = 'admin';
+    } else {
+      const user = (authState.users || []).find(u => u.login.toLowerCase() === cleanLogin.toLowerCase() && u.passHash === hash);
+      if (!user) return { ok: false, msg: 'Неверный логин или пароль' };
+      authState.role = 'rep';
+      authState.login = user.login;
+      const perms = getCurrentUserPermissions();
+      if (Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0) {
+        debtFilter = { mode: 'selected', clients: perms.allowedClients.slice() };
+        await saveDebtFilter();
+      }
+    }
+    isAuthenticatedSession = true;
+    cloudSyncUnlocked = true;
+    await dbSet('authState', authState);
+    applyCloudConfigForCurrentUser();
+    applyRolePermissions();
+    hideSensitiveSettingsForRep();
+    renderDebts();
+    return { ok: true };
+  }
+
+  $('btnGateLogin').onclick = async () => {
+    const res = await performLogin($('gateLoginInput').value, $('gatePassInput').value);
+    if (!res.ok) return toast(res.msg);
+    showAuthGate(false);
+    toast(`Добро пожаловать, ${authState.login}. Нажмите на облако для загрузки базы.`);
+  };
+  $('gatePassInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') $('btnGateLogin').click();
+  });
+
+  $('btnExportBundle').onclick = () => {
+    const bundle = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      auth: {
+        adminPassHash: authState.adminPassHash,
+        users: authState.users || []
+      },
+      debtPresets: debtPresets || [],
+      cloud: cloudBundleConfig || {
+        repo: settings?.ghRepo || $('ghRepo')?.value || '',
+        branch: settings?.ghBranch || $('ghBranch')?.value || 'main',
+        file: settings?.ghFile || $('ghFile')?.value || 'base.json',
+        token: settings?.ghToken || $('ghToken')?.value || ''
+      }
+    };
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'config-bundle.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Скачан config-bundle.json');
+  };
+
+  $('btnImportBundle').onclick = () => $('bundleFileInput').click();
+  $('bundleFileInput').onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const bundle = JSON.parse(txt);
+      await applyConfigBundle(bundle);
+      applyCloudConfigForCurrentUser();
+      renderRepUsersList();
+      toast('Пакет доступа загружен');
+    } catch {
+      toast('Ошибка чтения bundle.json');
+    }
+    e.target.value = '';
+  };
 
   $('btnAuth').onclick = () => {
     $('authLoginInput').value = '';
@@ -3848,7 +4064,20 @@
       authState.adminPassHash = await sha256Hex('admin');
       await dbSet('authState', authState);
     }
-    applyRolePermissions();
+    cloudBundleConfig = (await dbGet('cloudBundleConfig')) || null;
+    await tryFetchRemoteBundle();
+    const hasUsers = Array.isArray(authState.users) && authState.users.length > 0;
+    const isFreshDevice = !savedAuth && !cloudBundleConfig && !hasUsers;
+    if (isFreshDevice) {
+      isAuthenticatedSession = true;
+      cloudSyncUnlocked = true;
+      applyRolePermissions();
+    } else {
+      isAuthenticatedSession = false;
+      cloudSyncUnlocked = false;
+      applyRolePermissions();
+      showAuthGate(true);
+    }
     indexBase();
     updateHeader();
     renderCatalog();
