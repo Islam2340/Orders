@@ -192,6 +192,27 @@
     .ready-details summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; user-select: none; }
     .ready-items-list { margin-top: 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
     .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .ready-view-list {
+      display: flex; flex-direction: column; gap: 6px;
+      margin: 10px 0; max-height: 45vh; overflow-y: auto;
+    }
+    .ready-view-row {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .ready-view-num {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      min-width: 20px; padding-top: 1px;
+    }
+    .ready-view-info { flex: 1; min-width: 0; }
+    .ready-view-name { font-size: 14px; font-weight: 500; line-height: 1.3; word-break: break-word; }
+    .ready-view-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ready-view-qty {
+      font-size: 13px; font-weight: 700; color: var(--accent);
+      white-space: nowrap; padding-top: 1px;
+    }
+    .ready-card-head { cursor: pointer; }
     .btn-row-3 .btn { padding: 9px 6px; font-size: 12px; }
     .nav-btn.active { color: var(--accent); }
 
@@ -511,6 +532,30 @@
 </div>
 
 <!-- MODAL: Настройки -->
+  <!-- MODAL: ПРОСМОТР ГОТОВОЙ ЗАЯВКИ -->
+  <div class="modal-backdrop" id="readyViewModal">
+    <div class="sheet">
+      <div class="prod-top" style="margin-bottom: 4px;">
+        <h3 class="sheet-title" id="readyViewClient" style="margin:0;">Заявка</h3>
+        <span class="badge" id="readyViewBadge">0 поз.</span>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom: 8px;" id="readyViewMeta"></div>
+      <div id="readyViewItems" class="ready-view-list"></div>
+      <div id="readyViewComment" class="card hidden" style="padding:8px 10px; font-size:13px; cursor:default; margin-bottom:8px;"></div>
+      <div id="readyViewPhotos" class="photos-grid" style="margin-bottom:8px;"></div>
+      <div class="btn-row-3" style="margin-top:6px;">
+        <button class="btn btn-sec" id="btnRvPdf" type="button">📄 PDF</button>
+        <button class="btn btn-sec" id="btnRvCsv" type="button">📊 CSV</button>
+        <button class="btn btn-sec" id="btnRvTxt" type="button">📤 Текст</button>
+      </div>
+      <button class="btn btn-sec hidden" id="btnRvPhotos" type="button" style="margin-top:6px; padding:8px; font-size:12px;">📷 Отправить фото</button>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-sec" id="btnRvClose" type="button">Закрыть</button>
+        <button class="btn" id="btnRvEdit" type="button">✏️ Изменить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ПОДЕЛИТЬСЯ ЗАЯВКОЙ -->
   <div class="modal-backdrop" id="shareModal">
     <div class="modal">
@@ -1578,8 +1623,10 @@
   $('btnCompleteOrder').onclick = async () => {
     const o = getActiveDraft();
     if (!o.items.length) return toast('Заявка пуста');
+    const copy = JSON.parse(JSON.stringify(o));
+    copy.items.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru', { numeric: true, sensitivity: 'base' }));
     readyOrders.unshift({
-      ...JSON.parse(JSON.stringify(o)),
+      ...copy,
       id: uid(),
       completedAt: new Date().toLocaleString('ru-RU')
     });
@@ -1591,10 +1638,103 @@
     renderOrder();
     renderReady();
     switchTab('tabReady');
-    toast('Заявка перенесена в Готовые');
+    toast('Заявка завершена и отсортирована по алфавиту');
   };
 
   // === Ready Orders ===
+  let viewingReadyIdx = -1;
+
+  async function editReadyOrderByIdx(idx) {
+    const r = readyOrders[idx];
+    if (!r) return;
+    const edited = {
+      id: uid(),
+      client: r.client,
+      items: JSON.parse(JSON.stringify(r.items)),
+      comment: r.comment || '',
+      photos: JSON.parse(JSON.stringify(r.photos || [])),
+      updatedAt: Date.now()
+    };
+    drafts.unshift(edited);
+    activeDraftId = edited.id;
+    readyOrders.splice(idx, 1);
+    await saveReadyOrders();
+    await saveDrafts();
+    $('readyViewModal').classList.remove('open');
+    renderReady();
+    renderCatalog();
+    switchTab('tabOrder');
+    toast('Заявка открыта для редактирования');
+  }
+
+  function openReadyViewModal(idx) {
+    const r = readyOrders[idx];
+    if (!r) return;
+    viewingReadyIdx = idx;
+    const totalQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+
+    $('readyViewClient').textContent = r.client || 'Без клиента';
+    $('readyViewBadge').textContent = `${r.items.length} поз. / ${totalQty} шт.`;
+    $('readyViewMeta').textContent = `✅ Завершена: ${r.completedAt || ''}`;
+
+    const itemsBox = $('readyViewItems');
+    itemsBox.innerHTML = '';
+    r.items.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'ready-view-row';
+      row.innerHTML = `
+        <div class="ready-view-num">${i + 1}.</div>
+        <div class="ready-view-info">
+          <div class="ready-view-name">${escapeHtml(item.name)}</div>
+          ${item.comment ? `<div class="ready-view-note">💬 ${escapeHtml(item.comment)}</div>` : ''}
+        </div>
+        <div class="ready-view-qty">${item.qty} шт.</div>
+      `;
+      itemsBox.appendChild(row);
+    });
+
+    const commBox = $('readyViewComment');
+    if (r.comment && r.comment.trim()) {
+      commBox.classList.remove('hidden');
+      commBox.innerHTML = `<b>Комментарий:</b> ${escapeHtml(r.comment.trim())}`;
+    } else {
+      commBox.classList.add('hidden');
+      commBox.innerHTML = '';
+    }
+
+    const photosGrid = $('readyViewPhotos');
+    photosGrid.innerHTML = '';
+    const photos = r.photos || [];
+    photos.forEach((dataUrl, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'photo-thumb';
+      wrap.innerHTML = `<img src="${dataUrl}" />`;
+      wrap.querySelector('img').onclick = () => {
+        $('photoPreviewImg').src = dataUrl;
+        $('photoDownloadLink').href = dataUrl;
+        $('photoDownloadLink').download = `photo_${i + 1}.jpg`;
+        $('photoPreviewModal').classList.add('open');
+      };
+      photosGrid.appendChild(wrap);
+    });
+
+    const btnPh = $('btnRvPhotos');
+    btnPh.classList.toggle('hidden', photos.length === 0);
+    btnPh.textContent = `📷 Отправить фото (${photos.length})`;
+
+    $('readyViewModal').classList.add('open');
+  }
+
+  $('btnRvClose').onclick = () => $('readyViewModal').classList.remove('open');
+  $('readyViewModal').addEventListener('click', (e) => {
+    if (e.target === $('readyViewModal')) $('readyViewModal').classList.remove('open');
+  });
+  $('btnRvPdf').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderPdf(readyOrders[viewingReadyIdx]); };
+  $('btnRvCsv').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderCsv(readyOrders[viewingReadyIdx]); };
+  $('btnRvTxt').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderText(readyOrders[viewingReadyIdx]); };
+  $('btnRvPhotos').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderPhotos(readyOrders[viewingReadyIdx]); };
+  $('btnRvEdit').onclick = () => editReadyOrderByIdx(viewingReadyIdx);
+
   function renderReady() {
     const list = $('readyList');
     list.innerHTML = '';
@@ -1607,59 +1747,40 @@
       card.className = 'card';
       card.style.cursor = 'default';
       const totalQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
-      const itemsHtml = r.items.map(i =>
-        `<li>${escapeHtml(i.name)} — <b>${i.qty} шт.</b>${i.comment ? ` <i>(${escapeHtml(i.comment)})</i>` : ''}</li>`
-      ).join('');
 
       card.innerHTML = `
-        <div class="prod-top">
-          <div class="prod-name">${escapeHtml(r.client)}</div>
-          <span class="badge">${r.items.length} поз. / ${totalQty} шт.</span>
+        <div class="ready-card-head">
+          <div class="prod-top">
+            <div class="prod-name">${escapeHtml(r.client)}</div>
+            <span class="badge">${r.items.length} поз. / ${totalQty} шт.</span>
+          </div>
+          <div class="prod-sub">✅ ${escapeHtml(r.completedAt || '')}${r.photos?.length ? ` · 📷 ${r.photos.length}` : ''}</div>
+          ${r.comment ? `<div class="prod-sub">💬 ${escapeHtml(r.comment)}</div>` : ''}
         </div>
-        <div class="prod-sub">✅ ${escapeHtml(r.completedAt || '')}${r.photos?.length ? ` · 📷 ${r.photos.length}` : ''}</div>
-        ${r.comment ? `<div class="prod-sub">💬 ${escapeHtml(r.comment)}</div>` : ''}
-        <details class="ready-details">
-          <summary>Показать позиции (${r.items.length})</summary>
-          <ol class="ready-items-list">${itemsHtml}</ol>
-        </details>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn-r-open" type="button" style="padding:9px 8px; font-size:13px;">👁 Открыть</button>
+          <button class="btn btn-sec btn-r-edit" type="button" style="padding:9px 8px; font-size:13px;">✏️ Изменить</button>
+        </div>
         <div class="btn-row-3">
           <button class="btn btn-sec btn-r-pdf" type="button">📄 PDF</button>
           <button class="btn btn-sec btn-r-csv" type="button">📊 CSV</button>
           <button class="btn btn-sec btn-r-txt" type="button">📤 Текст</button>
         </div>
         ${r.photos?.length ? `<button class="btn btn-sec btn-r-photos" type="button" style="margin-top:6px; padding:8px; font-size:12px;">📷 Отправить фото (${r.photos.length})</button>` : ''}
-        <div class="btn-row-3">
-          <button class="btn btn-sec btn-r-edit" type="button">✏️ Изменить</button>
-          <button class="btn btn-sec btn-r-arch" type="button">📦 В историю</button>
-          <button class="btn btn-danger btn-r-del" type="button">🗑 Удалить</button>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-sec btn-r-arch" type="button" style="padding:8px; font-size:12px;">📦 В историю</button>
+          <button class="btn btn-danger btn-r-del" type="button" style="padding:8px; font-size:12px;">🗑 Удалить</button>
         </div>
       `;
 
+      card.querySelector('.ready-card-head').onclick = () => openReadyViewModal(idx);
+      card.querySelector('.btn-r-open').onclick = () => openReadyViewModal(idx);
+      card.querySelector('.btn-r-edit').onclick = () => editReadyOrderByIdx(idx);
       card.querySelector('.btn-r-pdf').onclick = () => shareOrderPdf(r);
       card.querySelector('.btn-r-csv').onclick = () => shareOrderCsv(r);
       card.querySelector('.btn-r-txt').onclick = () => shareOrderText(r);
       const btnPh = card.querySelector('.btn-r-photos');
       if (btnPh) btnPh.onclick = () => shareOrderPhotos(r);
-
-      card.querySelector('.btn-r-edit').onclick = async () => {
-        const edited = {
-          id: uid(),
-          client: r.client,
-          items: JSON.parse(JSON.stringify(r.items)),
-          comment: r.comment || '',
-          photos: JSON.parse(JSON.stringify(r.photos || [])),
-          updatedAt: Date.now()
-        };
-        drafts.unshift(edited);
-        activeDraftId = edited.id;
-        readyOrders.splice(idx, 1);
-        await saveReadyOrders();
-        await saveDrafts();
-        renderReady();
-        renderCatalog();
-        switchTab('tabOrder');
-        toast('Заявка открыта для редактирования');
-      };
 
       card.querySelector('.btn-r-arch').onclick = async () => {
         history.unshift({
@@ -2643,6 +2764,71 @@
   };
 
   // === Init ===
+
+  // === Android Back Button (popstate) Navigation ===
+  let lastBackPressTime = 0;
+
+  function initBackGuard() {
+    try {
+      window.history.replaceState({ appGuard: true }, '');
+      window.history.pushState({ appMain: true }, '');
+    } catch {}
+  }
+
+  window.addEventListener('popstate', () => {
+    // 1. Если открыто любое модальное окно — закрываем его
+    const openModals = document.querySelectorAll('.modal-backdrop.open');
+    if (openModals.length > 0) {
+      openModals.forEach(m => {
+        if (m.id === 'scannerModal' && typeof stopScanner === 'function') {
+          try { stopScanner(); } catch {}
+        }
+        if (m.id === 'voiceModal' && typeof stopVoiceRecording === 'function') {
+          try { stopVoiceRecording(); } catch {}
+        }
+        m.classList.remove('open');
+      });
+      try { window.history.pushState({ appMain: true }, ''); } catch {}
+      return;
+    }
+
+    // 2. Если мы не во вкладке Каталог — возвращаемся в Каталог
+    const catalogTab = $('tabCatalog');
+    if (catalogTab && catalogTab.classList.contains('hidden')) {
+      switchTab('tabCatalog');
+      try { window.history.pushState({ appMain: true }, ''); } catch {}
+      return;
+    }
+
+    // 3. Если введён поиск — очищаем его
+    if (searchQuery && searchQuery.trim().length > 0) {
+      searchQuery = '';
+      if ($('searchInput')) $('searchInput').value = '';
+      renderCatalog();
+      try { window.history.pushState({ appMain: true }, ''); } catch {}
+      return;
+    }
+
+    // 4. Если внутри папки — выходим на уровень выше (к списку всех папок)
+    if (currentFolderId !== 0) {
+      const cur = folderMap.get(currentFolderId);
+      currentFolderId = cur ? (cur.parent || 0) : 0;
+      renderCatalog();
+      try { window.history.pushState({ appMain: true }, ''); } catch {}
+      return;
+    }
+
+    // 5. На главном экране — подтверждение выхода двойным нажатием «Назад»
+    const now = Date.now();
+    if (now - lastBackPressTime < 2500) {
+      window.history.back();
+      return;
+    }
+    lastBackPressTime = now;
+    try { window.history.pushState({ appMain: true }, ''); } catch {}
+    toast('Нажмите «Назад» ещё раз для выхода');
+  });
+
   (async () => {
     const savedTheme = await dbGet('theme');
     const savedSettings = await dbGet('settings');
@@ -2656,6 +2842,7 @@
     indexBase();
     updateHeader();
     renderCatalog();
+    initBackGuard();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   })();
 })();
