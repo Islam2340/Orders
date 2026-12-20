@@ -180,13 +180,19 @@
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
       background: var(--surface); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(3, 1fr); height: 60px;
+      display: grid; grid-template-columns: repeat(4, 1fr); height: 60px;
     }
     .nav-btn {
       background: none; border: none; color: var(--muted);
-      font-size: 12px; font-weight: 600; cursor: pointer;
+      font-size: 11px; font-weight: 600; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      padding: 0 2px;
     }
+    .ready-details { margin-top: 8px; font-size: 13px; color: var(--text); }
+    .ready-details summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; user-select: none; }
+    .ready-items-list { margin-top: 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+    .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .btn-row-3 .btn { padding: 9px 6px; font-size: 12px; }
     .nav-btn.active { color: var(--accent); }
 
     .modal-backdrop {
@@ -363,23 +369,30 @@
     </div>
 
     <div style="margin-top: 12px;">
-      <button class="btn" id="btnShare" type="button">📄 Поделиться (PDF)</button>
+      <button class="btn" id="btnCompleteOrder" type="button" style="margin-bottom: 8px;">✅ Завершить заявку</button>
+      <button class="btn btn-sec" id="btnShare" type="button">📄 Поделиться (PDF + фото)</button>
       <div class="btn-row">
         <button class="btn btn-sec" id="btnShareCsvDirect" type="button">📊 Поделиться CSV</button>
         <button class="btn btn-sec" id="btnShareText" type="button">📤 Отправить текстом</button>
       </div>
+      <button class="btn btn-sec hidden" id="btnSharePhotos" type="button" style="margin-top: 8px;">📷 Отправить фото</button>
       <div class="btn-row">
-        <button class="btn btn-sec" id="btnExportPdf">Скачать PDF</button>
-        <button class="btn btn-sec" id="btnCopyText">Копировать текстом</button>
+        <button class="btn btn-sec" id="btnExportPdf" type="button">Скачать PDF</button>
+        <button class="btn btn-sec" id="btnCopyText" type="button">Копировать текстом</button>
       </div>
       <div class="btn-row">
-        <button class="btn btn-sec" id="btnArchiveOrder">В архив</button>
-        <button class="btn btn-danger" id="btnClearDraft">Очистить заявку</button>
+        <button class="btn btn-sec" id="btnArchiveOrder" type="button">В архив</button>
+        <button class="btn btn-danger" id="btnClearDraft" type="button">Очистить заявку</button>
       </div>
     </div>
   </section>
 
-  <!-- TAB 3: ИСТОРИЯ -->
+  <!-- TAB 3: ГОТОВЫЕ ЗАЯВКИ -->
+  <section id="tabReady" class="hidden">
+    <div id="readyList" class="list"></div>
+  </section>
+
+  <!-- TAB 4: ИСТОРИЯ -->
   <section id="tabHistory" class="hidden">
     <div id="historyList" class="list"></div>
   </section>
@@ -388,6 +401,7 @@
 <nav class="bottom-nav">
   <button class="nav-btn active" data-tab="tabCatalog">📁<span>Каталог</span></button>
   <button class="nav-btn" data-tab="tabOrder">📝<span id="navOrderLabel">Заявка (0)</span></button>
+  <button class="nav-btn" data-tab="tabReady">✅<span id="navReadyLabel">Готовые (0)</span></button>
   <button class="nav-btn" data-tab="tabHistory">🕘<span>История</span></button>
 </nav>
 
@@ -625,6 +639,7 @@
 
   let drafts = [];
   let activeDraftId = null;
+  let readyOrders = [];
   let history = [];
   let currentFolderId = 0;
   let searchQuery = '';
@@ -678,6 +693,11 @@
     updateHeader();
   }
 
+  async function saveReadyOrders() {
+    await dbSet('readyOrders', readyOrders);
+    updateHeader();
+  }
+
   async function saveHistory() {
     await dbSet('history', history);
   }
@@ -696,7 +716,15 @@
       if (!childFolders.has(parent)) childFolders.set(parent, []);
       childFolders.get(parent).push({ id, parent, name });
     });
-    for (const arr of childFolders.values()) arr.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    function compareFoldersEnFirst(a, b) {
+      const an = (a.name || '').trim();
+      const bn = (b.name || '').trim();
+      const aEn = /^[A-Za-z0-9]/.test(an);
+      const bEn = /^[A-Za-z0-9]/.test(bn);
+      if (aEn !== bEn) return aEn ? -1 : 1;
+      return an.localeCompare(bn, aEn ? 'en' : 'ru', { numeric: true, sensitivity: 'base' });
+    }
+    for (const arr of childFolders.values()) arr.sort(compareFoldersEnFirst);
 
     (base.p || []).forEach((p, idx) => {
       const item = {
@@ -733,6 +761,7 @@
     const totalQty = d.items.reduce((s, i) => s + Number(i.qty || 0), 0);
     $('draftStatsInfo').textContent = `Позиций: ${d.items.length} · Шт: ${totalQty}`;
     $('navOrderLabel').textContent = `Заявка (${d.items.length})`;
+    if ($('navReadyLabel')) $('navReadyLabel').textContent = `Готовые (${readyOrders.length})`;
   }
 
   // === Render Catalog ===
@@ -1110,6 +1139,12 @@
       };
       grid.appendChild(wrap);
     });
+    const photoCount = (draft.photos || []).length;
+    const btnPh = $('btnSharePhotos');
+    if (btnPh) {
+      btnPh.classList.toggle('hidden', photoCount === 0);
+      btnPh.textContent = `📷 Отправить фото (${photoCount})`;
+    }
   }
 
   $('orderComment').addEventListener('input', () => {
@@ -1398,8 +1433,75 @@
     }
   };
 
-  async function shareOrderCsv() {
-    const order = getActiveDraft();
+  async function shareOrderPhotos(targetOrder) {
+    const order = targetOrder || getActiveDraft();
+    const photos = order.photos || [];
+    if (!photos.length) return toast('Нет прикреплённых фото');
+    const photoFiles = photos.map((p, i) => dataUrlToFile(p, `photo_${i + 1}.jpg`));
+    if (!navigator.share) {
+      return toast('Браузер не поддерживает системное меню «Поделиться»');
+    }
+    try {
+      await navigator.share({
+        files: photoFiles,
+        title: `Фото к заявке: ${order.client}`,
+        text: `Фото к заявке: ${order.client}`
+      });
+    } catch (e) {
+      if (e.name !== 'AbortError') toast('Не удалось отправить фото: ' + (e.name || 'ошибка'));
+    }
+  }
+
+  $('btnSharePhotos').onclick = () => shareOrderPhotos(getActiveDraft());
+
+  async function shareOrderPdf(targetOrder) {
+    const order = targetOrder || getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    preparedPdfFile = null;
+    const res = await buildPdfBlob(order);
+    if (!res) return;
+    const pdfFile = new File([res.blob], res.filename, { type: 'application/pdf' });
+    preparedPdfFile = pdfFile;
+
+    if (!navigator.share) {
+      openShareModal(order, 'Этот браузер не поддерживает меню «Поделиться». Нажмите «Скачать PDF».');
+      return;
+    }
+
+    try {
+      if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({ files: [pdfFile], title: pdfFile.name });
+        return;
+      }
+      openShareModal(order, 'Нажмите кнопку ниже для отправки PDF или CSV.');
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      openShareModal(order, 'PDF готов! Нажмите «Отправить PDF через...», чтобы выбрать WhatsApp или Telegram.');
+    }
+  }
+
+  async function shareOrderText(targetOrder) {
+    const order = targetOrder || getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    const text = formatOrderText(order);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Заявка: ${order.client}`, text });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Меню недоступно — текст скопирован в буфер');
+    } catch {
+      toast('Не удалось открыть меню «Поделиться»');
+    }
+  }
+
+  async function shareOrderCsv(targetOrder) {
+    const order = targetOrder || getActiveDraft();
     if (!order.items.length) return toast('Заявка пуста');
 
     let csvFile = buildCsvFile(order, 'text/csv');
@@ -1429,56 +1531,11 @@
     }
   }
 
-  $('btnShareCsv').onclick = shareOrderCsv;
-  $('btnShareCsvDirect').onclick = shareOrderCsv;
+  $('btnShareCsv').onclick = () => shareOrderCsv(getActiveDraft());
+  $('btnShareCsvDirect').onclick = () => shareOrderCsv(getActiveDraft());
 
-  $('btnShare').onclick = async () => {
-    const order = getActiveDraft();
-    if (!order.items.length) return toast('Заявка пуста');
-
-    preparedPdfFile = null;
-    const res = await buildPdfBlob(order);
-    if (!res) return;
-    const pdfFile = new File([res.blob], res.filename, { type: 'application/pdf' });
-    preparedPdfFile = pdfFile;
-
-    if (!navigator.share) {
-      openShareModal(order, 'Этот браузер не поддерживает меню «Поделиться». Нажмите «Скачать PDF».');
-      return;
-    }
-
-    try {
-      if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
-        await navigator.share({ files: [pdfFile], title: pdfFile.name });
-        return;
-      }
-      openShareModal(order, 'Нажмите кнопку ниже для отправки PDF или CSV.');
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-      // Если PDF готовился дольше, чем живёт жест нажатия — открываем окно с уже готовым файлом (отправка пойдёт мгновенно)
-      openShareModal(order, 'PDF готов! Нажмите «Отправить PDF через...», чтобы выбрать WhatsApp или Telegram.');
-    }
-  };
-
-  $('btnShareText').onclick = async () => {
-    const order = getActiveDraft();
-    if (!order.items.length) return toast('Заявка пуста');
-    const text = formatOrderText(order);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `Заявка: ${order.client}`, text });
-        return;
-      } catch (e) {
-        if (e.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('Меню недоступно — текст скопирован в буфер');
-    } catch {
-      toast('Не удалось открыть меню «Поделиться»');
-    }
-  };
+  $('btnShare').onclick = () => shareOrderPdf(getActiveDraft());
+  $('btnShareText').onclick = () => shareOrderText(getActiveDraft());
 
   $('btnCopyText').onclick = async () => {
     const o = getActiveDraft();
@@ -1517,6 +1574,117 @@
     renderCatalog();
     renderOrder();
   };
+
+  $('btnCompleteOrder').onclick = async () => {
+    const o = getActiveDraft();
+    if (!o.items.length) return toast('Заявка пуста');
+    readyOrders.unshift({
+      ...JSON.parse(JSON.stringify(o)),
+      id: uid(),
+      completedAt: new Date().toLocaleString('ru-RU')
+    });
+    await saveReadyOrders();
+    drafts = drafts.filter(x => x.id !== o.id);
+    activeDraftId = drafts[0] ? drafts[0].id : null;
+    await saveDrafts();
+    renderCatalog();
+    renderOrder();
+    renderReady();
+    switchTab('tabReady');
+    toast('Заявка перенесена в Готовые');
+  };
+
+  // === Ready Orders ===
+  function renderReady() {
+    const list = $('readyList');
+    list.innerHTML = '';
+    if (!readyOrders.length) {
+      list.innerHTML = `<div class="empty">Готовых заявок пока нет.<br>Нажмите «✅ Завершить заявку» во вкладке «Заявка».</div>`;
+      return;
+    }
+    readyOrders.forEach((r, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.cursor = 'default';
+      const totalQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const itemsHtml = r.items.map(i =>
+        `<li>${escapeHtml(i.name)} — <b>${i.qty} шт.</b>${i.comment ? ` <i>(${escapeHtml(i.comment)})</i>` : ''}</li>`
+      ).join('');
+
+      card.innerHTML = `
+        <div class="prod-top">
+          <div class="prod-name">${escapeHtml(r.client)}</div>
+          <span class="badge">${r.items.length} поз. / ${totalQty} шт.</span>
+        </div>
+        <div class="prod-sub">✅ ${escapeHtml(r.completedAt || '')}${r.photos?.length ? ` · 📷 ${r.photos.length}` : ''}</div>
+        ${r.comment ? `<div class="prod-sub">💬 ${escapeHtml(r.comment)}</div>` : ''}
+        <details class="ready-details">
+          <summary>Показать позиции (${r.items.length})</summary>
+          <ol class="ready-items-list">${itemsHtml}</ol>
+        </details>
+        <div class="btn-row-3">
+          <button class="btn btn-sec btn-r-pdf" type="button">📄 PDF</button>
+          <button class="btn btn-sec btn-r-csv" type="button">📊 CSV</button>
+          <button class="btn btn-sec btn-r-txt" type="button">📤 Текст</button>
+        </div>
+        ${r.photos?.length ? `<button class="btn btn-sec btn-r-photos" type="button" style="margin-top:6px; padding:8px; font-size:12px;">📷 Отправить фото (${r.photos.length})</button>` : ''}
+        <div class="btn-row-3">
+          <button class="btn btn-sec btn-r-edit" type="button">✏️ Изменить</button>
+          <button class="btn btn-sec btn-r-arch" type="button">📦 В историю</button>
+          <button class="btn btn-danger btn-r-del" type="button">🗑 Удалить</button>
+        </div>
+      `;
+
+      card.querySelector('.btn-r-pdf').onclick = () => shareOrderPdf(r);
+      card.querySelector('.btn-r-csv').onclick = () => shareOrderCsv(r);
+      card.querySelector('.btn-r-txt').onclick = () => shareOrderText(r);
+      const btnPh = card.querySelector('.btn-r-photos');
+      if (btnPh) btnPh.onclick = () => shareOrderPhotos(r);
+
+      card.querySelector('.btn-r-edit').onclick = async () => {
+        const edited = {
+          id: uid(),
+          client: r.client,
+          items: JSON.parse(JSON.stringify(r.items)),
+          comment: r.comment || '',
+          photos: JSON.parse(JSON.stringify(r.photos || [])),
+          updatedAt: Date.now()
+        };
+        drafts.unshift(edited);
+        activeDraftId = edited.id;
+        readyOrders.splice(idx, 1);
+        await saveReadyOrders();
+        await saveDrafts();
+        renderReady();
+        renderCatalog();
+        switchTab('tabOrder');
+        toast('Заявка открыта для редактирования');
+      };
+
+      card.querySelector('.btn-r-arch').onclick = async () => {
+        history.unshift({
+          ...JSON.parse(JSON.stringify(r)),
+          archivedAt: new Date().toLocaleString('ru-RU')
+        });
+        readyOrders.splice(idx, 1);
+        await saveHistory();
+        await saveReadyOrders();
+        renderReady();
+        renderHistory();
+        toast('Заявка отправлена в историю');
+      };
+
+      card.querySelector('.btn-r-del').onclick = async () => {
+        if (!confirm(`Удалить готовую заявку «${r.client}»?`)) return;
+        readyOrders.splice(idx, 1);
+        await saveReadyOrders();
+        renderReady();
+        toast('Заявка удалена');
+      };
+
+      list.appendChild(card);
+    });
+  }
 
   // === History ===
   function renderHistory() {
@@ -1600,18 +1768,20 @@
     box.innerHTML = '';
     const clients = (base?.c || []).map(c => Array.isArray(c) ? String(c[1] || c[0]) : String(c));
     const trimmed = q.trim().toLowerCase();
-    const filtered = trimmed.length >= 2
-      ? clients.filter(c => c.toLowerCase().includes(trimmed)).slice(0, 60)
-      : clients.slice(0, 40);
+    const filtered = trimmed.length >= 1
+      ? clients.filter(c => c.toLowerCase().includes(trimmed))
+      : clients;
 
+    const frag = document.createDocumentFragment();
     filtered.forEach(name => {
       const el = document.createElement('div');
       el.className = 'card';
       el.style.padding = '9px 12px';
       el.textContent = name;
       el.onclick = () => selectOrCreateDraftForClient(name);
-      box.appendChild(el);
+      frag.appendChild(el);
     });
+    box.appendChild(frag);
   }
 
   async function selectOrCreateDraftForClient(name) {
@@ -1794,9 +1964,10 @@
   };
 
   function switchTab(tabId) {
-    ['tabCatalog', 'tabOrder', 'tabHistory'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
+    ['tabCatalog', 'tabOrder', 'tabReady', 'tabHistory'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     if (tabId === 'tabOrder') renderOrder();
+    if (tabId === 'tabReady') renderReady();
     if (tabId === 'tabHistory') renderHistory();
   }
   document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
@@ -2480,6 +2651,7 @@
     base = (await dbGet('base')) || null;
     drafts = (await dbGet('drafts')) || [];
     activeDraftId = (await dbGet('activeDraftId')) || null;
+    readyOrders = (await dbGet('readyOrders')) || [];
     history = (await dbGet('history')) || [];
     indexBase();
     updateHeader();
