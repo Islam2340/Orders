@@ -2177,23 +2177,37 @@
 
   $('debtFilterSearch').addEventListener('input', (e) => renderDebtFilterList(e.target.value));
   $('btnDebtSelectAll').onclick = () => {
-    getNormalizedDebts().forEach(d => tempFilterSelected.add(d.client));
+    const trimmed = ($('debtFilterSearch').value || '').trim().toLowerCase();
+    const allDebts = getNormalizedDebts();
+    const targets = trimmed ? allDebts.filter(d => d.client.toLowerCase().includes(trimmed)) : allDebts;
+    targets.forEach(d => { if (d.client) tempFilterSelected.add(d.client); });
     renderDebtFilterList($('debtFilterSearch').value);
+    toast(`Отмечено: ${tempFilterSelected.size}`);
   };
   $('btnDebtClearAll').onclick = () => {
-    tempFilterSelected.clear();
+    const trimmed = ($('debtFilterSearch').value || '').trim().toLowerCase();
+    if (!trimmed) {
+      tempFilterSelected.clear();
+    } else {
+      getNormalizedDebts()
+        .filter(d => d.client.toLowerCase().includes(trimmed))
+        .forEach(d => tempFilterSelected.delete(d.client));
+    }
     renderDebtFilterList($('debtFilterSearch').value);
+    toast(`Отмечено: ${tempFilterSelected.size}`);
   };
   $('btnDebtFilterClose').onclick = () => $('debtFilterModal').classList.remove('open');
   $('debtFilterModal').addEventListener('click', (e) => {
     if (e.target === $('debtFilterModal')) $('debtFilterModal').classList.remove('open');
   });
   $('btnDebtFilterSave').onclick = async () => {
-    const allCount = getNormalizedDebts().length;
-    if (tempFilterSelected.size === 0 || tempFilterSelected.size === allCount) {
+    const allClients = getNormalizedDebts().map(d => d.client).filter(Boolean);
+    const allCount = allClients.length;
+    const validSelected = allClients.filter(c => tempFilterSelected.has(c));
+    if (validSelected.length === 0 || validSelected.length === allCount) {
       debtFilter = { mode: 'all', clients: [] };
     } else {
-      debtFilter = { mode: 'selected', clients: Array.from(tempFilterSelected) };
+      debtFilter = { mode: 'selected', clients: validSelected };
     }
     await saveDebtFilter();
     $('debtFilterModal').classList.remove('open');
