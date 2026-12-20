@@ -228,6 +228,28 @@
     .filter-item input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
     .filter-item-name { flex: 1; font-size: 13px; font-weight: 500; }
     .filter-item-sum { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .preset-bar { display: flex; gap: 6px; margin-top: 8px; }
+    .preset-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 92px; overflow-y: auto; }
+    .preset-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 9px; border-radius: 999px; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .preset-chip button {
+      background: none; border: none; color: var(--muted); cursor: pointer; font-size: 12px; padding: 0;
+    }
+    .role-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      cursor: pointer; white-space: nowrap;
+    }
+    .perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+    .perm-item {
+      display: flex; align-items: center; gap: 6px; font-size: 12px;
+      padding: 6px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .perm-item input { width: 16px; height: 16px; accent-color: var(--accent); }
     .ready-details { margin-top: 8px; font-size: 13px; color: var(--text); }
     .ready-details summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; user-select: none; }
     .ready-items-list { margin-top: 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
@@ -381,6 +403,7 @@
     <button class="icon-btn" id="btnSyncCloud" title="Обновить базу из облака (GitHub)">☁️</button>
     <button class="icon-btn" id="btnLoadBase" title="Загрузить базу с устройства">📂</button>
     <button class="icon-btn" id="btnTheme" title="Сменить тему">◐</button>
+    <button class="role-pill" id="btnAuth" title="Пользователь и права">👤 Админ</button>
     <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
     <button class="icon-btn" id="btnUpdateApp" title="Обновить приложение">🔄</button>
   </div>
@@ -623,7 +646,12 @@
     <div class="sheet">
       <h3 class="sheet-title" style="margin-bottom:4px;">Отбор клиентов (Долги)</h3>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Отметьте своих клиентов. Отбор сохраняется при обновлении базы.</div>
-      <input type="search" id="debtFilterSearch" placeholder="Поиск клиента..." autocomplete="off" />
+      <div class="preset-bar">
+        <input type="text" id="debtPresetName" placeholder="Название отбора (напр. Махачкала)..." autocomplete="off" />
+        <button class="btn btn-sec" id="btnDebtPresetSave" type="button" style="width:auto; padding:8px 12px; font-size:12px; white-space:nowrap;">💾 Сохранить</button>
+      </div>
+      <div id="debtPresetsList" class="preset-chips"></div>
+      <input type="search" id="debtFilterSearch" placeholder="Поиск клиента..." autocomplete="off" style="margin-top:8px;" />
       <div class="btn-row" style="margin-top:8px;">
         <button class="btn btn-sec" id="btnDebtSelectAll" type="button" style="padding:8px; font-size:12px;">Выбрать всех</button>
         <button class="btn btn-sec" id="btnDebtClearAll" type="button" style="padding:8px; font-size:12px;">Сбросить</button>
@@ -667,6 +695,58 @@
       <div class="btn-row" style="margin-top:8px;">
         <button class="btn btn-danger" id="btnDebtReportClear" type="button" style="padding:9px; font-size:12px;">🗑 Очистить отметки</button>
         <button class="btn btn-sec" id="btnDebtReportClose" type="button" style="padding:9px; font-size:12px;">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ВХОД И УПРАВЛЕНИЕ ДОСТУПОМ -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="sheet">
+      <div class="prod-top" style="margin-bottom:6px;">
+        <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
+        <span class="badge" id="authCurrentBadge">Админ</span>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+        Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <input type="text" id="authLoginInput" placeholder="Логин (например, admin или торговый1)" autocomplete="username" />
+        <input type="password" id="authPassInput" placeholder="Пароль" autocomplete="current-password" />
+        <div class="btn-row">
+          <button class="btn" id="btnAuthLogin" type="button">Войти</button>
+          <button class="btn btn-sec" id="btnAuthClose" type="button">Закрыть</button>
+        </div>
+      </div>
+
+      <div id="adminUsersSection" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <h4 style="margin:0 0 8px; font-size:14px;">Торговые представители и доступы (Админ)</h4>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <input type="text" id="repLoginInput" placeholder="Логин представителя" />
+          <input type="password" id="repPassInput" placeholder="Пароль представителя" />
+          <input type="text" id="repPresetSelectHint" placeholder="Клиенты отбора (через ; или выбери пресет ниже)" />
+          <select id="repPresetSelect">
+            <option value="">— Из сохранённого отбора (пресета) —</option>
+          </select>
+          <div class="perm-grid">
+            <label class="perm-item"><input type="checkbox" id="permCatalog" checked /> Каталог</label>
+            <label class="perm-item"><input type="checkbox" id="permOrder" checked /> Заявка</label>
+            <label class="perm-item"><input type="checkbox" id="permReady" checked /> Готовые</label>
+            <label class="perm-item"><input type="checkbox" id="permDebts" checked /> Долги</label>
+            <label class="perm-item"><input type="checkbox" id="permHistory" /> История</label>
+            <label class="perm-item"><input type="checkbox" id="permSettings" /> Настройки</label>
+            <label class="perm-item"><input type="checkbox" id="permEditPay" checked /> Отмечать оплаты</label>
+            <label class="perm-item"><input type="checkbox" id="permClearPay" /> Очищать оплаты</label>
+          </div>
+          <button class="btn btn-sec" id="btnRepSave" type="button">➕ Добавить / обновить представителя</button>
+        </div>
+        <div id="repUsersList" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;"></div>
+        <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Сменить пароль администратора</div>
+          <div class="preset-bar">
+            <input type="password" id="adminNewPassInput" placeholder="Новый пароль админа" />
+            <button class="btn btn-sec" id="btnAdminPassSave" type="button" style="width:auto; padding:8px 12px; font-size:12px;">Сохранить</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -802,6 +882,13 @@
   let readyOrders = [];
   let history = [];
   let debtFilter = { mode: 'all', clients: [] };
+  let debtPresets = [];
+  let authState = {
+    role: 'admin',
+    login: 'admin',
+    adminPassHash: null,
+    users: []
+  };
   let debtPayments = {};
   let debtSearchQuery = '';
   let expandedDebtClients = new Set();
@@ -1984,10 +2071,15 @@
       return;
     }
 
-    const selectedSet = new Set(debtFilter.clients || []);
-    let visible = debtFilter.mode === 'selected'
-      ? allDebts.filter(d => selectedSet.has(d.client))
-      : allDebts;
+    const perms = getCurrentUserPermissions();
+    let visible = allDebts;
+    if (authState.role !== 'admin' && Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0) {
+      const allowSet = new Set(perms.allowedClients);
+      visible = visible.filter(d => allowSet.has(d.client));
+    } else if (debtFilter.mode === 'selected') {
+      const selectedSet = new Set(debtFilter.clients || []);
+      visible = visible.filter(d => selectedSet.has(d.client));
+    }
 
     const q = debtSearchQuery.trim().toLowerCase();
     if (q) {
@@ -2062,6 +2154,7 @@
           row.className = 'debt-doc-row' + (isFull ? ' is-paid' : (isPart ? ' is-partial' : ''));
 
           const chk = document.createElement('input');
+          chk.disabled = !perms.canEditPay;
           chk.type = 'checkbox';
           chk.className = 'debt-check';
           chk.checked = isFull;
@@ -2103,6 +2196,7 @@
           partBtn.type = 'button';
           partBtn.className = 'debt-part-btn';
           partBtn.textContent = isPart ? 'Изменить' : 'Частично';
+          partBtn.disabled = !perms.canEditPay;
           partBtn.onclick = () => openDebtPayModal(entry.client, doc);
 
           actions.appendChild(sumEl);
@@ -2127,6 +2221,221 @@
     debtSearchQuery = e.target.value;
     renderDebts();
   });
+
+  async function sha256Hex(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str)));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function getCurrentUserPermissions() {
+    if (authState.role === 'admin') {
+      return {
+        tabCatalog: true, tabOrder: true, tabReady: true, tabDebts: true, tabHistory: true,
+        canSettings: true, canEditPay: true, canClearPay: true, allowedClients: null
+      };
+    }
+    const u = (authState.users || []).find(x => x.login === authState.login);
+    return u?.perms || {
+      tabCatalog: true, tabOrder: true, tabReady: true, tabDebts: true, tabHistory: false,
+      canSettings: false, canEditPay: true, canClearPay: false, allowedClients: []
+    };
+  }
+
+  function applyRolePermissions() {
+    const perms = getCurrentUserPermissions();
+    const pill = $('btnAuth');
+    pill.textContent = authState.role === 'admin' ? '👤 Админ' : `👤 ${authState.login}`;
+    $('authCurrentBadge').textContent = authState.role === 'admin' ? 'Админ' : authState.login;
+
+    const tabMap = {
+      tabCatalog: perms.tabCatalog,
+      tabOrder: perms.tabOrder,
+      tabReady: perms.tabReady,
+      tabDebts: perms.tabDebts,
+      tabHistory: perms.tabHistory
+    };
+    let activeHidden = false;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const t = btn.dataset.tab;
+      const allowed = tabMap[t] !== false;
+      btn.classList.toggle('hidden', !allowed);
+      if (!allowed && btn.classList.contains('active')) activeHidden = true;
+    });
+    if (activeHidden) {
+      const firstAllowed = Object.entries(tabMap).find(([, v]) => v)?.[0] || 'tabCatalog';
+      switchTab(firstAllowed);
+    }
+
+    $('btnSettings').classList.toggle('hidden', !perms.canSettings);
+    $('btnDebtReportClear').classList.toggle('hidden', !perms.canClearPay);
+    $('btnDebtFilter').classList.toggle('hidden', authState.role !== 'admin' && Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0);
+  }
+
+  function renderDebtPresetsChips() {
+    const box = $('debtPresetsList');
+    if (!box) return;
+    box.innerHTML = '';
+    debtPresets.forEach((p, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'preset-chip';
+      const applyBtn = document.createElement('button');
+      applyBtn.type = 'button';
+      applyBtn.textContent = `${p.name} (${p.clients.length})`;
+      applyBtn.style.color = 'var(--text)';
+      applyBtn.style.fontWeight = '600';
+      applyBtn.onclick = () => {
+        tempFilterSelected = new Set(p.clients || []);
+        $('debtPresetName').value = p.name;
+        renderDebtFilterList($('debtFilterSearch').value);
+        toast(`Применён отбор «${p.name}»`);
+      };
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Удалить пресет';
+      delBtn.onclick = async () => {
+        debtPresets.splice(idx, 1);
+        await dbSet('debtPresets', debtPresets);
+        renderDebtPresetsChips();
+        toast('Отбор удалён');
+      };
+      chip.appendChild(applyBtn);
+      chip.appendChild(delBtn);
+      box.appendChild(chip);
+    });
+  }
+
+  function renderRepUsersList() {
+    const box = $('repUsersList');
+    if (!box) return;
+    box.innerHTML = '';
+    (authState.users || []).forEach((u, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.style.padding = '8px 10px';
+      card.style.cursor = 'default';
+      const clientCount = Array.isArray(u.perms?.allowedClients) && u.perms.allowedClients.length
+        ? `${u.perms.allowedClients.length} клиентов` : 'все клиенты';
+      card.innerHTML = `
+        <div class="prod-top">
+          <div class="prod-name">${escapeHtml(u.login)}</div>
+          <span class="badge">${clientCount}</span>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-sec btn-rep-load" type="button" style="padding:6px; font-size:12px;">Загрузить</button>
+          <button class="btn btn-danger btn-rep-del" type="button" style="padding:6px; font-size:12px;">Удалить</button>
+        </div>
+      `;
+      card.querySelector('.btn-rep-load').onclick = () => {
+        $('repLoginInput').value = u.login;
+        $('repPassInput').value = '';
+        const p = u.perms || {};
+        $('permCatalog').checked = p.tabCatalog !== false;
+        $('permOrder').checked = p.tabOrder !== false;
+        $('permReady').checked = p.tabReady !== false;
+        $('permDebts').checked = p.tabDebts !== false;
+        $('permHistory').checked = !!p.tabHistory;
+        $('permSettings').checked = !!p.canSettings;
+        $('permEditPay').checked = p.canEditPay !== false;
+        $('permClearPay').checked = !!p.canClearPay;
+        $('repPresetSelectHint').value = (p.allowedClients || []).join('; ');
+      };
+      card.querySelector('.btn-rep-del').onclick = async () => {
+        authState.users.splice(idx, 1);
+        await dbSet('authState', authState);
+        renderRepUsersList();
+        toast('Представитель удалён');
+      };
+      box.appendChild(card);
+    });
+  }
+
+  $('btnAuth').onclick = () => {
+    $('authLoginInput').value = '';
+    $('authPassInput').value = '';
+    const isAdmin = authState.role === 'admin';
+    $('adminUsersSection').classList.toggle('hidden', !isAdmin);
+    if (isAdmin) {
+      const sel = $('repPresetSelect');
+      sel.innerHTML = '<option value="">— Из сохранённого отбора (пресета) —</option>';
+      debtPresets.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = `${p.name} (${p.clients.length})`;
+        sel.appendChild(opt);
+      });
+      renderRepUsersList();
+    }
+    $('authModal').classList.add('open');
+  };
+  $('btnAuthClose').onclick = () => $('authModal').classList.remove('open');
+  $('authModal').addEventListener('click', (e) => {
+    if (e.target === $('authModal')) $('authModal').classList.remove('open');
+  });
+  $('repPresetSelect').onchange = () => {
+    const p = debtPresets.find(x => x.name === $('repPresetSelect').value);
+    if (p) $('repPresetSelectHint').value = (p.clients || []).join('; ');
+  };
+  $('btnAuthLogin').onclick = async () => {
+    const login = $('authLoginInput').value.trim();
+    const pass = $('authPassInput').value;
+    if (!login || !pass) return toast('Введите логин и пароль');
+    const hash = await sha256Hex(pass);
+    if (login.toLowerCase() === 'admin') {
+      if (hash !== authState.adminPassHash) return toast('Неверный пароль админа');
+      authState.role = 'admin';
+      authState.login = 'admin';
+      await dbSet('authState', authState);
+      applyRolePermissions();
+      $('authModal').classList.remove('open');
+      renderDebts();
+      toast('Вход выполнен: Админ');
+      return;
+    }
+    const user = (authState.users || []).find(u => u.login.toLowerCase() === login.toLowerCase() && u.passHash === hash);
+    if (!user) return toast('Неверный логин или пароль');
+    authState.role = 'rep';
+    authState.login = user.login;
+    await dbSet('authState', authState);
+    applyRolePermissions();
+    $('authModal').classList.remove('open');
+    renderDebts();
+    toast(`Вход выполнен: ${user.login}`);
+  };
+  $('btnRepSave').onclick = async () => {
+    const login = $('repLoginInput').value.trim();
+    const pass = $('repPassInput').value;
+    if (!login) return toast('Укажите логин представителя');
+    const existingIdx = (authState.users || []).findIndex(u => u.login.toLowerCase() === login.toLowerCase());
+    if (existingIdx === -1 && !pass) return toast('Задайте пароль для нового представителя');
+    const rawClients = $('repPresetSelectHint').value.split(';').map(s => s.trim()).filter(Boolean);
+    const perms = {
+      tabCatalog: $('permCatalog').checked,
+      tabOrder: $('permOrder').checked,
+      tabReady: $('permReady').checked,
+      tabDebts: $('permDebts').checked,
+      tabHistory: $('permHistory').checked,
+      canSettings: $('permSettings').checked,
+      canEditPay: $('permEditPay').checked,
+      canClearPay: $('permClearPay').checked,
+      allowedClients: rawClients
+    };
+    const passHash = pass ? await sha256Hex(pass) : authState.users[existingIdx].passHash;
+    const record = { login, passHash, perms };
+    if (existingIdx >= 0) authState.users[existingIdx] = record;
+    else authState.users.push(record);
+    await dbSet('authState', authState);
+    renderRepUsersList();
+    toast('Представитель сохранён');
+  };
+  $('btnAdminPassSave').onclick = async () => {
+    const np = $('adminNewPassInput').value;
+    if (!np || np.length < 4) return toast('Пароль минимум 4 символа');
+    authState.adminPassHash = await sha256Hex(np);
+    $('adminNewPassInput').value = '';
+    await dbSet('authState', authState);
+    toast('Пароль админа обновлён');
+  };
 
   // === Debt Filter Modal ===
   let tempFilterSelected = new Set();
@@ -2171,8 +2480,22 @@
       tempFilterSelected = new Set(allDebts.map(d => d.client));
     }
     $('debtFilterSearch').value = '';
+    $('debtPresetName').value = '';
+    renderDebtPresetsChips();
     renderDebtFilterList('');
     $('debtFilterModal').classList.add('open');
+  };
+
+  $('btnDebtPresetSave').onclick = async () => {
+    const name = $('debtPresetName').value.trim();
+    if (!name) return toast('Введите название отбора');
+    const clients = Array.from(tempFilterSelected);
+    const idx = debtPresets.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+    if (idx >= 0) debtPresets[idx] = { name, clients };
+    else debtPresets.push({ name, clients });
+    await dbSet('debtPresets', debtPresets);
+    renderDebtPresetsChips();
+    toast(`Отбор «${name}» сохранён (${clients.length})`);
   };
 
   $('debtFilterSearch').addEventListener('input', (e) => renderDebtFilterList(e.target.value));
@@ -3423,6 +3746,16 @@
     const savedDebtFilter = await dbGet('debtFilter');
     if (savedDebtFilter) debtFilter = savedDebtFilter;
     debtPayments = (await dbGet('debtPayments')) || {};
+    debtPresets = (await dbGet('debtPresets')) || [];
+    const savedAuth = await dbGet('authState');
+    if (savedAuth) {
+      authState = { ...authState, ...savedAuth };
+    }
+    if (!authState.adminPassHash) {
+      authState.adminPassHash = await sha256Hex('admin');
+      await dbSet('authState', authState);
+    }
+    applyRolePermissions();
     indexBase();
     updateHeader();
     renderCatalog();
