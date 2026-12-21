@@ -779,18 +779,18 @@
     }
     .paper-scroll {
       flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
-      padding: 14px 8px 40px;
+      padding: 8px 3px 36px;
       background: #6a6d68;
     }
     .paper-sheet {
       background: #ffffff; color: #111111;
       width: 100%; max-width: 720px; margin: 0 auto;
-      padding: 16px 12px 24px;
+      padding: 12px 6px 20px;
       border-radius: 2px;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.34);
       font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
       position: relative; box-sizing: border-box;
-      line-height: 1.3;
+      line-height: 1.25;
     }
     .paper-sheet.a4-mode {
       width: 700px; min-width: 700px; max-width: none;
@@ -811,9 +811,9 @@
       border-color: #a66900; color: #a66900;
     }
     .paper-doc-title {
-      font-size: 14px; font-weight: 700; color: #000000;
+      font-size: 12px; font-weight: 700; color: #000000;
       border-bottom: 2px solid #111111;
-      padding-bottom: 5px; margin: 0 0 8px;
+      padding-bottom: 4px; margin: 0 0 6px;
       padding-right: 4px;
       word-break: break-word;
     }
@@ -821,28 +821,28 @@
       font-size: 18px; padding-bottom: 6px; margin-bottom: 12px;
     }
     .paper-doc-sub {
-      font-size: 9.5px; color: #555555; margin: -4px 0 8px;
+      font-size: 8.5px; color: #555555; margin: -2px 0 6px;
     }
     .paper-sheet.a4-mode .paper-doc-sub { font-size: 11px; margin: -8px 0 12px; }
     .paper-req-table {
-      width: 100%; border-collapse: collapse; margin-bottom: 10px;
-      font-size: 11px; color: #111111;
+      width: 100%; border-collapse: collapse; margin-bottom: 8px;
+      font-size: 10px; color: #111111;
     }
     .paper-sheet.a4-mode .paper-req-table { font-size: 12.5px; margin-bottom: 14px; }
-    .paper-req-table td { padding: 2px 4px 2px 0; vertical-align: top; border: none; }
-    .paper-req-label { width: 88px; color: #333333; white-space: nowrap; }
+    .paper-req-table td { padding: 1.5px 4px 1.5px 0; vertical-align: top; border: none; }
+    .paper-req-label { width: 76px; color: #333333; white-space: nowrap; }
     .paper-sheet.a4-mode .paper-req-label { width: 110px; }
     .paper-req-val { font-weight: 700; color: #000000; word-break: break-word; }
     .paper-table {
       width: 100%; border-collapse: collapse;
       border: 1.5px solid #111111;
-      font-size: 10px; color: #111111;
+      font-size: 8.5px; line-height: 1.22; color: #111111;
       background: #ffffff;
     }
-    .paper-sheet.a4-mode .paper-table { font-size: 12px; }
+    .paper-sheet.a4-mode .paper-table { font-size: 11.5px; line-height: 1.3; }
     .paper-table th, .paper-table td {
       border: 1px solid #333333;
-      padding: 4px 4px;
+      padding: 3px 2.5px;
       vertical-align: top;
     }
     .paper-sheet.a4-mode .paper-table th,
@@ -853,44 +853,47 @@
       background: #ececec; font-weight: 700; text-align: center;
       color: #000000;
     }
-    .paper-col-idx { width: 22px; text-align: center; color: #333333; }
-    .paper-sheet.a4-mode .paper-col-idx { width: 32px; }
-    .paper-col-name { word-break: break-word; text-align: left; }
-    .paper-item-note { font-size: 8.5px; color: #555555; font-style: italic; margin-top: 2px; }
-    .paper-sheet.a4-mode .paper-item-note { font-size: 10.5px; }
-    .paper-col-qty { width: 38px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .paper-sheet.a4-mode .paper-col-qty { width: 62px; }
-    .paper-col-unit { display: none; width: 42px; text-align: center; white-space: nowrap; }
+    .paper-qty-long { display: none; }
+    .paper-sheet.a4-mode .paper-qty-short { display: none; }
+    .paper-sheet.a4-mode .paper-qty-long { display: inline; }
+    .paper-col-idx { width: 1%; white-space: nowrap; text-align: center; color: #333333; }
+    .paper-sheet.a4-mode .paper-col-idx { width: 28px; }
+    .paper-col-name { padding-left: 3px; padding-right: 3px; overflow-wrap: break-word; word-break: break-word; text-align: left; }
+    .paper-item-note { font-size: 7.5px; color: #555555; font-style: italic; margin-top: 1px; }
+    .paper-sheet.a4-mode .paper-item-note { font-size: 10px; margin-top: 2px; }
+    .paper-col-qty { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .paper-sheet.a4-mode .paper-col-qty { width: 52px; }
+    .paper-col-unit { display: none; width: 38px; text-align: center; white-space: nowrap; }
     .paper-sheet.a4-mode .paper-col-unit { display: table-cell; }
-    .paper-col-price { width: 52px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .paper-sheet.a4-mode .paper-col-price { width: 82px; }
-    .paper-col-sum { width: 60px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .paper-sheet.a4-mode .paper-col-sum { width: 92px; }
+    .paper-col-price { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .paper-sheet.a4-mode .paper-col-price { width: 70px; }
+    .paper-col-sum { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .paper-sheet.a4-mode .paper-col-sum { width: 80px; }
     .paper-total-row td {
       font-weight: 700; background: #f6f6f6; color: #000000;
       border-top: 1.5px solid #111111;
     }
     .paper-summary {
-      margin-top: 10px; font-size: 11px; color: #111111;
+      margin-top: 8px; font-size: 10px; color: #111111;
     }
     .paper-sheet.a4-mode .paper-summary { font-size: 12.5px; margin-top: 14px; }
     .paper-words {
-      margin-top: 3px; font-size: 11px; font-weight: 700; color: #000000;
+      margin-top: 2px; font-size: 10px; font-weight: 700; color: #000000;
     }
     .paper-sheet.a4-mode .paper-words { font-size: 12.5px; }
     .paper-extra-note {
-      margin-top: 8px; padding: 5px 8px;
+      margin-top: 7px; padding: 4px 7px;
       background: #f7f7f7; border-left: 3px solid #777777;
-      font-size: 10px; color: #222222; white-space: pre-wrap; word-break: break-word;
+      font-size: 9px; color: #222222; white-space: pre-wrap; word-break: break-word;
     }
     .paper-sheet.a4-mode .paper-extra-note { font-size: 11.5px; }
     .paper-divider {
       border: none; border-top: 1.5px solid #111111;
-      margin: 14px 0 12px;
+      margin: 12px 0 10px;
     }
     .paper-signs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
-      font-size: 10.5px; color: #111111;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      font-size: 9.5px; color: #111111;
     }
     .paper-sheet.a4-mode .paper-signs { font-size: 12px; gap: 28px; margin-top: 6px; }
     .paper-sign-line {
@@ -932,7 +935,9 @@
       .paper-req-table { font-size: 10.5pt !important; }
       .paper-table { font-size: 9.5pt !important; }
       .paper-table th, .paper-table td { padding: 4px 6px !important; }
-      .paper-col-unit { display: table-cell !important; }
+      .paper-col-unit { display: table-cell !important; width: 38px !important; }
+      .paper-qty-short { display: none !important; }
+      .paper-qty-long { display: inline !important; }
       .paper-table thead { display: table-header-group; }
       .paper-table tr { break-inside: avoid; page-break-inside: avoid; }
       .paper-signs { break-inside: avoid; page-break-inside: avoid; font-size: 10.5pt !important; }
@@ -944,7 +949,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v43</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v44</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1304,7 +1309,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v43</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v44</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1386,7 +1391,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v43</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v44</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1577,7 +1582,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v43';
+  const APP_VERSION = 'v44';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1958,7 +1963,7 @@
           <tr>
             <th class="paper-col-idx">№</th>
             <th class="paper-col-name">Товары (работы, услуги)</th>
-            <th class="paper-col-qty">Кол-во</th>
+            <th class="paper-col-qty"><span class="paper-qty-short">К-во</span><span class="paper-qty-long">Кол-во</span></th>
             <th class="paper-col-unit">Ед.</th>
             <th class="paper-col-price">Цена</th>
             <th class="paper-col-sum">Сумма</th>
