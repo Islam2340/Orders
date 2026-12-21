@@ -201,8 +201,69 @@
       padding: 8px; border-radius: 10px;
       background: var(--surface-2); border: 1px solid var(--border);
     }
-    .debt-doc-row.is-paid { opacity: 0.6; border-color: var(--accent); }
-    .debt-doc-row.is-partial { border-color: #c8963e; }
+    .debt-doc-row.is-paid {
+      opacity: 1;
+      background: rgba(60, 145, 75, 0.14);
+      border-color: #3e8e4c;
+    }
+    .debt-doc-row.is-paid .debt-doc-paid-tag,
+    .debt-doc-row.is-paid .debt-doc-sum {
+      color: #2b7338;
+    }
+    .debt-doc-row.is-paid .debt-check {
+      accent-color: #3e8e4c;
+    }
+    .debt-doc-row.is-partial {
+      background: rgba(200, 140, 40, 0.14);
+      border-color: #b87c1e;
+    }
+    .debt-doc-row.is-partial .debt-doc-paid-tag,
+    .debt-doc-row.is-partial .debt-doc-sum {
+      color: #945f0a;
+    }
+    .card.debt-client-paid {
+      background: rgba(60, 145, 75, 0.12);
+      border-color: #3e8e4c;
+    }
+    .card.debt-client-partial {
+      border-color: #b87c1e;
+    }
+    .badge.badge-paid {
+      background: rgba(60, 145, 75, 0.2);
+      color: #2b7338;
+      border: 1px solid rgba(62, 142, 76, 0.4);
+    }
+    [data-theme="dark"] .debt-doc-row.is-paid {
+      background: rgba(88, 175, 105, 0.2);
+      border-color: #58af69;
+    }
+    [data-theme="dark"] .debt-doc-row.is-paid .debt-doc-paid-tag,
+    [data-theme="dark"] .debt-doc-row.is-paid .debt-doc-sum {
+      color: #7ee08f;
+    }
+    [data-theme="dark"] .debt-doc-row.is-paid .debt-check {
+      accent-color: #58af69;
+    }
+    [data-theme="dark"] .debt-doc-row.is-partial {
+      background: rgba(224, 159, 62, 0.18);
+      border-color: #e09f3e;
+    }
+    [data-theme="dark"] .debt-doc-row.is-partial .debt-doc-paid-tag,
+    [data-theme="dark"] .debt-doc-row.is-partial .debt-doc-sum {
+      color: #f0b85a;
+    }
+    [data-theme="dark"] .card.debt-client-paid {
+      background: rgba(88, 175, 105, 0.16);
+      border-color: #58af69;
+    }
+    [data-theme="dark"] .card.debt-client-partial {
+      border-color: #e09f3e;
+    }
+    [data-theme="dark"] .badge.badge-paid {
+      background: rgba(88, 175, 105, 0.22);
+      color: #7ee08f;
+      border-color: rgba(88, 175, 105, 0.45);
+    }
     .debt-check {
       width: 22px; height: 22px; accent-color: var(--accent);
       margin-top: 2px; cursor: pointer; flex-shrink: 0;
@@ -211,7 +272,7 @@
     .debt-doc-title { font-size: 13px; font-weight: 500; line-height: 1.3; word-break: break-word; }
     .debt-doc-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .debt-doc-paid-tag { font-size: 11px; color: var(--accent); font-weight: 600; margin-top: 3px; }
-    .debt-doc-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+    .debt-doc-actions { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; flex-shrink: 0; padding-top: 2px; }
     .debt-doc-sum { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .debt-part-btn {
       font-size: 11px; padding: 4px 8px; border-radius: 8px;
@@ -520,7 +581,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v36</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v37</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -846,7 +907,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v36</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v37</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -927,7 +988,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v36</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v37</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1095,7 +1156,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v36';
+  const APP_VERSION = 'v37';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2739,7 +2800,10 @@
         if (p) clientPaid += Math.min(doc.debt, Number(p.paid) || 0);
       });
       if (!entry.docs.length) clientOriginal = entry.total;
-      const clientRemain = Math.max(0, clientOriginal - clientPaid);
+      const rawClientRemain = Math.max(0, clientOriginal - clientPaid);
+      const clientRemain = rawClientRemain <= 0.009 ? 0 : Math.round(rawClientRemain * 100) / 100;
+      const clientIsPaid = clientOriginal > 0 && clientRemain === 0;
+      const clientIsPartial = clientPaid > 0 && clientRemain > 0;
 
       grandOriginal += clientOriginal;
       grandPaid += clientPaid;
@@ -2747,7 +2811,7 @@
 
       const isOpen = expandedDebtClients.has(entry.client);
       const card = document.createElement('div');
-      card.className = 'card';
+      card.className = 'card' + (clientIsPaid ? ' debt-client-paid' : (clientIsPartial ? ' debt-client-partial' : ''));
       card.style.cursor = 'default';
 
       const head = document.createElement('div');
@@ -2755,7 +2819,7 @@
       head.innerHTML = `
         <div class="prod-top">
           <div class="prod-name">${escapeHtml(entry.client)}</div>
-          <span class="badge ${clientRemain === 0 ? '' : 'badge-warn'}">${fmtMoney(clientRemain)}</span>
+          <span class="badge ${clientIsPaid ? 'badge-paid' : 'badge-warn'}">${clientIsPaid ? '✅ 0 ₽' : fmtMoney(clientRemain)}</span>
         </div>
         <div class="prod-sub">
           Накладных: ${entry.docs.length}${clientPaid > 0 ? ` · Принято: ${fmtMoney(clientPaid)} (было ${fmtMoney(clientOriginal)})` : ''}
@@ -2799,12 +2863,12 @@
               const key = getDebtKey(entry.client, doc.title);
               const existing = debtPayments[key];
               const alreadyPaid = existing ? Math.min(doc.debt, Number(existing.paid) || 0) : 0;
-              const docRemain = Math.max(0, doc.debt - alreadyPaid);
-              if (docRemain <= 0) continue;
+              const docRemain = Math.round(Math.max(0, doc.debt - alreadyPaid) * 100) / 100;
+              if (docRemain <= 0.009) continue;
 
-              const add = Math.min(docRemain, left);
-              const newPaid = alreadyPaid + add;
-              const isFullNow = newPaid >= doc.debt;
+              const add = Math.round(Math.min(docRemain, left) * 100) / 100;
+              const newPaid = Math.round((alreadyPaid + add) * 100) / 100;
+              const isFullNow = newPaid >= doc.debt - 0.009;
               debtPayments[key] = {
                 client: entry.client,
                 doc: doc.title,
@@ -2814,8 +2878,8 @@
                 note: existing?.note || 'Автораспределение',
                 at: nowStr
               };
-              left -= add;
-              appliedTotal += add;
+              left = Math.round((left - add) * 100) / 100;
+              appliedTotal = Math.round((appliedTotal + add) * 100) / 100;
               if (isFullNow) closedCount++;
               else partialCount++;
             }
@@ -2835,9 +2899,9 @@
           const key = getDebtKey(entry.client, doc.title);
           const pay = debtPayments[key];
           const paidAmt = pay ? Math.min(doc.debt, Number(pay.paid) || 0) : 0;
-          const isFull = paidAmt >= doc.debt && doc.debt > 0;
-          const isPart = paidAmt > 0 && !isFull;
-          const remain = Math.max(0, doc.debt - paidAmt);
+          const isFull = doc.debt > 0 && paidAmt >= doc.debt - 0.009;
+          const isPart = paidAmt > 0.009 && !isFull;
+          const remain = isFull ? 0 : Math.round(Math.max(0, doc.debt - paidAmt) * 100) / 100;
 
           const row = document.createElement('div');
           row.className = 'debt-doc-row' + (isFull ? ' is-paid' : (isPart ? ' is-partial' : ''));
@@ -2877,7 +2941,7 @@
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
             ${doc.docSum && doc.docSum !== doc.debt ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)}</div>` : ''}
             ${isFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
-            ${isPart ? `<div class="debt-doc-paid-tag" style="color:#c8963e;">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
+            ${isPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
           `;
 
           const actions = document.createElement('div');
@@ -2886,15 +2950,7 @@
           sumEl.className = 'debt-doc-sum';
           sumEl.textContent = fmtMoney(remain);
 
-          const partBtn = document.createElement('button');
-          partBtn.type = 'button';
-          partBtn.className = 'debt-part-btn';
-          partBtn.textContent = isPart ? 'Изменить' : 'Частично';
-          partBtn.disabled = !perms.canEditPay;
-          partBtn.onclick = () => openDebtPayModal(entry.client, doc);
-
           actions.appendChild(sumEl);
-          actions.appendChild(partBtn);
 
           row.appendChild(chk);
           row.appendChild(info);
