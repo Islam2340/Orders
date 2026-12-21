@@ -875,9 +875,15 @@
       vertical-align: top;
     }
     .paper-table th {
-      background: #ececec; font-weight: 700; text-align: center;
+      background: #e4e4e4; font-weight: 700; text-align: center;
       color: #000000;
       padding: 2px 2px;
+    }
+    .paper-table tbody tr:not(.paper-total-row):nth-child(odd) td {
+      background: #ffffff;
+    }
+    .paper-table tbody tr:not(.paper-total-row):nth-child(even) td {
+      background: #f1f1f1;
     }
     .paper-sheet.a4-mode .paper-table th,
     .paper-sheet.a4-mode .paper-table td {
@@ -900,7 +906,7 @@
     .paper-col-sum { width: 1%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .paper-sheet.a4-mode .paper-col-sum { width: 80px; }
     .paper-total-row td {
-      font-weight: 700; background: #f6f6f6; color: #000000;
+      font-weight: 700; background: #eaeaea; color: #000000;
       border-top: 1.5px solid #111111;
     }
     .paper-summary {
@@ -975,6 +981,12 @@
       .paper-qty-short { display: none !important; }
       .paper-qty-long { display: inline !important; }
       .paper-table thead { display: table-header-group; }
+      .paper-table th,
+      .paper-table tbody tr:not(.paper-total-row):nth-child(even) td,
+      .paper-total-row td {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       .paper-table tr { break-inside: avoid; page-break-inside: avoid; }
       .paper-signs { break-inside: avoid; page-break-inside: avoid; font-size: 10.5pt !important; }
     }
@@ -985,7 +997,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v46</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v47</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1345,7 +1357,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v46</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v47</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1427,7 +1439,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v46</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v47</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1621,7 +1633,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v46';
+  const APP_VERSION = 'v47';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2048,6 +2060,16 @@
     return Math.max(PAPER_ZOOM_MIN, Math.min(PAPER_ZOOM_MAX, z));
   }
 
+  const PAPER_SNAP_IN = 1.08;
+  const PAPER_SNAP_OUT = 0.96;
+
+  function getPaperFitScale() {
+    const scroll = $('paperInvoiceScroll');
+    if (!scroll || !paperBaseW) return 1;
+    const avail = Math.max(100, scroll.clientWidth - 4);
+    return clampPaperZoom(avail / paperBaseW);
+  }
+
   function updatePaperZoomBadge(scale) {
     const badge = $('btnPaperZoomReset');
     if (!badge) return;
@@ -2126,7 +2148,11 @@
 
     if (useFocal) {
       const newStageRect = stage.getBoundingClientRect();
-      scroll.scrollLeft += (newStageRect.left + ox * paperZoom) - focalClientX;
+      if (paperZoom === 1 && !paperA4Mode) {
+        scroll.scrollLeft = 0;
+      } else {
+        scroll.scrollLeft += (newStageRect.left + ox * paperZoom) - focalClientX;
+      }
       scroll.scrollTop += (newStageRect.top + oy * paperZoom) - focalClientY;
     }
     scheduleScrollTopUpdate();
@@ -2158,6 +2184,7 @@
         const originX = (midX - sheetRect.left) / paperZoom;
         const originY = (midY - sheetRect.top) / paperZoom;
 
+        const fitScale = paperA4Mode ? getPaperFitScale() : 1;
         paperPinch = {
           startDist: dist,
           startScale: paperZoom,
@@ -2165,7 +2192,12 @@
           originX,
           originY,
           curMidX: midX,
-          curMidY: midY
+          curMidY: midY,
+          lockAtOne: paperZoom > 1.03,
+          lockAtFit: paperA4Mode && fitScale < 0.9 && paperZoom > fitScale + 0.03 && paperZoom <= 1.03,
+          fitScale,
+          snappedToOne: false,
+          snappedToFit: false
         };
 
         stage.style.width = `${Math.ceil(paperBaseW * paperZoom)}px`;
@@ -2190,7 +2222,30 @@
         const t2 = e.touches[1];
         const dist = touchDist(t1, t2);
         if (dist < 10) return;
-        const curScale = clampPaperZoom(paperPinch.startScale * (dist / paperPinch.startDist));
+        const rawScale = clampPaperZoom(paperPinch.startScale * (dist / paperPinch.startDist));
+        let curScale = rawScale;
+        let snappedNow = false;
+        let snappedFitNow = false;
+
+        if (paperPinch.lockAtOne) {
+          if (rawScale <= PAPER_SNAP_IN) {
+            curScale = 1;
+            snappedNow = true;
+          }
+        } else if (paperPinch.lockAtFit && rawScale <= paperPinch.fitScale + 0.06) {
+          curScale = paperPinch.fitScale;
+          snappedFitNow = true;
+        } else if (rawScale >= PAPER_SNAP_OUT && rawScale <= 1.05 && paperPinch.startScale < 0.97) {
+          curScale = 1;
+          snappedNow = true;
+        }
+
+        if ((snappedNow && !paperPinch.snappedToOne) || (snappedFitNow && !paperPinch.snappedToFit)) {
+          if (navigator.vibrate) try { navigator.vibrate(8); } catch {}
+        }
+        paperPinch.snappedToOne = snappedNow;
+        paperPinch.snappedToFit = snappedFitNow;
+
         const curMidX = (t1.clientX + t2.clientX) / 2;
         const curMidY = (t1.clientY + t2.clientY) / 2;
         paperPinch.curScale = curScale;
@@ -2198,7 +2253,13 @@
         paperPinch.curMidY = curMidY;
 
         const stageRect = stage.getBoundingClientRect();
-        const tx = (curMidX - paperPinch.originX * curScale) - stageRect.left;
+        let tx = (curMidX - paperPinch.originX * curScale) - stageRect.left;
+        if ((snappedNow && !paperA4Mode) || (snappedFitNow && paperA4Mode)) {
+          const scrollRect = scroll.getBoundingClientRect();
+          const scaledW = paperBaseW * curScale;
+          const centeredLeft = scrollRect.left + Math.max(2, (scrollRect.width - scaledW) / 2);
+          tx = centeredLeft - stageRect.left;
+        }
         const ty = (curMidY - paperPinch.originY * curScale) - stageRect.top;
         sheet.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${curScale})`;
         updatePaperZoomBadge(curScale);
@@ -2215,10 +2276,19 @@
         const p = paperPinch;
         paperPinch = null;
         let finalScale = clampPaperZoom(p.curScale);
-        if (Math.abs(finalScale - 1) < 0.02) finalScale = 1;
+        if (p.snappedToOne || (finalScale >= PAPER_SNAP_OUT && finalScale <= 1.05)) {
+          finalScale = 1;
+        }
+        if (p.lockAtOne && finalScale < 1) {
+          finalScale = 1;
+        }
         applyPaperZoomLayout(finalScale);
         const newStageRect = stage.getBoundingClientRect();
-        scroll.scrollLeft += (newStageRect.left + p.originX * paperZoom) - p.curMidX;
+        if ((paperZoom === 1 && !paperA4Mode) || (p.snappedToFit && paperA4Mode)) {
+          scroll.scrollLeft = 0;
+        } else {
+          scroll.scrollLeft += (newStageRect.left + p.originX * paperZoom) - p.curMidX;
+        }
         scroll.scrollTop += (newStageRect.top + p.originY * paperZoom) - p.curMidY;
         scheduleScrollTopUpdate();
         paperLastTap = null;
@@ -2250,7 +2320,9 @@
     scroll.addEventListener('wheel', (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      const next = clampPaperZoom(paperZoom * Math.exp(-e.deltaY * 0.008));
+      let next = clampPaperZoom(paperZoom * Math.exp(-e.deltaY * 0.008));
+      if (paperZoom > 1.03 && next < 1.05 && next >= 0.85) next = 1;
+      else if (next >= PAPER_SNAP_OUT && next <= 1.04) next = 1;
       setPaperZoomAt(next, e.clientX, e.clientY);
     }, { passive: false });
 
