@@ -610,13 +610,17 @@
     [data-theme="dark"] .inv-status-tag.paid { color: #7ee08f; }
     [data-theme="dark"] .inv-status-tag.partial { color: #f0b85a; }
 
+  
+    .debt-doc-row.is-paid .debt-check:disabled { opacity: 0.9; cursor: default; }
+    .debt-doc-orig { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v39</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v40</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -949,7 +953,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v39</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v40</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1031,7 +1035,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v39</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v40</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1199,7 +1203,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v39';
+  const APP_VERSION = 'v40';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2936,23 +2940,50 @@
       if (Array.isArray(item)) {
         const client = String(item[0] || '');
         const total = Number(item[1]) || 0;
-        const docs = (item[2] || []).map(d => ({
-          title: String(d[0] || ''),
-          docSum: Number(d[1]) || 0,
-          debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0,
-          items: Array.isArray(d[3]) ? d[3] : []
-        }));
+        const docs = (item[2] || []).map(d => {
+          const docSum = Number(d[1]) || 0;
+          const debt = Number(d[2] !== undefined ? d[2] : d[1]) || 0;
+          const closedFlag = d[4] === 1 || d[4] === true;
+          return {
+            title: String(d[0] || ''),
+            docSum,
+            debt,
+            items: Array.isArray(d[3]) ? d[3] : [],
+            closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0)
+          };
+        });
         return { client, total, docs };
       }
       return {
         client: String(item.c || item.client || ''),
         total: Number(item.t || item.total) || 0,
-        docs: (item.d || item.docs || []).map(d => Array.isArray(d)
-          ? { title: String(d[0] || ''), docSum: Number(d[1]) || 0, debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0, items: Array.isArray(d[3]) ? d[3] : [] }
-          : { title: String(d.title || ''), docSum: Number(d.docSum || d.sum) || 0, debt: Number(d.debt) || 0, items: Array.isArray(d.items) ? d.items : [] })
+        docs: (item.d || item.docs || []).map(d => {
+          if (Array.isArray(d)) {
+            const docSum = Number(d[1]) || 0;
+            const debt = Number(d[2] !== undefined ? d[2] : d[1]) || 0;
+            const closedFlag = d[4] === 1 || d[4] === true;
+            return {
+              title: String(d[0] || ''),
+              docSum,
+              debt,
+              items: Array.isArray(d[3]) ? d[3] : [],
+              closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0)
+            };
+          }
+          const docSum = Number(d.docSum || d.sum) || 0;
+          const debt = Number(d.debt) || 0;
+          const closedFlag = d.closedIn1C === true || d.closed === true || d.closed === 1;
+          return {
+            title: String(d.title || ''),
+            docSum,
+            debt,
+            items: Array.isArray(d.items) ? d.items : [],
+            closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0)
+          };
+        })
       };
     }).map(entry => {
-      entry.docs.sort((a, b) => parseDocTitleTs(a.title) - parseDocTitleTs(b.title));
+      entry.docs.sort((a, b) => (parseDocTitleTs(a.title) - parseDocTitleTs(b.title)) || a.title.localeCompare(b.title, 'ru'));
       return entry;
     }).sort((a, b) => a.client.localeCompare(b.client, 'ru', { sensitivity: 'base' }));
   }
@@ -3008,7 +3039,13 @@
       let clientOriginal = 0;
       let clientPaid = 0;
       let clientBasePartialCount = 0;
+      let clientBaseClosedCount = 0;
       entry.docs.forEach(doc => {
+        const isBaseClosed = !!doc.closedIn1C || (doc.debt <= 0.009 && doc.docSum > 0);
+        if (isBaseClosed) {
+          clientBaseClosedCount++;
+          return;
+        }
         clientOriginal += doc.debt;
         const p = debtPayments[getDebtKey(entry.client, doc.title)];
         const localPaid = p ? Math.min(doc.debt, Number(p.paid) || 0) : 0;
@@ -3041,7 +3078,7 @@
           <span class="badge ${clientIsPaid ? 'badge-paid' : 'badge-warn'}">${clientIsPaid ? '✅ 0 ₽' : fmtMoney(clientRemain)}</span>
         </div>
         <div class="prod-sub">
-          Накладных: ${entry.docs.length}${clientBasePartialCount > 0 && !clientIsPaid ? ` · Част. в 1С: ${clientBasePartialCount}` : ''}${clientPaid > 0 ? ` · Принято: ${fmtMoney(clientPaid)} (было ${fmtMoney(clientOriginal)})` : ''}
+          Накладных: ${entry.docs.length}${clientBaseClosedCount > 0 ? ` (опл. в 1С: ${clientBaseClosedCount})` : ''}${clientBasePartialCount > 0 && !clientIsPaid ? ` · Част. в 1С: ${clientBasePartialCount}` : ''}${clientPaid > 0 ? ` · Принято: ${fmtMoney(clientPaid)} (было ${fmtMoney(clientOriginal)})` : ''}
           <span style="float:right;">${isOpen ? '▲' : '▼'}</span>
         </div>
       `;
@@ -3079,6 +3116,7 @@
 
             for (const doc of entry.docs) {
               if (left <= 0) break;
+              if (doc.closedIn1C || doc.debt <= 0.009) continue;
               const key = getDebtKey(entry.client, doc.title);
               const existing = debtPayments[key];
               const alreadyPaid = existing ? Math.min(doc.debt, Number(existing.paid) || 0) : 0;
@@ -3116,12 +3154,14 @@
         }
         entry.docs.forEach(doc => {
           const key = getDebtKey(entry.client, doc.title);
-          const pay = debtPayments[key];
+          const isBaseClosed = !!doc.closedIn1C || (doc.debt <= 0.009 && doc.docSum > 0);
+          const pay = isBaseClosed ? null : debtPayments[key];
           const paidAmt = pay ? Math.min(doc.debt, Number(pay.paid) || 0) : 0;
-          const isFull = doc.debt > 0 && paidAmt >= doc.debt - 0.009;
-          const isLocalPart = paidAmt > 0.009 && !isFull;
-          const basePaid = doc.docSum > 0 ? Math.round(Math.max(0, doc.docSum - doc.debt) * 100) / 100 : 0;
-          const isBasePart = doc.docSum > 0 && basePaid > 0.009;
+          const isLocalFull = !isBaseClosed && doc.debt > 0 && paidAmt >= doc.debt - 0.009;
+          const isFull = isBaseClosed || isLocalFull;
+          const isLocalPart = !isBaseClosed && paidAmt > 0.009 && !isLocalFull;
+          const basePaid = (!isBaseClosed && doc.docSum > 0) ? Math.round(Math.max(0, doc.docSum - doc.debt) * 100) / 100 : 0;
+          const isBasePart = !isBaseClosed && doc.docSum > 0 && basePaid > 0.009;
           const isPart = !isFull && (isLocalPart || isBasePart);
           const remain = isFull ? 0 : Math.round(Math.max(0, doc.debt - paidAmt) * 100) / 100;
 
@@ -3129,41 +3169,44 @@
           row.className = 'debt-doc-row' + (isFull ? ' is-paid' : (isPart ? ' is-partial' : ''));
 
           const chk = document.createElement('input');
-          chk.disabled = !perms.canEditPay;
+          chk.disabled = isBaseClosed || !perms.canEditPay;
           chk.type = 'checkbox';
           chk.className = 'debt-check';
           chk.checked = isFull;
-          chk.title = 'Оплачено полностью';
-          chk.onchange = async () => {
-            if (chk.checked) {
-              debtPayments[key] = {
-                client: entry.client,
-                doc: doc.title,
-                debt: doc.debt,
-                paid: doc.debt,
-                full: true,
-                note: pay?.note || '',
-                at: new Date().toLocaleString('ru-RU')
-              };
-            } else {
-              delete debtPayments[key];
-            }
-            await saveDebtPayments();
-            renderDebts();
-          };
+          chk.title = isBaseClosed ? 'Оплачено в 1С' : 'Оплачено полностью';
+          if (!isBaseClosed) {
+            chk.onchange = async () => {
+              if (chk.checked) {
+                debtPayments[key] = {
+                  client: entry.client,
+                  doc: doc.title,
+                  debt: doc.debt,
+                  paid: doc.debt,
+                  full: true,
+                  note: pay?.note || '',
+                  at: new Date().toLocaleString('ru-RU')
+                };
+              } else {
+                delete debtPayments[key];
+              }
+              await saveDebtPayments();
+              renderDebts();
+            };
+          }
 
           const info = document.createElement('div');
           info.className = 'debt-doc-info clickable';
           info.title = 'Нажмите, чтобы посмотреть состав накладной';
           info.onclick = () => {
             const docItems = (doc.items && doc.items.length) ? doc.items : findInvoiceItemsByTitle(entry.client, doc.title);
-            openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt, doc.debt);
+            openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt, isBaseClosed ? 0 : doc.debt);
           };
           info.innerHTML = `
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
-            ${isBasePart && isFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>` : ''}
-            ${isBasePart && !isFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>` : ''}
-            ${isFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
+            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>` : ''}
+            ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>` : ''}
+            ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>` : ''}
+            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
             ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
           `;
 
@@ -3172,8 +3215,13 @@
           const sumEl = document.createElement('div');
           sumEl.className = 'debt-doc-sum';
           sumEl.textContent = fmtMoney(remain);
-
           actions.appendChild(sumEl);
+          if (isBaseClosed && doc.docSum > 0) {
+            const origEl = document.createElement('div');
+            origEl.className = 'debt-doc-orig';
+            origEl.textContent = `из ${fmtMoney(doc.docSum)}`;
+            actions.appendChild(origEl);
+          }
 
           row.appendChild(chk);
           row.appendChild(info);
