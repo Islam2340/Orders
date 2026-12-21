@@ -473,13 +473,36 @@
       color: #fff; font-size: 20px; cursor: pointer;
     }
 
+  
+    .stock-filter-group {
+      display: inline-flex; align-items: center; gap: 4px; margin-left: auto;
+    }
+    .stock-wheel {
+      height: 28px; width: 48px;
+      overflow-y: auto; scroll-snap-type: y mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      touch-action: pan-y; cursor: pointer;
+      user-select: none; -webkit-user-select: none;
+    }
+    .stock-wheel::-webkit-scrollbar { display: none; }
+    .stock-wheel.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .stock-wheel-item {
+      height: 28px; line-height: 28px; text-align: center;
+      scroll-snap-align: center; font-size: 13px; font-weight: 700;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v33</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v34</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -804,7 +827,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v33</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v34</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -885,7 +908,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v33</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v34</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1028,7 +1051,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v33';
+  const APP_VERSION = 'v34';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1279,12 +1302,76 @@
     const passStock = p => minStockFilter === null || Number(p.stock || 0) > minStockFilter;
 
     function createStockFilterCrumb() {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'crumb' + (minStockFilter !== null ? ' active' : '');
-      btn.style.marginLeft = 'auto';
-      btn.textContent = minStockFilter !== null ? `Остаток > ${minStockFilter} ✕` : 'Остаток >';
-      btn.onclick = () => {
+      const wrap = document.createElement('div');
+      wrap.className = 'stock-filter-group';
+
+      const lbl = document.createElement('button');
+      lbl.type = 'button';
+      lbl.className = 'crumb' + (minStockFilter !== null ? ' active' : '');
+      lbl.textContent = 'Остаток >';
+      lbl.title = minStockFilter !== null ? 'Нажмите, чтобы сбросить фильтр' : 'Фильтр по остатку';
+      lbl.onclick = () => {
+        if (minStockFilter !== null) {
+          minStockFilter = null;
+          renderCatalog();
+        } else {
+          openManualStockPrompt();
+        }
+      };
+
+      const baseVals = [null, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 40, 50, 75, 100];
+      if (minStockFilter !== null && !baseVals.includes(minStockFilter)) {
+        baseVals.push(minStockFilter);
+        baseVals.sort((a, b) => (a === null ? -1 : b === null ? 1 : a - b));
+      }
+
+      const wheel = document.createElement('div');
+      wheel.className = 'stock-wheel' + (minStockFilter !== null ? ' active' : '');
+      wheel.title = 'Крутите барабан или нажмите для ввода числа';
+
+      const ITEM_H = 28;
+      baseVals.forEach(v => {
+        const it = document.createElement('div');
+        it.className = 'stock-wheel-item';
+        it.textContent = v === null ? '—' : String(v);
+        wheel.appendChild(it);
+      });
+
+      const initIdx = Math.max(0, baseVals.indexOf(minStockFilter));
+      let programmatic = true;
+      requestAnimationFrame(() => {
+        wheel.scrollTop = initIdx * ITEM_H;
+        setTimeout(() => { programmatic = false; }, 60);
+      });
+
+      let scrollTimer = null;
+      let touchStartY = 0;
+      let didScroll = false;
+
+      wheel.addEventListener('touchstart', e => {
+        touchStartY = e.touches[0].clientY;
+        didScroll = false;
+      }, { passive: true });
+
+      wheel.addEventListener('touchmove', e => {
+        if (Math.abs(e.touches[0].clientY - touchStartY) > 5) didScroll = true;
+      }, { passive: true });
+
+      wheel.addEventListener('scroll', () => {
+        if (programmatic) return;
+        didScroll = true;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          const idx = Math.max(0, Math.min(baseVals.length - 1, Math.round(wheel.scrollTop / ITEM_H)));
+          const newVal = baseVals[idx];
+          if (newVal !== minStockFilter) {
+            minStockFilter = newVal;
+            renderCatalog();
+          }
+        }, 140);
+      }, { passive: true });
+
+      function openManualStockPrompt() {
         const raw = prompt(
           'Показывать товары с остатком больше чем (оставьте пустым для сброса):',
           minStockFilter !== null ? String(minStockFilter) : ''
@@ -1303,8 +1390,16 @@
         }
         minStockFilter = val;
         renderCatalog();
-      };
-      return btn;
+      }
+
+      wheel.addEventListener('click', () => {
+        if (didScroll) { didScroll = false; return; }
+        openManualStockPrompt();
+      });
+
+      wrap.appendChild(lbl);
+      wrap.appendChild(wheel);
+      return wrap;
     }
 
     if (filterPrevOnly && q.length < 2) {
