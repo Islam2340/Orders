@@ -614,13 +614,132 @@
     .debt-doc-row.is-paid .debt-check:disabled { opacity: 0.9; cursor: default; }
     .debt-doc-orig { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
+  
+    .qty-title-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: 100%; text-align: left;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin: 0 0 6px;
+      color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.28;
+      cursor: pointer; font-family: inherit;
+    }
+    .qty-title-btn:active { opacity: 0.85; }
+    .qty-title-btn.is-open { border-color: var(--accent); }
+    .qty-title-text { flex: 1; min-width: 0; word-break: break-word; }
+    .qty-title-toggle {
+      flex: 0 0 auto; font-size: 12px; font-weight: 600;
+      color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 4px 8px; white-space: nowrap;
+    }
+    .qty-title-btn.is-open .qty-title-toggle {
+      color: var(--accent); border-color: var(--accent);
+    }
+    .prod-swap-box {
+      background: var(--surface-2); border: 1px solid var(--accent);
+      border-radius: 12px; padding: 6px 8px; margin-bottom: 8px;
+    }
+    .prod-swap-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; color: var(--muted); font-weight: 600;
+      padding: 0 2px 5px;
+    }
+    .prod-swap-row { display: flex; align-items: center; gap: 8px; }
+    .prod-wheel-wrap {
+      position: relative; flex: 1; height: 140px; overflow: hidden;
+      border-radius: 10px; background: var(--surface);
+      border: 1px solid var(--border); box-sizing: border-box;
+    }
+    .prod-wheel-highlight {
+      position: absolute; left: 5px; right: 5px; top: 50%; transform: translateY(-50%);
+      height: 46px; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent);
+      background: rgba(116, 140, 98, 0.14); border-radius: 8px;
+      pointer-events: none; z-index: 2;
+    }
+    .prod-wheel-fade-top, .prod-wheel-fade-bot {
+      position: absolute; left: 0; right: 0; height: 42px; pointer-events: none; z-index: 3;
+    }
+    .prod-wheel-fade-top { top: 0; background: linear-gradient(to bottom, var(--surface) 15%, transparent); }
+    .prod-wheel-fade-bot { bottom: 0; background: linear-gradient(to top, var(--surface) 15%, transparent); }
+    .prod-wheel-scroll {
+      height: 100%; overflow-y: auto; scroll-snap-type: y mandatory;
+      scrollbar-width: none; -ms-overflow-style: none;
+      padding: 46px 0; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .prod-wheel-scroll::-webkit-scrollbar { display: none; }
+    .prod-wheel-item {
+      height: 46px; display: flex; flex-direction: column; justify-content: center;
+      padding: 0 10px; text-align: center;
+      scroll-snap-align: center; user-select: none; cursor: pointer;
+      color: var(--muted); opacity: 0.72;
+      transition: opacity 0.12s, color 0.12s;
+    }
+    .prod-wheel-item.active { color: var(--text); opacity: 1; }
+    .prod-wheel-name {
+      font-size: 12.5px; line-height: 1.2; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .prod-wheel-item.active .prod-wheel-name { font-size: 13px; font-weight: 700; }
+    .prod-wheel-meta {
+      font-size: 10.5px; line-height: 1.2; margin-top: 2px;
+      color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .prod-swap-meta {
+      font-size: 12px; color: var(--muted); margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .prod-swap-badge { font-size: 11px; font-weight: 600; color: var(--accent); }
+    .prod-swap-note { font-size: 11.5px; color: var(--warn); margin: -2px 0 8px; line-height: 1.3; }
+
+  
+    .scroll-top-btn {
+      position: fixed; right: 14px; bottom: 72px; z-index: 80;
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(76, 100, 68, 0.48);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      cursor: pointer; padding: 0;
+      opacity: 0; pointer-events: none;
+      transform: translateY(10px) scale(0.92);
+      transition: opacity 0.18s ease, transform 0.18s ease, background 0.15s ease, bottom 0.18s ease;
+    }
+    [data-theme="sepia"] .scroll-top-btn {
+      background: rgba(85, 107, 69, 0.48);
+      color: #fbf8f1;
+      border-color: rgba(251, 248, 241, 0.42);
+    }
+    [data-theme="dark"] .scroll-top-btn {
+      background: rgba(116, 140, 98, 0.44);
+      color: #ffffff;
+      border-color: rgba(230, 228, 222, 0.32);
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.42);
+    }
+    .scroll-top-btn.visible {
+      opacity: 1; pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .scroll-top-btn.in-modal {
+      bottom: 86px;
+    }
+    .scroll-top-btn:active {
+      background: rgba(76, 100, 68, 0.82);
+      transform: translateY(0) scale(0.93);
+    }
+    [data-theme="dark"] .scroll-top-btn:active {
+      background: rgba(116, 140, 98, 0.82);
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v40</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v42</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -756,8 +875,33 @@
 <!-- MODAL: Ввод количества -->
 <div class="modal-backdrop" id="qtyModal">
   <div class="sheet">
-    <h3 class="sheet-title" id="qtyModalName">Товар</h3>
-    <div style="font-size:13px; color:var(--muted); margin-bottom:8px;" id="qtyModalStock">Остаток: 0</div>
+    <button type="button" class="qty-title-btn" id="qtyModalName" title="Нажмите, чтобы выбрать соседнюю номенклатуру из базы">
+      <span class="qty-title-text" id="qtyModalNameText">Товар</span>
+      <span class="qty-title-toggle" id="qtyModalNameToggle">⇅</span>
+    </button>
+    <div class="prod-swap-box hidden" id="prodSwapBox">
+      <div class="prod-swap-head">
+        <span id="prodSwapLabel">Соседние в базе:</span>
+        <span id="prodSwapPos">0 / 0</span>
+      </div>
+      <div class="prod-swap-row">
+        <div class="prod-wheel-wrap">
+          <div class="prod-wheel-highlight"></div>
+          <div class="prod-wheel-fade-top"></div>
+          <div class="prod-wheel-fade-bot"></div>
+          <div class="prod-wheel-scroll" id="prodWheel"></div>
+        </div>
+        <div class="wheel-arrows">
+          <button class="wheel-arrow" type="button" id="btnProdWheelUp" title="Предыдущий товар">▲</button>
+          <button class="wheel-arrow" type="button" id="btnProdWheelDown" title="Следующий товар">▼</button>
+        </div>
+      </div>
+    </div>
+    <div class="prod-swap-meta">
+      <span id="qtyModalStock">Остаток: 0</span>
+      <span id="qtySwapHint" class="prod-swap-badge">Нажмите на название для замены</span>
+    </div>
+    <div id="qtySwapNote" class="prod-swap-note hidden"></div>
     <div class="wheel-row">
       <div class="wheel-label">Барабан:</div>
       <div class="wheel-wrap">
@@ -953,7 +1097,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v40</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v42</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1035,7 +1179,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v40</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v42</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1152,6 +1296,12 @@
   </div>
 </div>
 
+<button type="button" id="btnScrollTop" class="scroll-top-btn" aria-label="Наверх" title="Быстро наверх">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 19V5"></path>
+    <path d="M5 12l7-7 7 7"></path>
+  </svg>
+</button>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1203,7 +1353,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v40';
+  const APP_VERSION = 'v42';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1901,13 +2051,207 @@
     return card;
   }
 
-  // === Qty Modal ===
+  // === Qty Modal & Neighbor Product Wheel ===
+  const PROD_WHEEL_ITEM_H = 46;
+  let editingOriginalName = '';
+  let editingOriginalItem = null;
+  let prodWheelCacheKey = '';
+  let prodWheelActiveIdx = 0;
+  let prodWheelActiveEl = null;
+  let prodWheelProgrammatic = false;
+  let prodWheelScrollTimer = null;
+
+  function findNearestProductIndex(name) {
+    if (!productsIndexed.length) return { idx: -1, exact: false };
+    const exactIdx = productsIndexed.findIndex(p => p.name === name);
+    if (exactIdx >= 0) return { idx: exactIdx, exact: true };
+    const targetLower = String(name || '').trim().toLowerCase();
+    const ciIdx = productsIndexed.findIndex(p => p.nameLower === targetLower);
+    if (ciIdx >= 0) return { idx: ciIdx, exact: true };
+    const target = String(name || '').trim();
+    const insIdx = productsIndexed.findIndex(p => p.name.localeCompare(target, 'ru', { sensitivity: 'base' }) >= 0);
+    return { idx: insIdx >= 0 ? insIdx : productsIndexed.length - 1, exact: false };
+  }
+
+  function ensureProdWheelBuilt(clientName) {
+    const key = `${base?.d || ''}|${productsIndexed.length}|${clientName || ''}`;
+    if (prodWheelCacheKey === key) return;
+    prodWheelCacheKey = key;
+    prodWheelActiveEl = null;
+    const wheel = $('prodWheel');
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < productsIndexed.length; i++) {
+      const p = productsIndexed[i];
+      const lp = getClientLastPrice(clientName, p);
+      const row = document.createElement('div');
+      row.className = 'prod-wheel-item';
+      row.dataset.idx = i;
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'prod-wheel-name';
+      nameDiv.textContent = p.name;
+      const metaDiv = document.createElement('div');
+      metaDiv.className = 'prod-wheel-meta';
+      metaDiv.textContent = `Ост: ${p.stock}` + (lp > 0 ? ` · ${fmtMoney(lp)}` : '');
+      row.appendChild(nameDiv);
+      row.appendChild(metaDiv);
+      row.onclick = () => setProdWheelIndex(i, true, true);
+      frag.appendChild(row);
+    }
+    wheel.innerHTML = '';
+    wheel.appendChild(frag);
+  }
+
+  function highlightProdWheelItem(idx) {
+    if (prodWheelActiveEl) prodWheelActiveEl.classList.remove('active');
+    const target = $('prodWheel').children[idx] || null;
+    if (target) target.classList.add('active');
+    prodWheelActiveEl = target;
+  }
+
+  function updateSwapStatusUI() {
+    const draft = getActiveDraft();
+    const isSwapped = !!editingProduct && editingProduct.name !== editingOriginalName;
+    const hint = $('qtySwapHint');
+    const note = $('qtySwapNote');
+    const isOpen = !$('prodSwapBox').classList.contains('hidden');
+
+    if (hint) {
+      if (isSwapped) {
+        hint.textContent = editingOriginalItem ? 'Замена позиции' : 'Выбран соседний товар';
+      } else {
+        hint.textContent = isOpen ? 'Крутите барабан вверх/вниз' : 'Нажмите на название для замены';
+      }
+    }
+
+    if (note) {
+      if (isSwapped) {
+        const dup = draft.items.find(i => i.name === editingProduct.name);
+        if (dup && editingOriginalItem) {
+          note.textContent = `Уже есть в заявке (${dup.qty} шт.) — при сохранении количество сложится. Было: ${editingOriginalName}`;
+        } else if (dup) {
+          note.textContent = `Уже есть в заявке (${dup.qty} шт.) — при сохранении обновится.`;
+        } else {
+          note.textContent = editingOriginalItem ? `Было: ${editingOriginalName}` : `Вместо: ${editingOriginalName}`;
+        }
+        note.classList.remove('hidden');
+      } else {
+        note.textContent = '';
+        note.classList.add('hidden');
+      }
+    }
+  }
+
+  function applySwappedProduct(p) {
+    if (!p) return;
+    editingProduct = p;
+    const draft = getActiveDraft();
+    $('qtyModalNameText').textContent = p.name;
+    $('qtyModalStock').textContent = `Остаток в 1С: ${p.stock}`;
+    if (editingOriginalItem && p.name === editingOriginalName && editingOriginalItem.price > 0) {
+      $('qtyPriceInput').value = editingOriginalItem.price;
+    } else {
+      const lp = getClientLastPrice(draft.client, p);
+      $('qtyPriceInput').value = lp > 0 ? lp : '';
+    }
+    const curQty = Number(String($('qtyInput').value).replace(',', '.')) || 0;
+    const neededMax = Math.max(200, Math.ceil((p.stock || 0) + 50), Math.ceil(curQty + 50));
+    if (neededMax > wheelMax) {
+      initQtyWheel(neededMax, Math.round(curQty));
+    }
+    checkQtyWarning();
+    updateSwapStatusUI();
+  }
+
+  function setProdWheelIndex(idx, smooth, applyChange) {
+    if (!productsIndexed.length) return;
+    const clamped = Math.max(0, Math.min(productsIndexed.length - 1, idx));
+    prodWheelActiveIdx = clamped;
+    highlightProdWheelItem(clamped);
+    $('prodSwapPos').textContent = `${clamped + 1} / ${productsIndexed.length}`;
+    if (applyChange) {
+      applySwappedProduct(productsIndexed[clamped]);
+    }
+    prodWheelProgrammatic = true;
+    const wheel = $('prodWheel');
+    const top = clamped * PROD_WHEEL_ITEM_H;
+    if (smooth) {
+      wheel.scrollTo({ top, behavior: 'smooth' });
+    } else {
+      wheel.scrollTop = top;
+    }
+    clearTimeout(prodWheelScrollTimer);
+    prodWheelScrollTimer = setTimeout(() => { prodWheelProgrammatic = false; }, smooth ? 280 : 80);
+  }
+
+  function closeProdSwapBox() {
+    $('prodSwapBox').classList.add('hidden');
+    $('qtyModalName').classList.remove('is-open');
+    $('qtyModalNameToggle').textContent = '⇅';
+    updateSwapStatusUI();
+  }
+
+  function toggleProdSwapBox() {
+    if (!$('prodSwapBox').classList.contains('hidden')) {
+      closeProdSwapBox();
+      return;
+    }
+    if (!productsIndexed.length) {
+      toast('В базе нет товаров для выбора');
+      return;
+    }
+    const draft = getActiveDraft();
+    ensureProdWheelBuilt(draft.client);
+    const pos = findNearestProductIndex(editingProduct?.name || editingOriginalName);
+    $('prodSwapLabel').textContent = pos.exact ? 'Соседние в базе:' : 'Товар не в базе — ближайшие:';
+    $('prodSwapBox').classList.remove('hidden');
+    $('qtyModalName').classList.add('is-open');
+    $('qtyModalNameToggle').textContent = '▲';
+    setProdWheelIndex(pos.idx, false, false);
+    requestAnimationFrame(() => {
+      if (!$('prodSwapBox').classList.contains('hidden')) {
+        $('prodWheel').scrollTop = pos.idx * PROD_WHEEL_ITEM_H;
+        highlightProdWheelItem(pos.idx);
+      }
+    });
+    updateSwapStatusUI();
+    if (!pos.exact) {
+      toast('Товар не найден в текущей базе — показаны ближайшие позиции');
+    }
+  }
+
+  $('qtyModalName').onclick = toggleProdSwapBox;
+
+  $('prodWheel').addEventListener('scroll', () => {
+    if (!productsIndexed.length || $('prodSwapBox').classList.contains('hidden')) return;
+    const idx = Math.max(0, Math.min(productsIndexed.length - 1, Math.round($('prodWheel').scrollTop / PROD_WHEEL_ITEM_H)));
+    if (idx !== prodWheelActiveIdx) {
+      prodWheelActiveIdx = idx;
+      highlightProdWheelItem(idx);
+      $('prodSwapPos').textContent = `${idx + 1} / ${productsIndexed.length}`;
+      if (!prodWheelProgrammatic) {
+        applySwappedProduct(productsIndexed[idx]);
+        if (navigator.vibrate) try { navigator.vibrate(6); } catch {}
+      }
+    }
+  });
+
+  $('btnProdWheelUp').onclick = () => {
+    if (!productsIndexed.length) return;
+    setProdWheelIndex(Math.max(0, prodWheelActiveIdx - 1), true, true);
+  };
+  $('btnProdWheelDown').onclick = () => {
+    if (!productsIndexed.length) return;
+    setProdWheelIndex(Math.min(productsIndexed.length - 1, prodWheelActiveIdx + 1), true, true);
+  };
+
   function openQtyModal(product) {
     editingProduct = product;
     const draft = getActiveDraft();
     const existing = draft.items.find(i => i.name === product.name);
+    editingOriginalName = existing ? existing.name : product.name;
+    editingOriginalItem = existing ? { ...existing } : null;
 
-    $('qtyModalName').textContent = product.name;
+    $('qtyModalNameText').textContent = product.name;
     $('qtyModalStock').textContent = `Остаток в 1С: ${product.stock}`;
     const initQty = existing ? Number(existing.qty) : 1;
     $('qtyInput').value = initQty;
@@ -1915,6 +2259,7 @@
     $('qtyPriceInput').value = autoPrice > 0 ? autoPrice : '';
     $('qtyItemComment').value = existing ? (existing.comment || '') : '';
     $('btnQtyRemove').classList.toggle('hidden', !existing);
+    closeProdSwapBox();
     checkQtyWarning();
     $('qtyModal').classList.add('open');
     initQtyWheel(Math.max(200, Math.ceil((product.stock || 0) + 50), Math.ceil(initQty + 50)), Math.round(initQty));
@@ -2016,30 +2361,68 @@
   $('btnQtyCancel').onclick = () => $('qtyModal').classList.remove('open');
   $('btnQtyRemove').onclick = async () => {
     const draft = getActiveDraft();
-    draft.items = draft.items.filter(i => i.name !== editingProduct.name);
+    const targetName = editingOriginalItem ? editingOriginalName : editingProduct.name;
+    draft.items = draft.items.filter(i => i.name !== targetName);
     await saveDrafts();
     $('qtyModal').classList.remove('open');
     renderCatalog();
     renderOrder();
   };
   $('btnQtySave').onclick = async () => {
-    const qty = Number($('qtyInput').value);
+    const qty = Number(String($('qtyInput').value || '').replace(',', '.'));
     const comment = $('qtyItemComment').value.trim();
     const draft = getActiveDraft();
+    const isSwapped = !!editingOriginalItem && editingProduct.name !== editingOriginalName;
+    let msg = 'Сохранено';
+
     if (!qty || qty <= 0) {
-      draft.items = draft.items.filter(i => i.name !== editingProduct.name);
+      const targetName = editingOriginalItem ? editingOriginalName : editingProduct.name;
+      draft.items = draft.items.filter(i => i.name !== targetName);
+      msg = 'Позиция убрана';
     } else {
-      const idx = draft.items.findIndex(i => i.name === editingProduct.name);
       const priceVal = Number(String($('qtyPriceInput').value || '').replace(',', '.'));
-      const entry = { name: editingProduct.name, barcode: editingProduct.barcode || '', qty, price: priceVal > 0 ? priceVal : undefined, stock: editingProduct.stock, comment };
-      if (idx >= 0) draft.items[idx] = entry;
-      else draft.items.push(entry);
+      const entry = {
+        name: editingProduct.name,
+        barcode: editingProduct.barcode || '',
+        qty,
+        price: priceVal > 0 ? priceVal : undefined,
+        stock: editingProduct.stock,
+        comment
+      };
+
+      if (isSwapped) {
+        const origIdx = draft.items.findIndex(i => i.name === editingOriginalName);
+        const dupIdx = draft.items.findIndex(i => i.name === editingProduct.name);
+        if (dupIdx >= 0) {
+          const dupItem = draft.items[dupIdx];
+          dupItem.qty = Math.round((Number(dupItem.qty || 0) + qty) * 1000) / 1000;
+          if (!dupItem.barcode && entry.barcode) dupItem.barcode = entry.barcode;
+          if (entry.price > 0) dupItem.price = entry.price;
+          dupItem.stock = entry.stock;
+          if (comment) {
+            dupItem.comment = dupItem.comment
+              ? (dupItem.comment.includes(comment) ? dupItem.comment : `${dupItem.comment}; ${comment}`)
+              : comment;
+          }
+          if (origIdx >= 0 && origIdx !== dupIdx) draft.items.splice(origIdx, 1);
+          msg = `Заменено и объединено: ${entry.name} (${dupItem.qty} шт.)`;
+        } else if (origIdx >= 0) {
+          draft.items[origIdx] = entry;
+          msg = `Заменено на: ${entry.name}`;
+        } else {
+          draft.items.push(entry);
+        }
+      } else {
+        const idx = draft.items.findIndex(i => i.name === editingProduct.name);
+        if (idx >= 0) draft.items[idx] = entry;
+        else draft.items.push(entry);
+      }
     }
     await saveDrafts();
     $('qtyModal').classList.remove('open');
     renderCatalog();
     renderOrder();
-    toast('Сохранено');
+    toast(msg);
   };
 
   // === Render Order ===
@@ -2113,7 +2496,7 @@
 
         card.onclick = () => {
           if (moved) { moved = false; return; }
-          const prod = productsIndexed.find(p => p.name === item.name) || { name: item.name, stock: item.stock || 0 };
+          const prod = productsIndexed.find(p => p.name === item.name) || { name: item.name, stock: item.stock || 0, barcode: item.barcode || '' };
           openQtyModal(prod);
         };
 
@@ -4474,8 +4857,133 @@
     if (tabId === 'tabReady') renderReady();
     if (tabId === 'tabDebts') renderDebts();
     if (tabId === 'tabHistory') renderHistory();
+    scheduleScrollTopUpdate();
+    setTimeout(scheduleScrollTopUpdate, 80);
   }
   document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+  // === Universal Floating Scroll-To-Top Button ===
+  const btnScrollTop = $('btnScrollTop');
+  const MODAL_LIST_IDS = [
+    'clientsList',
+    'debtFilterList',
+    'repClientsChecklist',
+    'readyViewItems',
+    'histViewItems',
+    'clientInvList',
+    'invViewItems'
+  ];
+  let scrollTopTarget = null;
+  let scrollTopRaf = null;
+
+  function isIgnoredScrollTarget(el) {
+    if (!el || el === document || el === window) return false;
+    if (el.nodeType !== 1) return false;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return true;
+    return !!el.closest('.wheel-scroll, .prod-wheel-scroll, .stock-wheel, .preset-chips');
+  }
+
+  function isElementVisible(el) {
+    return !!el && el.getClientRects().length > 0 && el.clientHeight > 0;
+  }
+
+  function getTopOpenModal() {
+    const openModals = document.querySelectorAll('.modal-backdrop.open');
+    if (!openModals.length) return null;
+    return openModals[openModals.length - 1];
+  }
+
+  function resolveScrollTopTarget() {
+    const authGate = $('authGateModal');
+    if (authGate && !authGate.classList.contains('hidden') && getComputedStyle(authGate).display !== 'none') {
+      return { target: null, inModal: false };
+    }
+
+    const topModal = getTopOpenModal();
+    if (topModal) {
+      let bestList = null;
+      let bestTop = 0;
+      for (const id of MODAL_LIST_IDS) {
+        const el = $(id);
+        if (!el || !topModal.contains(el) || !isElementVisible(el)) continue;
+        if (el.scrollHeight > el.clientHeight + 60 && el.scrollTop > 140) {
+          if (el.scrollTop > bestTop) {
+            bestTop = el.scrollTop;
+            bestList = el;
+          }
+        }
+      }
+      if (bestList) return { target: bestList, inModal: true };
+
+      const sheet = topModal.querySelector('.sheet');
+      if (sheet && isElementVisible(sheet) && sheet.scrollHeight > sheet.clientHeight + 80 && sheet.scrollTop > 180) {
+        return { target: sheet, inModal: true };
+      }
+      return { target: null, inModal: true };
+    }
+
+    const winY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    if (docH > window.innerHeight + 120 && winY > 260) {
+      return { target: window, inModal: false };
+    }
+    return { target: null, inModal: false };
+  }
+
+  function updateScrollTopBtn() {
+    scrollTopRaf = null;
+    if (!btnScrollTop) return;
+    const { target, inModal } = resolveScrollTopTarget();
+    scrollTopTarget = target;
+    btnScrollTop.classList.toggle('in-modal', !!inModal);
+    btnScrollTop.classList.toggle('visible', !!target);
+  }
+
+  function scheduleScrollTopUpdate() {
+    if (scrollTopRaf !== null) return;
+    scrollTopRaf = requestAnimationFrame(updateScrollTopBtn);
+  }
+
+  if (btnScrollTop) {
+    btnScrollTop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!scrollTopTarget) return;
+      if (navigator.vibrate) try { navigator.vibrate(8); } catch {}
+      if (scrollTopTarget === window) {
+        try {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+          window.scrollTo(0, 0);
+        }
+      } else {
+        try {
+          scrollTopTarget.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+          scrollTopTarget.scrollTop = 0;
+        }
+      }
+    });
+
+    document.addEventListener('scroll', (e) => {
+      if (isIgnoredScrollTarget(e.target)) return;
+      scheduleScrollTopUpdate();
+    }, { capture: true, passive: true });
+    window.addEventListener('resize', scheduleScrollTopUpdate, { passive: true });
+
+    const modalObserver = new MutationObserver(() => {
+      scheduleScrollTopUpdate();
+      setTimeout(scheduleScrollTopUpdate, 80);
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(m => {
+      modalObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
+    });
+    const authGateEl = $('authGateModal');
+    if (authGateEl) {
+      modalObserver.observe(authGateEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    scheduleScrollTopUpdate();
+  }
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
