@@ -479,7 +479,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v31</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v32</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -595,7 +595,6 @@
   <section id="tabHistory" class="hidden">
     <div class="history-top-bar">
       <div id="historyDailySummary" class="history-summary-card"></div>
-      <button class="btn btn-sec" id="btnCleanOldHistory" type="button" style="font-size:13px; padding:8px 12px;">🧹 Очистить старше 30 дней</button>
     </div>
     <div id="historyList" class="list"></div>
   </section>
@@ -805,7 +804,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v31</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v32</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -886,7 +885,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v31</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v32</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1029,7 +1028,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v31';
+  const APP_VERSION = 'v32';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2292,6 +2291,20 @@
     return `${clientName}||${docTitle}`;
   }
 
+  function parseDocTitleTs(title) {
+    if (!title) return 0;
+    const m = String(title).match(/(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if (!m) return 0;
+    return new Date(
+      Number(m[3]),
+      Number(m[2]) - 1,
+      Number(m[1]),
+      Number(m[4] || 0),
+      Number(m[5] || 0),
+      Number(m[6] || 0)
+    ).getTime();
+  }
+
   function getNormalizedDebts() {
     const raw = base?.debts || base?.dt || [];
     return raw.map(item => {
@@ -2312,6 +2325,9 @@
           ? { title: String(d[0] || ''), docSum: Number(d[1]) || 0, debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0 }
           : { title: String(d.title || ''), docSum: Number(d.docSum || d.sum) || 0, debt: Number(d.debt) || 0 })
       };
+    }).map(entry => {
+      entry.docs.sort((a, b) => parseDocTitleTs(a.title) - parseDocTitleTs(b.title));
+      return entry;
     }).sort((a, b) => a.client.localeCompare(b.client, 'ru', { sensitivity: 'base' }));
   }
 
@@ -2404,6 +2420,65 @@
       if (isOpen) {
         const docsBox = document.createElement('div');
         docsBox.className = 'debt-doc-list';
+
+        if (perms.canEditPay && clientRemain > 0 && entry.docs.length > 0) {
+          const autoBar = document.createElement('div');
+          autoBar.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+          const autoBtn = document.createElement('button');
+          autoBtn.type = 'button';
+          autoBtn.className = 'btn btn-sec';
+          autoBtn.style.cssText = 'width:100%; padding:8px 10px; font-size:13px;';
+          autoBtn.textContent = `💰 Внести сумму (авто от старых к новым)`;
+          autoBtn.onclick = async () => {
+            const raw = prompt(`Введите сумму оплаты для «${entry.client}» (остаток долга: ${fmtMoney(clientRemain)}):`, '');
+            if (raw === null) return;
+            const amount = Number(String(raw).replace(/\s+/g, '').replace(',', '.'));
+            if (!amount || amount <= 0 || isNaN(amount)) {
+              return toast('Введите корректную сумму больше 0');
+            }
+            let left = amount;
+            let closedCount = 0;
+            let partialCount = 0;
+            let appliedTotal = 0;
+            const nowStr = new Date().toLocaleString('ru-RU');
+
+            for (const doc of entry.docs) {
+              if (left <= 0) break;
+              const key = getDebtKey(entry.client, doc.title);
+              const existing = debtPayments[key];
+              const alreadyPaid = existing ? Math.min(doc.debt, Number(existing.paid) || 0) : 0;
+              const docRemain = Math.max(0, doc.debt - alreadyPaid);
+              if (docRemain <= 0) continue;
+
+              const add = Math.min(docRemain, left);
+              const newPaid = alreadyPaid + add;
+              const isFullNow = newPaid >= doc.debt;
+              debtPayments[key] = {
+                client: entry.client,
+                doc: doc.title,
+                debt: doc.debt,
+                paid: newPaid,
+                full: isFullNow,
+                note: existing?.note || 'Автораспределение',
+                at: nowStr
+              };
+              left -= add;
+              appliedTotal += add;
+              if (isFullNow) closedCount++;
+              else partialCount++;
+            }
+
+            await saveDebtPayments();
+            renderDebts();
+            let msg = `Распределено ${fmtMoney(appliedTotal)} (закрыто: ${closedCount}`;
+            if (partialCount) msg += `, частично: ${partialCount}`;
+            msg += ')';
+            if (left > 0) msg += ` · Остаток сверх долга: ${fmtMoney(left)}`;
+            toast(msg);
+          };
+          autoBar.appendChild(autoBtn);
+          docsBox.appendChild(autoBar);
+        }
         entry.docs.forEach(doc => {
           const key = getDebtKey(entry.client, doc.title);
           const pay = debtPayments[key];
@@ -3289,23 +3364,7 @@
     `;
   }
 
-  $('btnCleanOldHistory').onclick = async () => {
-    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const oldCount = history.filter(h => {
-      const d = parseHistoryDate(h);
-      return d && d.getTime() < cutoff;
-    }).length;
-    if (!oldCount) return toast('Нет записей старше 30 дней');
-    if (!confirm(`Удалить ${oldCount} записей старше 30 дней?`)) return;
-    history = history.filter(h => {
-      const d = parseHistoryDate(h);
-      return !d || d.getTime() >= cutoff;
-    });
-    await saveHistory();
-    renderHistory();
-    renderCatalog();
-    toast(`Удалено записей: ${oldCount}`);
-  };
+  
 
   function renderHistory() {
     renderHistoryDailySummary();
