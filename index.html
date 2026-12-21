@@ -479,7 +479,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v32</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v33</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -804,7 +804,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v32</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v33</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -885,7 +885,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v32</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v33</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1028,7 +1028,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v32';
+  const APP_VERSION = 'v33';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1083,6 +1083,7 @@
   }
 
   let filterPrevOnly = false;
+  let minStockFilter = null;
   let lastPrevFilterClient = '';
 
   function backupDraftsSync() {
@@ -1275,12 +1276,44 @@
     const inDraftMap = new Map(draft.items.map(i => [i.name, i.qty]));
     const q = searchQuery.trim().toLowerCase();
 
+    const passStock = p => minStockFilter === null || Number(p.stock || 0) > minStockFilter;
+
+    function createStockFilterCrumb() {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'crumb' + (minStockFilter !== null ? ' active' : '');
+      btn.style.marginLeft = 'auto';
+      btn.textContent = minStockFilter !== null ? `Остаток > ${minStockFilter} ✕` : 'Остаток >';
+      btn.onclick = () => {
+        const raw = prompt(
+          'Показывать товары с остатком больше чем (оставьте пустым для сброса):',
+          minStockFilter !== null ? String(minStockFilter) : ''
+        );
+        if (raw === null) return;
+        const trimmed = String(raw).trim().replace(',', '.');
+        if (!trimmed) {
+          minStockFilter = null;
+          renderCatalog();
+          return;
+        }
+        const val = Number(trimmed);
+        if (isNaN(val) || val < 0) {
+          toast('Введите число 0 или больше');
+          return;
+        }
+        minStockFilter = val;
+        renderCatalog();
+      };
+      return btn;
+    }
+
     if (filterPrevOnly && q.length < 2) {
+      crumbs.appendChild(createStockFilterCrumb());
       const prevProducts = productsIndexed
-        .filter(p => prevMap.has(p.name))
+        .filter(p => prevMap.has(p.name) && passStock(p))
         .sort((a, b) => (prevMap.get(b.name)?.ts || 0) - (prevMap.get(a.name)?.ts || 0));
       if (!prevProducts.length) {
-        list.innerHTML = `<div class="empty">Товары из прошлых заявок не найдены в текущей базе</div>`;
+        list.innerHTML = `<div class="empty">${minStockFilter !== null ? `Нет товаров с остатком больше ${minStockFilter}` : 'Товары из прошлых заявок не найдены в текущей базе'}</div>`;
         return;
       }
       prevProducts.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
@@ -1301,12 +1334,14 @@
     }
 
     if (q.length >= 2) {
+      crumbs.appendChild(createStockFilterCrumb());
       const tokens = q.split(/\s+/).filter(Boolean);
       const inFolderSet = currentFolderId ? getDescendantFolderIds(currentFolderId) : null;
       const inFolderMatches = [];
       const otherMatches = [];
 
       for (const p of productsIndexed) {
+        if (!passStock(p)) continue;
         let ok = true;
         for (const t of tokens) {
           if (!p.nameLower.includes(t) && !p.barcode.includes(t)) { ok = false; break; }
@@ -1363,6 +1398,7 @@
       b.onclick = () => { currentFolderId = f.id; renderCatalog(); };
       crumbs.appendChild(b);
     });
+    crumbs.appendChild(createStockFilterCrumb());
 
     // Subfolders
     const subs = childFolders.get(currentFolderId) || [];
@@ -1375,11 +1411,11 @@
     });
 
     // Products in current folder
-    const prods = productsByFolder.get(currentFolderId) || [];
+    const prods = (productsByFolder.get(currentFolderId) || []).filter(passStock);
     prods.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false, prevMap.get(p.name))));
 
     if (!subs.length && !prods.length) {
-      list.innerHTML = `<div class="empty">Папка пуста</div>`;
+      list.innerHTML = `<div class="empty">${minStockFilter !== null ? `Нет товаров с остатком больше ${minStockFilter}` : 'Папка пуста'}</div>`;
     }
   }
 
