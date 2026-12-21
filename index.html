@@ -504,10 +504,17 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     }
     .hist-actions-row {
-      display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px;
     }
     .hist-actions-row .btn {
-      flex: 1 1 auto; min-width: 0; padding: 8px 10px; font-size: 13px;
+      width: 100%; min-width: 0; padding: 7px 6px; font-size: 12px;
+      white-space: nowrap;
+    }
+    .hist-actions-row .btn-repeat {
+      grid-column: span 2;
+    }
+    .hist-actions-row .hist-btn-icon {
+      padding: 7px 4px; font-size: 13px;
     }
     .hist-btn-icon {
       flex: 0 0 auto !important; min-width: 40px !important; padding: 8px 10px !important;
@@ -1028,7 +1035,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v48</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v49</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1391,7 +1398,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v48</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v49</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1474,7 +1481,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v48</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v49</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1673,7 +1680,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v48';
+  const APP_VERSION = 'v49';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -5447,13 +5454,13 @@
         <div class="prod-sub">${escapeHtml(h.archivedAt || '')}${h.photos?.length ? ` · 📷 ${h.photos.length}` : ''}</div>
         ${h.comment ? `<div class="prod-sub">💬 ${escapeHtml(h.comment)}</div>` : ''}
         <div class="hist-actions-row">
-          <button class="btn btn-sec hist-btn-icon btn-view" title="Просмотр">👁</button>
           <button class="btn btn-sec btn-repeat">Повторить</button>
-          <button class="btn btn-sec btn-pdf">PDF</button>
-          <button class="btn btn-sec btn-share-text">Текст</button>
-          <button class="btn btn-sec btn-share-csv">CSV</button>
-          <button class="btn btn-sec btn-share-json">JSON</button>
+          <button class="btn btn-sec hist-btn-icon btn-view" title="Просмотр">👁</button>
           <button class="btn btn-sec hist-btn-icon btn-del" title="Удалить">🗑</button>
+          <button class="btn btn-sec btn-pdf">PDF</button>
+          <button class="btn btn-sec btn-share-json">JSON</button>
+          <button class="btn btn-sec btn-share-csv">CSV</button>
+          <button class="btn btn-sec btn-share-text">Текст</button>
         </div>
       `;
 
