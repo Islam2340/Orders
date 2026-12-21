@@ -991,13 +991,44 @@
       .paper-signs { break-inside: avoid; page-break-inside: avoid; font-size: 10.5pt !important; }
     }
 
+  
+    .prod-sub-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap;
+    }
+    .prod-sub-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .purch-price-tag {
+      font-size: 11px; font-weight: 600;
+      color: #4b7496;
+      white-space: nowrap;
+      margin-left: auto;
+      opacity: 0.92;
+    }
+    [data-theme="dark"] .purch-price-tag { color: #7db4e0; }
+    [data-theme="sepia"] .purch-price-tag { color: #466c8a; }
+    .qty-purch-tag {
+      font-size: 11.5px; font-weight: 600; color: #4b7496;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .qty-purch-tag { color: #7db4e0; }
+    [data-theme="sepia"] .qty-purch-tag { color: #466c8a; }
+    .setting-toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; margin-bottom: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+    }
+    .setting-toggle-row input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex-shrink: 0;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v47</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v48</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1157,7 +1188,10 @@
       </div>
     </div>
     <div class="prod-swap-meta">
-      <span id="qtyModalStock">Остаток: 0</span>
+      <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span id="qtyModalStock">Остаток: 0</span>
+        <span id="qtyModalPurch" class="qty-purch-tag hidden"></span>
+      </span>
       <span id="qtySwapHint" class="prod-swap-badge">Нажмите на название для замены</span>
     </div>
     <div id="qtySwapNote" class="prod-swap-note hidden"></div>
@@ -1357,7 +1391,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v47</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v48</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1397,6 +1431,7 @@
             <label class="perm-item"><input type="checkbox" id="permSettings" /> Настройки</label>
             <label class="perm-item"><input type="checkbox" id="permEditPay" checked /> Отмечать оплаты</label>
             <label class="perm-item"><input type="checkbox" id="permClearPay" /> Очищать оплаты</label>
+            <label class="perm-item"><input type="checkbox" id="permPurchasePrice" /> Закупочные цены</label>
           </div>
           <button class="btn btn-sec" id="btnRepSave" type="button">➕ Добавить / обновить представителя</button>
         </div>
@@ -1439,9 +1474,14 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v47</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v48</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
+
+    <label class="setting-toggle-row hidden" id="purchasePriceSettingWrap" for="settingShowPurchasePrice">
+      <span>Отображать закупочные цены</span>
+      <input type="checkbox" id="settingShowPurchasePrice" />
+    </label>
 
     <label class="field-label" for="settingVoiceMode">Режим разбора голосового ввода</label>
     <select id="settingVoiceMode">
@@ -1633,7 +1673,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v47';
+  const APP_VERSION = 'v48';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1656,7 +1696,8 @@
     ghRepo: '',
     ghPath: 'base.json',
     ghBranch: 'main',
-    ghToken: ''
+    ghToken: '',
+    showPurchasePrice: false
   };
   let speechRec = null;
   let isRecording = false;
@@ -2603,7 +2644,8 @@
         nameLower: String(p[0] || '').toLowerCase(),
         stock: Number(p[1]) || 0,
         folderId: p[2] || 0,
-        barcode: p[3] ? String(p[3]) : ''
+        barcode: p[3] ? String(p[3]) : '',
+        purchasePrice: Number(p[4]) || 0
       };
       productsIndexed.push(item);
       if (!productsByFolder.has(item.folderId)) productsByFolder.set(item.folderId, []);
@@ -2913,10 +2955,13 @@
         <div class="prod-name">${escapeHtml(p.name)}</div>
         ${inOrderQty ? `<span class="badge ${overStock ? 'badge-warn' : ''}">В заявке: ${inOrderQty}</span>` : ''}
       </div>
-      <div class="prod-sub">
-        <span>Остаток: <b>${p.stock}</b></span>
-        ${(() => { const lp = getClientLastPrice(getActiveDraft().client, p); return lp > 0 ? `<span class="price-tag">🏷 ${fmtMoney(lp)}</span>` : ''; })()}
-        ${folderName ? `<span>📁 ${escapeHtml(folderName)}</span>` : ''}
+      <div class="prod-sub prod-sub-row">
+        <span class="prod-sub-left">
+          <span>Остаток: <b>${p.stock}</b></span>
+          ${(() => { const lp = getClientLastPrice(getActiveDraft().client, p); return lp > 0 ? `<span class="price-tag">🏷 ${fmtMoney(lp)}</span>` : ''; })()}
+          ${folderName ? `<span>📁 ${escapeHtml(folderName)}</span>` : ''}
+        </span>
+        ${(() => { const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(p) : 0; return pp > 0 ? `<span class="purch-price-tag">${fmtMoney(pp)}</span>` : ''; })()}
       </div>
       ${prevBadgeHtml}
     `;
@@ -3027,6 +3072,12 @@
     const draft = getActiveDraft();
     $('qtyModalNameText').textContent = p.name;
     $('qtyModalStock').textContent = `Остаток в 1С: ${p.stock}`;
+    const ppEl = $('qtyModalPurch');
+    if (ppEl) {
+      const ppVal = shouldShowPurchasePrice() ? getProductPurchasePrice(p) : 0;
+      ppEl.textContent = ppVal > 0 ? `Зак: ${fmtMoney(ppVal)}` : '';
+      ppEl.classList.toggle('hidden', !(ppVal > 0));
+    }
     if (editingOriginalItem && p.name === editingOriginalName && editingOriginalItem.price > 0) {
       $('qtyPriceInput').value = editingOriginalItem.price;
     } else {
@@ -3133,6 +3184,12 @@
 
     $('qtyModalNameText').textContent = product.name;
     $('qtyModalStock').textContent = `Остаток в 1С: ${product.stock}`;
+    const ppEl = $('qtyModalPurch');
+    if (ppEl) {
+      const ppVal = shouldShowPurchasePrice() ? getProductPurchasePrice(product) : 0;
+      ppEl.textContent = ppVal > 0 ? `Зак: ${fmtMoney(ppVal)}` : '';
+      ppEl.classList.toggle('hidden', !(ppVal > 0));
+    }
     const initQty = existing ? Number(existing.qty) : 1;
     $('qtyInput').value = initQty;
     const autoPrice = existing?.price > 0 ? existing.price : getClientLastPrice(draft.client, product);
@@ -3330,7 +3387,14 @@
             <div class="prod-name">${escapeHtml(item.name)}</div>
             <span class="badge ${over ? 'badge-warn' : ''}">${item.qty} шт.</span>
           </div>
-          ${item.price > 0 ? `<div class="prod-sub"><span class="price-tag">${fmtMoney(item.price)}</span> × ${item.qty} = <b>${fmtMoney(item.price * item.qty)}</b></div>` : ''}
+          ${(() => {
+            const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(item.name) : 0;
+            if (!(item.price > 0) && !(pp > 0)) return '';
+            return `<div class="prod-sub prod-sub-row">
+              <span class="prod-sub-left">${item.price > 0 ? `<span class="price-tag">${fmtMoney(item.price)}</span> × ${item.qty} = <b>${fmtMoney(item.price * item.qty)}</b>` : ''}</span>
+              ${pp > 0 ? `<span class="purch-price-tag">${fmtMoney(pp)}</span>` : ''}
+            </div>`;
+          })()}
           ${item.comment ? `<div class="prod-sub">💬 ${escapeHtml(item.comment)}</div>` : ''}
         `;
 
@@ -4515,18 +4579,46 @@
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  function isDefaultPurchasePriceUser(login) {
+    return String(login || '').trim().toLowerCase() === 'гаджи';
+  }
+
   function getCurrentUserPermissions() {
     if (authState.role === 'admin') {
       return {
         tabCatalog: true, tabOrder: true, tabReady: true, tabDebts: true, tabHistory: true,
-        canSettings: true, canEditPay: true, canClearPay: true, allowedClients: null
+        canSettings: true, canEditPay: true, canClearPay: true, canSeePurchasePrice: true, allowedClients: null
       };
     }
     const u = (authState.users || []).find(x => x.login === authState.login);
-    return u?.perms || {
+    const defPP = isDefaultPurchasePriceUser(authState.login);
+    const p = u?.perms || {
       tabCatalog: true, tabOrder: true, tabReady: true, tabDebts: true, tabHistory: false,
       canSettings: false, canEditPay: true, canClearPay: false, allowedClients: []
     };
+    return {
+      ...p,
+      canSeePurchasePrice: p.canSeePurchasePrice !== undefined ? !!p.canSeePurchasePrice : defPP
+    };
+  }
+
+  function canUserSeePurchasePrice() {
+    if (authState.role === 'admin') return true;
+    const perms = getCurrentUserPermissions();
+    return !!perms.canSeePurchasePrice;
+  }
+
+  function shouldShowPurchasePrice() {
+    return canUserSeePurchasePrice() && !!settings.showPurchasePrice;
+  }
+
+  function getProductPurchasePrice(pOrName) {
+    if (!pOrName) return 0;
+    if (typeof pOrName === 'object' && Number(pOrName.purchasePrice) > 0) return Number(pOrName.purchasePrice);
+    const name = typeof pOrName === 'string' ? pOrName : pOrName.name;
+    if (!name) return 0;
+    const found = productsIndexed.find(x => x.name === name);
+    return found && Number(found.purchasePrice) > 0 ? Number(found.purchasePrice) : 0;
   }
 
   function applyRolePermissions() {
@@ -4555,7 +4647,7 @@
     }
 
     const isAdmin = authState.role === 'admin';
-    $('btnSettings').classList.toggle('hidden', !isAdmin && !perms.canSettings);
+    $('btnSettings').classList.toggle('hidden', !isAdmin && !perms.canSettings && !perms.canSeePurchasePrice);
     $('btnDebtReportClear').classList.toggle('hidden', !isAdmin && !perms.canClearPay);
     $('btnDebtFilter').classList.toggle('hidden', !isAdmin && Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0);
 
@@ -4701,6 +4793,7 @@
         $('permSettings').checked = !!p.canSettings;
         $('permEditPay').checked = p.canEditPay !== false;
         $('permClearPay').checked = !!p.canClearPay;
+        $('permPurchasePrice').checked = p.canSeePurchasePrice !== undefined ? !!p.canSeePurchasePrice : isDefaultPurchasePriceUser(u.login);
         repSelectedClients = new Set(p.allowedClients || []);
         renderRepClientsChecklist();
       };
@@ -4978,6 +5071,7 @@
       canSettings: $('permSettings').checked,
       canEditPay: $('permEditPay').checked,
       canClearPay: $('permClearPay').checked,
+      canSeePurchasePrice: $('permPurchasePrice').checked,
       allowedClients: rawClients
     };
     const passHash = pass ? await sha256Hex(pass) : authState.users[existingIdx].passHash;
@@ -5894,6 +5988,10 @@
     $('settingGhPath').value = settings.ghPath || cloudBundleConfig?.file || 'base.json';
     $('settingGhBranch').value = settings.ghBranch || cloudBundleConfig?.branch || 'main';
     $('settingGhToken').value = settings.ghToken || '';
+    const ppWrap = $('purchasePriceSettingWrap');
+    const canPP = canUserSeePurchasePrice();
+    if (ppWrap) ppWrap.classList.toggle('hidden', !canPP);
+    $('settingShowPurchasePrice').checked = canPP && !!settings.showPurchasePrice;
     toggleAiSettingsVisibility();
     hideSensitiveSettingsForRep();
     $('settingsModal').classList.add('open');
@@ -5935,10 +6033,13 @@
       ghRepo: $('settingGhRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, ''),
       ghPath: $('settingGhPath').value.trim().replace(/^\/+/, '') || 'base.json',
       ghBranch: $('settingGhBranch').value.trim() || 'main',
-      ghToken: $('settingGhToken').value.trim()
+      ghToken: $('settingGhToken').value.trim(),
+      showPurchasePrice: canUserSeePurchasePrice() ? $('settingShowPurchasePrice').checked : !!settings.showPurchasePrice
     };
     await dbSet('settings', settings);
     updateVoiceModeUI();
+    renderCatalog();
+    renderOrder();
     $('settingsModal').classList.remove('open');
     toast('Настройки сохранены');
   };
