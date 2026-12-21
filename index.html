@@ -496,13 +496,31 @@
       scroll-snap-align: center; font-size: 13px; font-weight: 700;
     }
 
+  
+    .price-tag {
+      color: #8be09e; font-weight: 700;
+    }
+    .inv-item-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .inv-add-btn {
+      flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text);
+      font-size: 18px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .debt-doc-info.clickable { cursor: pointer; }
+    .debt-doc-info.clickable:active { opacity: 0.7; }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v35</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v36</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -659,6 +677,7 @@
       <button class="qty-step" type="button" data-qty="15">15</button>
     </div>
     <div id="qtyWarn" class="warn-text hidden">Внимание: количество превышает остаток в 1С.</div>
+    <input type="number" id="qtyPriceInput" inputmode="decimal" step="any" min="0" placeholder="Цена (₽) — авто из последней продажи клиенту" style="margin-top:6px;" />
     <input type="text" id="qtyItemComment" placeholder="Комментарий к позиции (необязательно)" style="margin-top:6px;" />
     <div class="btn-row" style="margin-top:12px;">
       <button class="btn btn-danger hidden" id="btnQtyRemove">Убрать</button>
@@ -827,7 +846,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v35</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v36</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -908,7 +927,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v35</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v36</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1000,6 +1019,31 @@
   <img id="lightboxImg" src="" alt="Фото" />
 </div>
 
+
+<div class="modal-backdrop" id="clientInvoicesModal">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+      <h3 class="sheet-title" id="clientInvModalTitle" style="margin:0; font-size:16px;">Прошлые накладные</h3>
+      <button class="icon-btn" id="btnCloseClientInv" style="height:32px; min-width:32px;">✕</button>
+    </div>
+    <div id="clientInvList" class="list" style="max-height:60vh; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="invoiceViewModal">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+      <h3 class="sheet-title" id="invViewTitle" style="margin:0; font-size:15px;">Накладная</h3>
+      <button class="icon-btn" id="btnCloseInvView" style="height:32px; min-width:32px;">✕</button>
+    </div>
+    <div id="invViewMeta" class="prod-sub" style="margin-bottom:8px;"></div>
+    <div id="invViewItems" class="list" style="max-height:50vh; overflow-y:auto; margin-bottom:10px;"></div>
+    <div class="btn-row">
+      <button class="btn" id="btnInvAddAll" type="button">➕ Добавить всё в заявку</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1051,7 +1095,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v35';
+  const APP_VERSION = 'v36';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1148,6 +1192,160 @@
     return `${dd}.${mm}`;
   }
 
+  function getClientLastPrice(clientName, product) {
+    if (!base?.lp || !clientName || clientName === 'Без клиента' || !product) return null;
+    const map = base.lp[clientName];
+    if (!map) return null;
+    if (product.idx !== undefined && map[String(product.idx)] !== undefined) {
+      return Number(map[String(product.idx)]);
+    }
+    if (product.name && map[product.name] !== undefined) {
+      return Number(map[product.name]);
+    }
+    return null;
+  }
+
+  function getClientInvoices(clientName) {
+    if (!base?.inv || !clientName || clientName === 'Без клиента') return [];
+    const arr = base.inv[clientName];
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function findInvoiceItemsByTitle(clientName, docTitle) {
+    const invs = getClientInvoices(clientName);
+    for (const inv of invs) {
+      const title = Array.isArray(inv) ? String(inv[0] || '') : String(inv.title || '');
+      if (title === docTitle) {
+        return Array.isArray(inv) ? (inv[3] || []) : (inv.items || []);
+      }
+    }
+    return [];
+  }
+
+  function findProductByName(name) {
+    return productsIndexed.find(p => p.name === name) || null;
+  }
+
+  async function addInvoiceLineToDraft(clientName, name, qty, price) {
+    let draft = getActiveDraft();
+    if (clientName && clientName !== 'Без клиента' && draft.client !== clientName) {
+      if (!draft.items.length && draft.client === 'Без клиента') {
+        draft.client = clientName;
+      } else {
+        const existingDraft = drafts.find(d => d.client === clientName);
+        if (existingDraft) {
+          activeDraftId = existingDraft.id;
+          draft = existingDraft;
+        } else {
+          const nd = { id: uid(), client: clientName, items: [], comment: '', photos: [], updatedAt: Date.now() };
+          drafts.unshift(nd);
+          activeDraftId = nd.id;
+          draft = nd;
+        }
+      }
+    }
+    const prod = findProductByName(name);
+    const existing = draft.items.find(i => i.name === name);
+    const numQty = Number(qty || 1);
+    const numPrice = Number(price || 0);
+    if (existing) {
+      existing.qty = Number(existing.qty || 0) + numQty;
+      if (numPrice > 0) existing.price = numPrice;
+    } else {
+      draft.items.push({
+        name,
+        qty: numQty,
+        price: numPrice > 0 ? numPrice : undefined,
+        stock: prod ? prod.stock : undefined,
+        comment: ''
+      });
+    }
+    await saveDrafts();
+    renderCatalog();
+    renderOrder();
+  }
+
+  $('btnCloseClientInv').onclick = () => $('clientInvoicesModal').classList.remove('open');
+  $('btnCloseInvView').onclick = () => $('invoiceViewModal').classList.remove('open');
+
+  function openClientInvoicesModal(clientName) {
+    const invs = getClientInvoices(clientName);
+    $('clientInvModalTitle').textContent = `Накладные: ${clientName}`;
+    const box = $('clientInvList');
+    box.innerHTML = '';
+    if (!invs.length) {
+      box.innerHTML = '<div class="empty">Нет сохранённых накладных из 1С</div>';
+    } else {
+      invs.forEach(inv => {
+        const title = Array.isArray(inv) ? String(inv[0] || '') : String(inv.title || '');
+        const dateStr = Array.isArray(inv) ? String(inv[1] || '') : String(inv.date || '');
+        const sum = Array.isArray(inv) ? Number(inv[2] || 0) : Number(inv.sum || 0);
+        const items = Array.isArray(inv) ? (inv[3] || []) : (inv.items || []);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="prod-top">
+            <div class="prod-name" style="font-size:13px;">${escapeHtml(title)}</div>
+            <span class="badge">${fmtMoney(sum)}</span>
+          </div>
+          <div class="prod-sub">${escapeHtml(dateStr)} · Позиций: ${items.length}</div>
+        `;
+        card.onclick = () => openInvoiceViewModal(clientName, title, items, sum);
+        box.appendChild(card);
+      });
+    }
+    $('clientInvoicesModal').classList.add('open');
+  }
+
+  function openInvoiceViewModal(clientName, docTitle, items, docSum) {
+    $('invViewTitle').textContent = docTitle || 'Накладная';
+    const normItems = (items || []).map(it => Array.isArray(it)
+      ? { name: String(it[0] || ''), qty: Number(it[1] || 0), price: Number(it[2] || 0), sum: Number(it[3] || 0) }
+      : { name: String(it.name || ''), qty: Number(it.qty || 0), price: Number(it.price || 0), sum: Number(it.sum || 0) }
+    );
+    const totalSum = docSum || normItems.reduce((s, x) => s + (x.sum || x.qty * x.price), 0);
+    $('invViewMeta').textContent = `${clientName} · Позиций: ${normItems.length}${totalSum ? ` · ${fmtMoney(totalSum)}` : ''}`;
+
+    const box = $('invViewItems');
+    box.innerHTML = '';
+    if (!normItems.length) {
+      box.innerHTML = '<div class="empty">Состав накладной не выгружен из 1С.<br>Обновите обработку выгрузки 1С и базу.</div>';
+      $('btnInvAddAll').classList.add('hidden');
+    } else {
+      $('btnInvAddAll').classList.remove('hidden');
+      normItems.forEach(it => {
+        const row = document.createElement('div');
+        row.className = 'inv-item-row';
+        row.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:13px; font-weight:600; word-break:break-word;">${escapeHtml(it.name)}</div>
+            <div class="prod-sub" style="margin-top:2px;">
+              ${it.qty} шт.${it.price ? ` × ${fmtMoney(it.price)}` : ''}${it.sum ? ` = <b>${fmtMoney(it.sum)}</b>` : ''}
+            </div>
+          </div>
+          <button type="button" class="inv-add-btn" title="Добавить в заявку">+</button>
+        `;
+        row.querySelector('.inv-add-btn').onclick = async () => {
+          await addInvoiceLineToDraft(clientName, it.name, it.qty, it.price);
+          toast(`Добавлено: ${it.name} (${it.qty} шт.)`);
+        };
+        box.appendChild(row);
+      });
+
+      $('btnInvAddAll').onclick = async () => {
+        for (const it of normItems) {
+          await addInvoiceLineToDraft(clientName, it.name, it.qty, it.price);
+        }
+        $('invoiceViewModal').classList.remove('open');
+        $('clientInvoicesModal').classList.remove('open');
+        switchTab('tabOrder');
+        toast(`Добавлено позиций: ${normItems.length}`);
+      };
+    }
+
+    $('invoiceViewModal').classList.add('open');
+  }
+
   function getClientPreviousItemsMap(clientName) {
     const map = new Map();
     if (!clientName || clientName === 'Без клиента') return map;
@@ -1170,11 +1368,13 @@
     if (existing) {
       existing.qty = qty;
     } else {
+      const lp = getClientLastPrice(draft.client, product);
       draft.items.push({
         name: product.name,
         barcode: product.barcode || '',
         stock: product.stock,
         qty,
+        price: lp > 0 ? lp : undefined,
         comment: ''
       });
     }
@@ -1282,14 +1482,29 @@
     }
     const prevMap = getClientPreviousItemsMap(draft.client);
     const prevRow = $('prevFilterRow');
+    const clientInvs = getClientInvoices(draft.client);
     if (prevRow) {
-      if (prevMap.size > 0) {
+      if (prevMap.size > 0 || clientInvs.length > 0) {
         prevRow.classList.remove('hidden');
-        prevRow.innerHTML = `<button type="button" class="chip-prev ${filterPrevOnly ? 'active' : ''}" id="btnTogglePrevFilter">🕒 Брал ранее (${prevMap.size})</button>`;
-        $('btnTogglePrevFilter').onclick = () => {
-          filterPrevOnly = !filterPrevOnly;
-          renderCatalog();
-        };
+        let chipsHtml = '';
+        if (prevMap.size > 0) {
+          chipsHtml += `<button type="button" class="chip-prev ${filterPrevOnly ? 'active' : ''}" id="btnTogglePrevFilter">🕒 Брал ранее (${prevMap.size})</button>`;
+        } else {
+          filterPrevOnly = false;
+        }
+        if (clientInvs.length > 0) {
+          chipsHtml += `<button type="button" class="chip-prev" id="btnOpenClientInvs">📄 Накладные (${clientInvs.length})</button>`;
+        }
+        prevRow.innerHTML = chipsHtml;
+        if ($('btnTogglePrevFilter')) {
+          $('btnTogglePrevFilter').onclick = () => {
+            filterPrevOnly = !filterPrevOnly;
+            renderCatalog();
+          };
+        }
+        if ($('btnOpenClientInvs')) {
+          $('btnOpenClientInvs').onclick = () => openClientInvoicesModal(draft.client);
+        }
       } else {
         prevRow.classList.add('hidden');
         prevRow.innerHTML = '';
@@ -1529,6 +1744,7 @@
       </div>
       <div class="prod-sub">
         <span>Остаток: <b>${p.stock}</b></span>
+        ${(() => { const lp = getClientLastPrice(getActiveDraft().client, p); return lp > 0 ? `<span class="price-tag">🏷 ${fmtMoney(lp)}</span>` : ''; })()}
         ${folderName ? `<span>📁 ${escapeHtml(folderName)}</span>` : ''}
       </div>
       ${prevBadgeHtml}
@@ -1554,6 +1770,8 @@
     $('qtyModalStock').textContent = `Остаток в 1С: ${product.stock}`;
     const initQty = existing ? Number(existing.qty) : 1;
     $('qtyInput').value = initQty;
+    const autoPrice = existing?.price > 0 ? existing.price : getClientLastPrice(draft.client, product);
+    $('qtyPriceInput').value = autoPrice > 0 ? autoPrice : '';
     $('qtyItemComment').value = existing ? (existing.comment || '') : '';
     $('btnQtyRemove').classList.toggle('hidden', !existing);
     checkQtyWarning();
@@ -1671,7 +1889,8 @@
       draft.items = draft.items.filter(i => i.name !== editingProduct.name);
     } else {
       const idx = draft.items.findIndex(i => i.name === editingProduct.name);
-      const entry = { name: editingProduct.name, qty, stock: editingProduct.stock, comment };
+      const priceVal = Number(String($('qtyPriceInput').value || '').replace(',', '.'));
+      const entry = { name: editingProduct.name, qty, price: priceVal > 0 ? priceVal : undefined, stock: editingProduct.stock, comment };
       if (idx >= 0) draft.items[idx] = entry;
       else draft.items.push(entry);
     }
@@ -1707,6 +1926,7 @@
             <div class="prod-name">${escapeHtml(item.name)}</div>
             <span class="badge ${over ? 'badge-warn' : ''}">${item.qty} шт.</span>
           </div>
+          ${item.price > 0 ? `<div class="prod-sub"><span class="price-tag">${fmtMoney(item.price)}</span> × ${item.qty} = <b>${fmtMoney(item.price * item.qty)}</b></div>` : ''}
           ${item.comment ? `<div class="prod-sub">💬 ${escapeHtml(item.comment)}</div>` : ''}
         `;
 
@@ -2445,7 +2665,8 @@
         const docs = (item[2] || []).map(d => ({
           title: String(d[0] || ''),
           docSum: Number(d[1]) || 0,
-          debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0
+          debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0,
+          items: Array.isArray(d[3]) ? d[3] : []
         }));
         return { client, total, docs };
       }
@@ -2453,8 +2674,8 @@
         client: String(item.c || item.client || ''),
         total: Number(item.t || item.total) || 0,
         docs: (item.d || item.docs || []).map(d => Array.isArray(d)
-          ? { title: String(d[0] || ''), docSum: Number(d[1]) || 0, debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0 }
-          : { title: String(d.title || ''), docSum: Number(d.docSum || d.sum) || 0, debt: Number(d.debt) || 0 })
+          ? { title: String(d[0] || ''), docSum: Number(d[1]) || 0, debt: Number(d[2] !== undefined ? d[2] : d[1]) || 0, items: Array.isArray(d[3]) ? d[3] : [] }
+          : { title: String(d.title || ''), docSum: Number(d.docSum || d.sum) || 0, debt: Number(d.debt) || 0, items: Array.isArray(d.items) ? d.items : [] })
       };
     }).map(entry => {
       entry.docs.sort((a, b) => parseDocTitleTs(a.title) - parseDocTitleTs(b.title));
@@ -2646,7 +2867,12 @@
           };
 
           const info = document.createElement('div');
-          info.className = 'debt-doc-info';
+          info.className = 'debt-doc-info clickable';
+          info.title = 'Нажмите, чтобы посмотреть состав накладной';
+          info.onclick = () => {
+            const docItems = (doc.items && doc.items.length) ? doc.items : findInvoiceItemsByTitle(entry.client, doc.title);
+            openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt);
+          };
           info.innerHTML = `
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
             ${doc.docSum && doc.docSum !== doc.debt ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)}</div>` : ''}
