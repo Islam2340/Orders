@@ -733,13 +733,218 @@
       background: rgba(116, 140, 98, 0.82);
     }
 
+  
+    .scanner-ico { display: block; flex-shrink: 0; }
+    .inv-print-mini {
+      flex: 0 0 auto; height: 26px; min-width: 30px; padding: 0 6px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .inv-print-mini:active { opacity: 0.7; }
+
+    .paper-modal-backdrop {
+      z-index: 65; align-items: stretch; justify-content: center;
+      background: rgba(0, 0, 0, 0.74); padding: 0;
+    }
+    .paper-modal-shell {
+      display: flex; flex-direction: column;
+      width: 100%; max-width: 840px;
+      height: 100vh; height: 100dvh;
+      background: #6a6d68;
+      overflow: hidden;
+    }
+    .paper-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 10px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .paper-toolbar-title {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; flex: 1;
+    }
+    .paper-toolbar-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .paper-tb-btn {
+      height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      white-space: nowrap;
+    }
+    .paper-tb-btn.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .paper-scroll {
+      flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px 8px 40px;
+      background: #6a6d68;
+    }
+    .paper-sheet {
+      background: #ffffff; color: #111111;
+      width: 100%; max-width: 720px; margin: 0 auto;
+      padding: 16px 12px 24px;
+      border-radius: 2px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.34);
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+      position: relative; box-sizing: border-box;
+      line-height: 1.3;
+    }
+    .paper-sheet.a4-mode {
+      width: 700px; min-width: 700px; max-width: none;
+      padding: 28px 26px 38px;
+    }
+    .paper-stamp {
+      position: absolute; top: 10px; right: 12px;
+      padding: 3px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+      transform: rotate(-6deg); pointer-events: none; opacity: 0.85;
+      border: 2px solid #2b7a38; color: #2b7a38;
+      background: rgba(255, 255, 255, 0.88);
+    }
+    .paper-sheet.a4-mode .paper-stamp {
+      top: 18px; right: 24px; font-size: 12px; padding: 4px 12px;
+    }
+    .paper-stamp.partial {
+      border-color: #a66900; color: #a66900;
+    }
+    .paper-doc-title {
+      font-size: 14px; font-weight: 700; color: #000000;
+      border-bottom: 2px solid #111111;
+      padding-bottom: 5px; margin: 0 0 8px;
+      padding-right: 4px;
+      word-break: break-word;
+    }
+    .paper-sheet.a4-mode .paper-doc-title {
+      font-size: 18px; padding-bottom: 6px; margin-bottom: 12px;
+    }
+    .paper-doc-sub {
+      font-size: 9.5px; color: #555555; margin: -4px 0 8px;
+    }
+    .paper-sheet.a4-mode .paper-doc-sub { font-size: 11px; margin: -8px 0 12px; }
+    .paper-req-table {
+      width: 100%; border-collapse: collapse; margin-bottom: 10px;
+      font-size: 11px; color: #111111;
+    }
+    .paper-sheet.a4-mode .paper-req-table { font-size: 12.5px; margin-bottom: 14px; }
+    .paper-req-table td { padding: 2px 4px 2px 0; vertical-align: top; border: none; }
+    .paper-req-label { width: 88px; color: #333333; white-space: nowrap; }
+    .paper-sheet.a4-mode .paper-req-label { width: 110px; }
+    .paper-req-val { font-weight: 700; color: #000000; word-break: break-word; }
+    .paper-table {
+      width: 100%; border-collapse: collapse;
+      border: 1.5px solid #111111;
+      font-size: 10px; color: #111111;
+      background: #ffffff;
+    }
+    .paper-sheet.a4-mode .paper-table { font-size: 12px; }
+    .paper-table th, .paper-table td {
+      border: 1px solid #333333;
+      padding: 4px 4px;
+      vertical-align: top;
+    }
+    .paper-sheet.a4-mode .paper-table th,
+    .paper-sheet.a4-mode .paper-table td {
+      padding: 5px 6px;
+    }
+    .paper-table th {
+      background: #ececec; font-weight: 700; text-align: center;
+      color: #000000;
+    }
+    .paper-col-idx { width: 22px; text-align: center; color: #333333; }
+    .paper-sheet.a4-mode .paper-col-idx { width: 32px; }
+    .paper-col-name { word-break: break-word; text-align: left; }
+    .paper-item-note { font-size: 8.5px; color: #555555; font-style: italic; margin-top: 2px; }
+    .paper-sheet.a4-mode .paper-item-note { font-size: 10.5px; }
+    .paper-col-qty { width: 38px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .paper-sheet.a4-mode .paper-col-qty { width: 62px; }
+    .paper-col-unit { display: none; width: 42px; text-align: center; white-space: nowrap; }
+    .paper-sheet.a4-mode .paper-col-unit { display: table-cell; }
+    .paper-col-price { width: 52px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .paper-sheet.a4-mode .paper-col-price { width: 82px; }
+    .paper-col-sum { width: 60px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .paper-sheet.a4-mode .paper-col-sum { width: 92px; }
+    .paper-total-row td {
+      font-weight: 700; background: #f6f6f6; color: #000000;
+      border-top: 1.5px solid #111111;
+    }
+    .paper-summary {
+      margin-top: 10px; font-size: 11px; color: #111111;
+    }
+    .paper-sheet.a4-mode .paper-summary { font-size: 12.5px; margin-top: 14px; }
+    .paper-words {
+      margin-top: 3px; font-size: 11px; font-weight: 700; color: #000000;
+    }
+    .paper-sheet.a4-mode .paper-words { font-size: 12.5px; }
+    .paper-extra-note {
+      margin-top: 8px; padding: 5px 8px;
+      background: #f7f7f7; border-left: 3px solid #777777;
+      font-size: 10px; color: #222222; white-space: pre-wrap; word-break: break-word;
+    }
+    .paper-sheet.a4-mode .paper-extra-note { font-size: 11.5px; }
+    .paper-divider {
+      border: none; border-top: 1.5px solid #111111;
+      margin: 14px 0 12px;
+    }
+    .paper-signs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+      font-size: 10.5px; color: #111111;
+    }
+    .paper-sheet.a4-mode .paper-signs { font-size: 12px; gap: 28px; margin-top: 6px; }
+    .paper-sign-line {
+      display: flex; align-items: flex-end; gap: 6px;
+    }
+    .paper-sign-bar {
+      flex: 1; border-bottom: 1px solid #111111; min-width: 40px; height: 14px;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body {
+        background: #ffffff !important; color: #000000 !important;
+        padding: 0 !important; margin: 0 !important;
+      }
+      header, main, nav.bottom-nav, .scroll-top-btn, .toast, #authGateModal,
+      .modal-backdrop:not(#paperInvoiceModal) {
+        display: none !important;
+      }
+      #paperInvoiceModal:not(.open) { display: none !important; }
+      #paperInvoiceModal.open {
+        display: block !important; position: static !important;
+        background: #ffffff !important; padding: 0 !important; margin: 0 !important;
+      }
+      .paper-modal-shell {
+        display: block !important; width: 100% !important; max-width: none !important;
+        height: auto !important; background: #ffffff !important; overflow: visible !important;
+      }
+      .paper-toolbar { display: none !important; }
+      .paper-scroll {
+        display: block !important; overflow: visible !important;
+        padding: 0 !important; background: #ffffff !important;
+      }
+      .paper-sheet, .paper-sheet.a4-mode {
+        width: 100% !important; min-width: 0 !important; max-width: none !important;
+        box-shadow: none !important; border-radius: 0 !important;
+        padding: 0 !important; margin: 0 !important;
+      }
+      .paper-doc-title { font-size: 15pt !important; }
+      .paper-req-table { font-size: 10.5pt !important; }
+      .paper-table { font-size: 9.5pt !important; }
+      .paper-table th, .paper-table td { padding: 4px 6px !important; }
+      .paper-col-unit { display: table-cell !important; }
+      .paper-table thead { display: table-header-group; }
+      .paper-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .paper-signs { break-inside: avoid; page-break-inside: avoid; font-size: 10.5pt !important; }
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v42</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v43</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -777,7 +982,7 @@
       <input type="search" id="searchInput" name="catalog_search_q" placeholder="Поиск от 2 символов (можно несколько слов)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
       <button class="icon-btn" id="btnClearSearch" title="Очистить">✕</button>
       <button class="icon-btn" id="btnVoice" title="Голосовой ввод">🎤</button>
-      <button class="icon-btn" id="btnScan" title="Сканер штрихкода">📷</button>
+      <button class="icon-btn" id="btnScan" title="Сканер штрихкода" aria-label="Сканер штрихкода"><svg class="scanner-ico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="6.5" y="7" width="1.6" height="10" rx="0.3" fill="currentColor" stroke="none"/><rect x="9.1" y="7" width="0.9" height="10" rx="0.2" fill="currentColor" stroke="none"/><rect x="11.0" y="7" width="1.9" height="10" rx="0.3" fill="currentColor" stroke="none"/><rect x="13.9" y="7" width="1.0" height="10" rx="0.2" fill="currentColor" stroke="none"/><rect x="15.9" y="7" width="1.6" height="10" rx="0.3" fill="currentColor" stroke="none"/><line x1="2.5" y1="12" x2="21.5" y2="12" stroke="var(--danger, #e05a4f)" stroke-width="1.8"/></svg></button>
     </div>
     <div id="prevFilterRow" class="prev-filter-row hidden"></div>
     <div id="breadcrumbs" class="breadcrumbs"></div>
@@ -789,7 +994,7 @@
     <div class="order-toolbar">
       <button class="btn" id="btnOrderAddItems" type="button">➕ Позиции</button>
       <button class="btn btn-sec" id="btnOrderVoice" type="button">🎤 Голосом</button>
-      <button class="icon-btn" id="btnOrderScan" type="button" title="Сканер штрихкода">📷</button>
+      <button class="icon-btn" id="btnOrderScan" type="button" title="Сканер штрихкода" aria-label="Сканер штрихкода"><svg class="scanner-ico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="6.5" y="7" width="1.6" height="10" rx="0.3" fill="currentColor" stroke="none"/><rect x="9.1" y="7" width="0.9" height="10" rx="0.2" fill="currentColor" stroke="none"/><rect x="11.0" y="7" width="1.9" height="10" rx="0.3" fill="currentColor" stroke="none"/><rect x="13.9" y="7" width="1.0" height="10" rx="0.2" fill="currentColor" stroke="none"/><rect x="15.9" y="7" width="1.6" height="10" rx="0.3" fill="currentColor" stroke="none"/><line x1="2.5" y1="12" x2="21.5" y2="12" stroke="var(--danger, #e05a4f)" stroke-width="1.8"/></svg></button>
       <button class="icon-btn" id="btnOrderSort" type="button" title="Сортировать по алфавиту">А-Я</button>
     </div>
     <div id="orderItemsList" class="list"></div>
@@ -811,6 +1016,7 @@
 
     <div style="margin-top: 12px;">
       <button class="btn" id="btnCompleteOrder" type="button" style="margin-bottom: 8px;">✅ Завершить заявку</button>
+      <button class="btn btn-sec" id="btnOrderPaperView" type="button" style="margin-bottom: 8px;">🖨 Бланк (как на бумаге)</button>
       <button class="btn btn-sec" id="btnShare" type="button">📄 Поделиться (PDF + фото)</button>
       <div class="btn-row">
         <button class="btn btn-sec" id="btnShareJson" type="button">📦 JSON для 1С</button>
@@ -968,7 +1174,7 @@
     <h3 class="sheet-title">Наведите на штрихкод</h3>
     <video id="scannerVideo" autoplay playsinline class="hidden" style="width:100%; border-radius:10px; background:#000; max-height:50vh;"></video>
     <div id="qrReader" class="hidden" style="width:100%; border-radius:10px; overflow:hidden; background:#000;"></div>
-    <button class="btn btn-sec" id="btnCloseScanner" style="margin-top:10px;">Закрыть камеру</button>
+    <button class="btn btn-sec" id="btnCloseScanner" style="margin-top:10px;">Закрыть сканер</button>
   </div>
 </div>
 
@@ -1018,6 +1224,7 @@
         <textarea id="readyViewCommentInput" rows="2" placeholder="Добавить или изменить комментарий..."></textarea>
       </div>
       <div id="readyViewPhotos" class="photos-grid" style="margin-bottom:8px;"></div>
+      <button class="btn btn-sec" id="btnRvPaperView" type="button" style="margin-top:6px; padding:9px 6px; font-size:12px;">🖨 Бланк (как на бумаге)</button>
       <div class="btn-row" style="margin-top:6px;">
         <button class="btn btn-sec" id="btnRvPdf" type="button" style="padding:9px 6px; font-size:12px;">📄 PDF</button>
         <button class="btn btn-sec" id="btnRvJson" type="button" style="padding:9px 6px; font-size:12px;">📦 JSON 1С</button>
@@ -1097,7 +1304,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v42</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v43</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1179,7 +1386,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v42</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v43</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1291,7 +1498,24 @@
     <div id="invViewMeta" class="prod-sub" style="margin-bottom:8px;"></div>
     <div id="invViewItems" class="list" style="max-height:50vh; overflow-y:auto; margin-bottom:10px;"></div>
     <div class="btn-row">
-      <button class="btn" id="btnInvAddAll" type="button">➕ Добавить всё в заявку</button>
+      <button class="btn btn-sec" id="btnInvPaperView" type="button">🖨 Бланк (бумага)</button>
+      <button class="btn" id="btnInvAddAll" type="button">➕ Всё в заявку</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop paper-modal-backdrop" id="paperInvoiceModal">
+  <div class="paper-modal-shell">
+    <div class="paper-toolbar">
+      <div class="paper-toolbar-title" id="paperToolbarTitle">Бланк накладной</div>
+      <div class="paper-toolbar-btns">
+        <button type="button" class="paper-tb-btn" id="btnPaperMode" title="Переключить масштаб: по экрану / лист А4">А4</button>
+        <button type="button" class="paper-tb-btn" id="btnPaperPrint" title="Распечатать или сохранить в PDF">🖨 Печать</button>
+        <button type="button" class="paper-tb-btn" id="btnPaperClose" title="Закрыть">✕</button>
+      </div>
+    </div>
+    <div class="paper-scroll" id="paperInvoiceScroll">
+      <div class="paper-sheet" id="paperInvoiceSheet"></div>
     </div>
   </div>
 </div>
@@ -1353,7 +1577,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v42';
+  const APP_VERSION = 'v43';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1528,6 +1752,275 @@
   $('btnCloseClientInv').onclick = () => $('clientInvoicesModal').classList.remove('open');
   $('btnCloseInvView').onclick = () => $('invoiceViewModal').classList.remove('open');
 
+  const RU_MONTHS_GEN = [
+    'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+    'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+  ];
+
+  function fmtPaperQty(n) {
+    const v = Number(n || 0);
+    if (!Number.isFinite(v)) return '0';
+    return v.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+  }
+
+  function fmtPaperMoney(n) {
+    const v = Number(n || 0);
+    if (!Number.isFinite(v)) return '0,00';
+    return v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function ruPlural(n, one, few, many) {
+    const abs = Math.abs(Math.floor(n)) % 100;
+    const mod10 = abs % 10;
+    if (abs >= 11 && abs <= 19) return many;
+    if (mod10 === 1) return one;
+    if (mod10 >= 2 && mod10 <= 4) return few;
+    return many;
+  }
+
+  function triadToWordsRu(num, feminine) {
+    const h = ['', 'сто', 'двести', 'триста', 'четыреста', 'пятьсот', 'шестьсот', 'семьсот', 'восемьсот', 'девятьсот'];
+    const t = ['', '', 'двадцать', 'тридцать', 'сорок', 'пятьдесят', 'шестьдесят', 'семьдесят', 'восемьдесят', 'девяносто'];
+    const teens = ['десять', 'одиннадцать', 'двенадцать', 'тринадцать', 'четырнадцать', 'пятнадцать', 'шестнадцать', 'семнадцать', 'восемнадцать', 'девятнадцать'];
+    const uM = ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
+    const uF = ['', 'одна', 'две', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'];
+    const out = [];
+    const hIdx = Math.floor(num / 100);
+    const rem = num % 100;
+    if (hIdx > 0) out.push(h[hIdx]);
+    if (rem >= 10 && rem <= 19) {
+      out.push(teens[rem - 10]);
+    } else {
+      const tIdx = Math.floor(rem / 10);
+      const uIdx = rem % 10;
+      if (tIdx > 0) out.push(t[tIdx]);
+      if (uIdx > 0) out.push((feminine ? uF : uM)[uIdx]);
+    }
+    return out.join(' ');
+  }
+
+  function amountToWordsRu(amount) {
+    const totalKop = Math.round(Math.max(0, Number(amount) || 0) * 100);
+    const rub = Math.floor(totalKop / 100);
+    const kop = totalKop % 100;
+    const parts = [];
+    if (rub === 0) {
+      parts.push('ноль');
+    } else {
+      const ranks = [
+        { val: Math.floor(rub / 1000000000), fem: false, forms: ['миллиард', 'миллиарда', 'миллиардов'] },
+        { val: Math.floor((rub % 1000000000) / 1000000), fem: false, forms: ['миллион', 'миллиона', 'миллионов'] },
+        { val: Math.floor((rub % 1000000) / 1000), fem: true, forms: ['тысяча', 'тысячи', 'тысяч'] },
+        { val: rub % 1000, fem: false, forms: null }
+      ];
+      for (const r of ranks) {
+        if (r.val <= 0) continue;
+        parts.push(triadToWordsRu(r.val, r.fem));
+        if (r.forms) parts.push(ruPlural(r.val, r.forms[0], r.forms[1], r.forms[2]));
+      }
+    }
+    const rubWord = ruPlural(rub, 'рубль', 'рубля', 'рублей');
+    const kopStr = String(kop).padStart(2, '0');
+    const kopWord = ruPlural(kop, 'копейка', 'копейки', 'копеек');
+    const res = `${parts.join(' ')} ${rubWord} ${kopStr} ${kopWord}`;
+    return res.charAt(0).toUpperCase() + res.slice(1);
+  }
+
+  function formatRuDateLong(dd, mm, yyyy) {
+    const mName = RU_MONTHS_GEN[Number(mm) - 1] || '';
+    return mName ? `${Number(dd)} ${mName} ${yyyy} г.` : `${dd}.${mm}.${yyyy}`;
+  }
+
+  function parsePaperDocHeading(docTitle, fallbackDateStr) {
+    const raw = String(docTitle || '').trim();
+    const rawNoDate = raw.replace(/\b\d{2}\.\d{2}\.\d{4}(?:\s+\d{2}:\d{2}(?::\d{2})?)?/g, '').trim();
+    const numMatch = rawNoDate.match(/([А-Яа-яA-Za-z0-9]+-\d+|\b\d{3,}\b)/);
+    const dateMatch = (raw + ' ' + String(fallbackDateStr || '')).match(/(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+    const dateLong = dateMatch ? formatRuDateLong(dateMatch[1], dateMatch[2], dateMatch[3]) : '';
+    const timeStr = dateMatch && dateMatch[4] ? `${dateMatch[4]}:${dateMatch[5]}` : '';
+
+    if (numMatch) {
+      return {
+        heading: `Расходная накладная № ${numMatch[1]}${dateLong ? ` от ${dateLong}` : ''}`,
+        sub: raw + (timeStr && !raw.includes(timeStr) ? ` (${timeStr})` : '')
+      };
+    }
+    if (raw) {
+      return {
+        heading: raw,
+        sub: dateLong ? `${dateLong}${timeStr ? ` ${timeStr}` : ''}` : ''
+      };
+    }
+    const now = new Date();
+    const defLong = formatRuDateLong(
+      String(now.getDate()).padStart(2, '0'),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      now.getFullYear()
+    );
+    return {
+      heading: `Расходная накладная (заявка) от ${dateLong || defLong}`,
+      sub: timeStr ? `Время: ${timeStr}` : ''
+    };
+  }
+
+  let paperA4Mode = false;
+
+  function openPaperInvoiceModal(opts) {
+    const clientName = String(opts?.clientName || 'Без клиента');
+    const docTitle = String(opts?.docTitle || '');
+    const dateStr = String(opts?.dateStr || '');
+    const comment = String(opts?.comment || '').trim();
+    const rawItems = Array.isArray(opts?.items) ? opts.items : [];
+    const normItems = rawItems.map(it => {
+      if (Array.isArray(it)) {
+        const qty = Number(it[1] || 0);
+        const price = Number(it[2] || 0);
+        const sum = Number(it[3] || 0) || (price > 0 ? Math.round(qty * price * 100) / 100 : 0);
+        return { name: String(it[0] || ''), qty, price, sum, comment: '' };
+      }
+      const qty = Number(it.qty || 0);
+      const price = Number(it.price || 0);
+      const sum = Number(it.sum || 0) || (price > 0 ? Math.round(qty * price * 100) / 100 : 0);
+      return { name: String(it.name || ''), qty, price, sum, comment: String(it.comment || '').trim() };
+    });
+
+    const totalQty = Math.round(normItems.reduce((s, x) => s + (x.qty || 0), 0) * 1000) / 1000;
+    const sumFromRows = Math.round(normItems.reduce((s, x) => s + (x.sum || 0), 0) * 100) / 100;
+    const hasAnyPrice = normItems.some(x => x.price > 0 || x.sum > 0) || Number(opts?.docSum || 0) > 0;
+    const totalSum = Number(opts?.docSum || 0) > 0 ? Number(opts.docSum) : sumFromRows;
+    const docDebt = (opts?.docDebt !== null && opts?.docDebt !== undefined) ? Number(opts.docDebt) : null;
+
+    let stampHtml = '';
+    let statusLine = '';
+    if (docDebt !== null && totalSum > 0) {
+      if (docDebt <= 0.009) {
+        stampHtml = '<div class="paper-stamp">ОПЛАЧЕНО</div>';
+        statusLine = 'Оплачено полностью в 1С';
+      } else if (totalSum - docDebt > 0.009) {
+        const paidIn1C = Math.round((totalSum - docDebt) * 100) / 100;
+        stampHtml = '<div class="paper-stamp partial">ЧАСТИЧНО</div>';
+        statusLine = `Частично оплачено в 1С: опл. ${fmtPaperMoney(paidIn1C)} руб., долг ${fmtPaperMoney(docDebt)} руб.`;
+      } else {
+        statusLine = `Не оплачено (долг ${fmtPaperMoney(docDebt)} руб.)`;
+      }
+    }
+
+    const headInfo = parsePaperDocHeading(docTitle, dateStr);
+    $('paperToolbarTitle').textContent = headInfo.heading;
+
+    const rowsHtml = normItems.length
+      ? normItems.map((it, idx) => `
+          <tr>
+            <td class="paper-col-idx">${idx + 1}</td>
+            <td class="paper-col-name">${escapeHtml(it.name)}${it.comment ? `<div class="paper-item-note">${escapeHtml(it.comment)}</div>` : ''}</td>
+            <td class="paper-col-qty">${fmtPaperQty(it.qty)}</td>
+            <td class="paper-col-unit">шт</td>
+            <td class="paper-col-price">${it.price > 0 ? fmtPaperMoney(it.price) : '—'}</td>
+            <td class="paper-col-sum"><b>${it.sum > 0 ? fmtPaperMoney(it.sum) : '—'}</b></td>
+          </tr>
+        `).join('')
+      : `<tr><td colspan="6" style="text-align:center; padding:16px; color:#555;">Состав накладной не загружен из 1С.</td></tr>`;
+
+    const totalRowHtml = normItems.length ? `
+      <tr class="paper-total-row">
+        <td colspan="2" style="text-align:right;">Итого:</td>
+        <td class="paper-col-qty">${fmtPaperQty(totalQty)}</td>
+        <td class="paper-col-unit">шт</td>
+        <td class="paper-col-price"></td>
+        <td class="paper-col-sum">${hasAnyPrice ? fmtPaperMoney(totalSum) : '—'}</td>
+      </tr>
+    ` : '';
+
+    const summaryHtml = hasAnyPrice
+      ? `
+        <div class="paper-summary">Всего наименований ${normItems.length}, всего штук: ${fmtPaperQty(totalQty)}, на сумму <b>${fmtPaperMoney(totalSum)} руб.</b></div>
+        <div class="paper-words">${escapeHtml(amountToWordsRu(totalSum))}</div>
+      `
+      : `
+        <div class="paper-summary">Всего наименований ${normItems.length}, всего штук: <b>${fmtPaperQty(totalQty)}</b>.</div>
+      `;
+
+    const sheet = $('paperInvoiceSheet');
+    sheet.classList.toggle('a4-mode', paperA4Mode);
+    sheet.innerHTML = `
+      ${stampHtml}
+      <div class="paper-doc-title">${escapeHtml(headInfo.heading)}</div>
+      ${headInfo.sub && headInfo.sub !== headInfo.heading ? `<div class="paper-doc-sub">${escapeHtml(headInfo.sub)}</div>` : ''}
+      <table class="paper-req-table">
+        <tr>
+          <td class="paper-req-label">Покупатель:</td>
+          <td class="paper-req-val">${escapeHtml(clientName)}</td>
+        </tr>
+        ${statusLine ? `<tr><td class="paper-req-label">Состояние:</td><td style="color:#222;">${escapeHtml(statusLine)}</td></tr>` : ''}
+      </table>
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th class="paper-col-idx">№</th>
+            <th class="paper-col-name">Товары (работы, услуги)</th>
+            <th class="paper-col-qty">Кол-во</th>
+            <th class="paper-col-unit">Ед.</th>
+            <th class="paper-col-price">Цена</th>
+            <th class="paper-col-sum">Сумма</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          ${totalRowHtml}
+        </tbody>
+      </table>
+      ${summaryHtml}
+      ${comment ? `<div class="paper-extra-note"><b>Примечание:</b> ${escapeHtml(comment)}</div>` : ''}
+      <hr class="paper-divider" />
+      <div class="paper-signs">
+        <div class="paper-sign-line"><span>Отпустил</span><span class="paper-sign-bar"></span></div>
+        <div class="paper-sign-line"><span>Получил</span><span class="paper-sign-bar"></span></div>
+      </div>
+    `;
+
+    $('btnPaperMode').textContent = paperA4Mode ? 'По экрану' : 'А4';
+    $('btnPaperMode').classList.toggle('active', paperA4Mode);
+    $('paperInvoiceScroll').scrollTop = 0;
+    $('paperInvoiceScroll').scrollLeft = 0;
+    $('paperInvoiceModal').classList.add('open');
+    scheduleScrollTopUpdate();
+  }
+
+  function openPaperFromOrder(order, dateOverride) {
+    if (!order || !(order.items || []).length) {
+      return toast('В заявке нет позиций');
+    }
+    const nowStr = new Date().toLocaleString('ru-RU');
+    openPaperInvoiceModal({
+      clientName: order.client || 'Без клиента',
+      docTitle: '',
+      dateStr: dateOverride || order.completedAt || order.archivedAt || nowStr,
+      items: order.items,
+      docSum: 0,
+      docDebt: null,
+      comment: order.comment || ''
+    });
+  }
+
+  $('btnPaperClose').onclick = () => $('paperInvoiceModal').classList.remove('open');
+  $('paperInvoiceModal').addEventListener('click', (e) => {
+    if (e.target === $('paperInvoiceModal')) $('paperInvoiceModal').classList.remove('open');
+  });
+  $('btnPaperMode').onclick = () => {
+    paperA4Mode = !paperA4Mode;
+    $('paperInvoiceSheet').classList.toggle('a4-mode', paperA4Mode);
+    $('btnPaperMode').textContent = paperA4Mode ? 'По экрану' : 'А4';
+    $('btnPaperMode').classList.toggle('active', paperA4Mode);
+    scheduleScrollTopUpdate();
+  };
+  $('btnPaperPrint').onclick = () => {
+    try {
+      window.print();
+    } catch {
+      toast('Печать недоступна на этом устройстве');
+    }
+  };
+
   function openClientInvoicesModal(clientName) {
     const invs = getClientInvoices(clientName);
     $('clientInvModalTitle').textContent = `Накладные: ${clientName}`;
@@ -1561,13 +2054,20 @@
           statusHtml = `<div class="prod-sub" style="margin-top:4px;">Не оплачена · долг ${fmtMoney(debt)}</div>`;
         }
         card.innerHTML = `
-          <div class="prod-top">
+          <div class="prod-top" style="align-items:center;">
             <div class="prod-name" style="font-size:13px;">${escapeHtml(title)}</div>
-            <span class="${badgeCls}">${fmtMoney(sum)}</span>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+              <span class="${badgeCls}">${fmtMoney(sum)}</span>
+              <button type="button" class="inv-print-mini" title="Открыть бланк (как на бумаге)" aria-label="Бланк">🖨</button>
+            </div>
           </div>
           <div class="prod-sub">${escapeHtml(dateStr)} · Позиций: ${items.length}</div>
           ${statusHtml}
         `;
+        card.querySelector('.inv-print-mini').onclick = (e) => {
+          e.stopPropagation();
+          openPaperInvoiceModal({ clientName, docTitle: title, dateStr, items, docSum: sum, docDebt: hasDebtField ? debt : null });
+        };
         card.onclick = () => openInvoiceViewModal(clientName, title, items, sum, hasDebtField ? debt : null);
         box.appendChild(card);
       });
@@ -1600,8 +2100,18 @@
     if (!normItems.length) {
       box.innerHTML = '<div class="empty">Состав накладной не выгружен из 1С.<br>Обновите обработку выгрузки 1С и базу.</div>';
       $('btnInvAddAll').classList.add('hidden');
+      $('btnInvPaperView').classList.add('hidden');
     } else {
       $('btnInvAddAll').classList.remove('hidden');
+      $('btnInvPaperView').classList.remove('hidden');
+      $('btnInvPaperView').onclick = () => openPaperInvoiceModal({
+        clientName,
+        docTitle,
+        dateStr: '',
+        items: normItems,
+        docSum: totalSum,
+        docDebt
+      });
       normItems.forEach(it => {
         const row = document.createElement('div');
         row.className = 'inv-item-row';
@@ -3059,6 +3569,7 @@
   $('btnShareCsv').onclick = () => shareOrderCsv(getActiveDraft());
   $('btnShareCsvDirect').onclick = () => shareOrderCsv(getActiveDraft());
 
+  $('btnOrderPaperView').onclick = () => openPaperFromOrder(getActiveDraft());
   $('btnShare').onclick = () => shareOrderPdf(getActiveDraft());
   $('btnShareText').onclick = () => shareOrderText(getActiveDraft());
 
@@ -3203,6 +3714,7 @@
   $('readyViewModal').addEventListener('click', (e) => {
     if (e.target === $('readyViewModal')) $('readyViewModal').classList.remove('open');
   });
+  $('btnRvPaperView').onclick = () => { if (readyOrders[viewingReadyIdx]) openPaperFromOrder(readyOrders[viewingReadyIdx]); };
   $('btnRvPdf').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderPdf(readyOrders[viewingReadyIdx]); };
   $('btnRvJson').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderJson(readyOrders[viewingReadyIdx]); };
   $('btnRvCsv').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderCsv(readyOrders[viewingReadyIdx]); };
@@ -3239,9 +3751,10 @@
           <div class="prod-sub">✅ ${escapeHtml(r.completedAt || '')}${r.photos?.length ? ` · 📷 ${r.photos.length}` : ''}</div>
           ${r.comment ? `<div class="prod-sub">💬 ${escapeHtml(r.comment)}</div>` : ''}
         </div>
-        <div class="btn-row" style="margin-top:8px;">
-          <button class="btn btn-r-open" type="button" style="padding:9px 8px; font-size:13px;">👁 Открыть</button>
-          <button class="btn btn-sec btn-r-edit" type="button" style="padding:9px 8px; font-size:13px;">✏️ Изменить</button>
+        <div class="btn-row-3" style="margin-top:8px;">
+          <button class="btn btn-r-open" type="button" style="padding:9px 4px; font-size:12px;">👁 Открыть</button>
+          <button class="btn btn-sec btn-r-paper" type="button" style="padding:9px 4px; font-size:12px;">🖨 Бланк</button>
+          <button class="btn btn-sec btn-r-edit" type="button" style="padding:9px 4px; font-size:12px;">✏️ Изм.</button>
         </div>
         <div class="btn-row" style="margin-top:6px;">
           <button class="btn btn-sec btn-r-pdf" type="button" style="padding:9px 6px; font-size:12px;">📄 PDF</button>
@@ -3260,6 +3773,7 @@
 
       card.querySelector('.ready-card-head').onclick = () => openReadyViewModal(idx);
       card.querySelector('.btn-r-open').onclick = () => openReadyViewModal(idx);
+      card.querySelector('.btn-r-paper').onclick = () => openPaperFromOrder(r);
       card.querySelector('.btn-r-edit').onclick = () => editReadyOrderByIdx(idx);
       card.querySelector('.btn-r-pdf').onclick = () => shareOrderPdf(r);
       card.querySelector('.btn-r-json').onclick = () => shareOrderJson(r);
@@ -4375,12 +4889,14 @@
 
     const actions = $('histViewActions');
     actions.innerHTML = `
+      <button class="btn btn-sec" id="hvBtnPaper">🖨 Бланк</button>
       <button class="btn btn-sec" id="hvBtnJson">JSON 1С</button>
       <button class="btn btn-sec" id="hvBtnPdf">PDF</button>
       <button class="btn btn-sec" id="hvBtnCsv">CSV</button>
       <button class="btn btn-sec" id="hvBtnText">Текст</button>
       <button class="btn btn-sec hist-btn-icon" id="hvBtnDel" title="Удалить">🗑</button>
     `;
+    $('hvBtnPaper').onclick = () => openPaperFromOrder(h, h.archivedAt || h.completedAt || '');
     $('hvBtnJson').onclick = () => shareOrderJson(h);
     $('hvBtnPdf').onclick = () => downloadPdf(h);
     $('hvBtnCsv').onclick = () => shareOrderCsv(h);
@@ -4871,7 +5387,8 @@
     'readyViewItems',
     'histViewItems',
     'clientInvList',
-    'invViewItems'
+    'invViewItems',
+    'paperInvoiceScroll'
   ];
   let scrollTopTarget = null;
   let scrollTopRaf = null;
@@ -5677,15 +6194,14 @@
     // 1. Если открыто любое модальное окно — закрываем его
     const openModals = document.querySelectorAll('.modal-backdrop.open');
     if (openModals.length > 0) {
-      openModals.forEach(m => {
-        if (m.id === 'scannerModal' && typeof stopScanner === 'function') {
-          try { stopScanner(); } catch {}
-        }
-        if (m.id === 'voiceModal' && typeof stopVoiceRecording === 'function') {
-          try { stopVoiceRecording(); } catch {}
-        }
-        m.classList.remove('open');
-      });
+      const top = openModals[openModals.length - 1];
+      if (top.id === 'scannerModal' && typeof stopScanner === 'function') {
+        try { stopScanner(); } catch {}
+      }
+      if (top.id === 'voiceModal' && typeof stopVoiceRecording === 'function') {
+        try { stopVoiceRecording(); } catch {}
+      }
+      top.classList.remove('open');
       try { window.history.pushState({ appMain: true }, ''); } catch {}
       return;
     }
