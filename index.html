@@ -502,7 +502,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v34</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v35</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -827,7 +827,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v34</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v35</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -908,7 +908,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v34</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v35</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1051,7 +1051,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v34';
+  const APP_VERSION = 'v35';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2782,10 +2782,15 @@
 
   function getAllKnownClients() {
     const set = new Set();
-    (base?.clients || []).forEach(c => {
-      const name = typeof c === 'string' ? c : (c?.name || c?.n || '');
-      if (name && String(name).trim()) set.add(String(name).trim());
-    });
+    const addClient = c => {
+      let name = '';
+      if (typeof c === 'string') name = c;
+      else if (Array.isArray(c)) name = String(c[1] || c[0] || '');
+      else if (c && typeof c === 'object') name = String(c.name || c.n || '');
+      if (name && name.trim()) set.add(name.trim());
+    };
+    (base?.c || []).forEach(addClient);
+    (base?.clients || []).forEach(addClient);
     getNormalizedDebts().forEach(d => {
       if (d.client && String(d.client).trim()) set.add(String(d.client).trim());
     });
@@ -3704,7 +3709,11 @@
   function renderClientsList(q) {
     const box = $('clientsList');
     box.innerHTML = '';
-    const clients = (base?.c || []).map(c => Array.isArray(c) ? String(c[1] || c[0]) : String(c));
+    let clients = getAllKnownClients();
+    const allowSet = getRepAllowedClientsSet();
+    if (allowSet) {
+      clients = clients.filter(c => allowSet.has(c));
+    }
     const trimmed = q.trim().toLowerCase();
     const filtered = trimmed.length >= 1
       ? clients.filter(c => c.toLowerCase().includes(trimmed))
