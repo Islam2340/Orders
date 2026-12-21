@@ -616,7 +616,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v38</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v39</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -690,13 +690,17 @@
       <button class="btn" id="btnCompleteOrder" type="button" style="margin-bottom: 8px;">✅ Завершить заявку</button>
       <button class="btn btn-sec" id="btnShare" type="button">📄 Поделиться (PDF + фото)</button>
       <div class="btn-row">
+        <button class="btn btn-sec" id="btnShareJson" type="button">📦 JSON для 1С</button>
         <button class="btn btn-sec" id="btnShareCsvDirect" type="button">📊 Поделиться CSV</button>
+      </div>
+      <div class="btn-row">
         <button class="btn btn-sec" id="btnShareText" type="button">📤 Отправить текстом</button>
+        <button class="btn btn-sec" id="btnCopyText" type="button">Копировать текстом</button>
       </div>
       <button class="btn btn-sec hidden" id="btnSharePhotos" type="button" style="margin-top: 8px;">📷 Отправить фото</button>
       <div class="btn-row">
         <button class="btn btn-sec" id="btnExportPdf" type="button">Скачать PDF</button>
-        <button class="btn btn-sec" id="btnCopyText" type="button">Копировать текстом</button>
+        <button class="btn btn-sec" id="btnDownloadJson" type="button">Скачать JSON</button>
       </div>
       <div class="btn-row">
         <button class="btn btn-sec" id="btnArchiveOrder" type="button">В архив</button>
@@ -866,10 +870,13 @@
         <textarea id="readyViewCommentInput" rows="2" placeholder="Добавить или изменить комментарий..."></textarea>
       </div>
       <div id="readyViewPhotos" class="photos-grid" style="margin-bottom:8px;"></div>
-      <div class="btn-row-3" style="margin-top:6px;">
-        <button class="btn btn-sec" id="btnRvPdf" type="button">📄 PDF</button>
-        <button class="btn btn-sec" id="btnRvCsv" type="button">📊 CSV</button>
-        <button class="btn btn-sec" id="btnRvTxt" type="button">📤 Текст</button>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn btn-sec" id="btnRvPdf" type="button" style="padding:9px 6px; font-size:12px;">📄 PDF</button>
+        <button class="btn btn-sec" id="btnRvJson" type="button" style="padding:9px 6px; font-size:12px;">📦 JSON 1С</button>
+      </div>
+      <div class="btn-row" style="margin-top:6px;">
+        <button class="btn btn-sec" id="btnRvCsv" type="button" style="padding:9px 6px; font-size:12px;">📊 CSV</button>
+        <button class="btn btn-sec" id="btnRvTxt" type="button" style="padding:9px 6px; font-size:12px;">📤 Текст</button>
       </div>
       <button class="btn btn-sec hidden" id="btnRvPhotos" type="button" style="margin-top:6px; padding:8px; font-size:12px;">📷 Отправить фото</button>
       <div class="btn-row" style="margin-top:10px;">
@@ -942,7 +949,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v38</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v39</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1013,6 +1020,7 @@
       <div class="modal-sub" id="shareModalSub">Выберите формат для отправки (WhatsApp, Telegram...)</div>
       <div class="list" style="margin-top:10px;">
         <button class="btn" id="btnSharePdf" type="button">📄 Отправить PDF через...</button>
+        <button class="btn btn-sec" id="btnShareJsonModal" type="button">📦 Отправить JSON для 1С через...</button>
         <button class="btn btn-sec" id="btnShareCsv" type="button">📊 Отправить таблицу (.csv) через...</button>
       </div>
       <div class="hint-text" id="shareModalHint" style="margin-top:8px;">Нажмите «Отправить PDF через...», чтобы выбрать WhatsApp, Telegram или другое приложение.</div>
@@ -1023,7 +1031,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v38</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v39</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1191,7 +1199,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v38';
+  const APP_VERSION = 'v39';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1347,9 +1355,11 @@
     if (existing) {
       existing.qty = Number(existing.qty || 0) + numQty;
       if (numPrice > 0) existing.price = numPrice;
+      if (!existing.barcode && prod?.barcode) existing.barcode = prod.barcode;
     } else {
       draft.items.push({
         name,
+        barcode: prod ? (prod.barcode || '') : '',
         qty: numQty,
         price: numPrice > 0 ? numPrice : undefined,
         stock: prod ? prod.stock : undefined,
@@ -1490,10 +1500,12 @@
   async function quickAddPrevItem(product, qty) {
     const draft = getActiveDraft();
     const existing = draft.items.find(i => i.name === product.name);
+    const lp = getClientLastPrice(draft.client, product);
     if (existing) {
       existing.qty = qty;
+      if (!existing.barcode && product.barcode) existing.barcode = product.barcode;
+      if (!(existing.price > 0) && lp > 0) existing.price = lp;
     } else {
-      const lp = getClientLastPrice(draft.client, product);
       draft.items.push({
         name: product.name,
         barcode: product.barcode || '',
@@ -2015,7 +2027,7 @@
     } else {
       const idx = draft.items.findIndex(i => i.name === editingProduct.name);
       const priceVal = Number(String($('qtyPriceInput').value || '').replace(',', '.'));
-      const entry = { name: editingProduct.name, qty, price: priceVal > 0 ? priceVal : undefined, stock: editingProduct.stock, comment };
+      const entry = { name: editingProduct.name, barcode: editingProduct.barcode || '', qty, price: priceVal > 0 ? priceVal : undefined, stock: editingProduct.stock, comment };
       if (idx >= 0) draft.items[idx] = entry;
       else draft.items.push(entry);
     }
@@ -2221,7 +2233,9 @@
     const now = new Date();
     const dd = String(now.getDate()).padStart(2, '0');
     const mm = String(now.getMonth() + 1).padStart(2, '0');
-    return `Заявка_${safeClient}_${dd}-${mm}.${ext}`;
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mi = String(now.getMinutes()).padStart(2, '0');
+    return `Заявка_${safeClient}_${dd}-${mm}_${hh}-${mi}.${ext}`;
   }
 
   function buildPdfBlob(order) {
@@ -2370,24 +2384,147 @@
     return lines.join('\n');
   }
 
+  const CP1251_SPECIAL = {
+    0x00A0:0xA0,0x00A4:0xA4,0x00A6:0xA6,0x00A7:0xA7,0x00A9:0xA9,0x00AB:0xAB,0x00AC:0xAC,0x00AD:0xAD,
+    0x00AE:0xAE,0x00B0:0xB0,0x00B1:0xB1,0x00B5:0xB5,0x00B6:0xB6,0x00B7:0xB7,0x00BB:0xBB,
+    0x0401:0xA8,0x0402:0x80,0x0403:0x81,0x0404:0xAA,0x0405:0xBD,0x0406:0xB2,0x0407:0xAF,0x0408:0xA3,
+    0x0409:0x8A,0x040A:0x8C,0x040B:0x8E,0x040C:0x8D,0x040E:0xA1,0x040F:0x8F,
+    0x0451:0xB8,0x0452:0x90,0x0453:0x83,0x0454:0xBA,0x0455:0xBE,0x0456:0xB3,0x0457:0xBF,0x0458:0xBC,
+    0x0459:0x9A,0x045A:0x9C,0x045B:0x9E,0x045C:0x9D,0x045E:0xA2,0x045F:0x9F,0x0490:0xA5,0x0491:0xB4,
+    0x2013:0x96,0x2014:0x97,0x2018:0x91,0x2019:0x92,0x201A:0x82,0x201C:0x93,0x201D:0x94,0x201E:0x84,
+    0x2020:0x86,0x2021:0x87,0x2022:0x95,0x2026:0x85,0x2030:0x89,0x2039:0x8B,0x203A:0x9B,0x20AC:0x88,
+    0x2116:0xB9,0x2122:0x99
+  };
+
+  function encodeWindows1251(str) {
+    const clean = String(str ?? '').replace(/₽/g, 'р.').replace(/×/g, 'x');
+    const out = new Uint8Array(clean.length);
+    for (let i = 0; i < clean.length; i++) {
+      const code = clean.charCodeAt(i);
+      if (code < 0x80) {
+        out[i] = code;
+      } else if (code >= 0x0410 && code <= 0x044F) {
+        out[i] = code - 0x0350;
+      } else if (CP1251_SPECIAL[code] !== undefined) {
+        out[i] = CP1251_SPECIAL[code];
+      } else {
+        out[i] = 0x3F; // '?'
+      }
+    }
+    return out;
+  }
+
+  function resolveItemBarcode(item) {
+    if (item && item.barcode) return String(item.barcode).trim();
+    const prod = item && item.name ? findProductByName(item.name) : null;
+    return prod && prod.barcode ? String(prod.barcode).trim() : '';
+  }
+
+  function formatCsvNum(val, decimals = 3) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return '';
+    const k = Math.pow(10, decimals);
+    return String(Math.round(n * k) / k).replace('.', ',');
+  }
+
   function buildCsvFile(order, mimeType = 'text/csv') {
-    const hasComments = order.items.some(i => i.comment);
-    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const escStr = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = [
-      [order.client || 'Клиент', ''],
-      hasComments ? ['Наименование', 'Количество', 'Комментарий'] : ['Наименование', 'Количество']
+      [escStr(order.client || 'Клиент'), '', '', '', '', ''],
+      ['Наименование', 'Штрихкод', 'Количество', 'Цена', 'Сумма', 'Комментарий'].map(escStr)
     ];
-    order.items.forEach(i => {
-      rows.push(hasComments ? [i.name, i.qty, i.comment || ''] : [i.name, i.qty]);
+    (order.items || []).forEach(i => {
+      const qty = Number(i.qty || 0);
+      const price = Number(i.price || 0) > 0 ? Number(i.price) : 0;
+      const sum = price > 0 ? Math.round(qty * price * 100) / 100 : 0;
+      rows.push([
+        escStr(i.name),
+        escStr(resolveItemBarcode(i)),
+        formatCsvNum(qty, 3),
+        price > 0 ? formatCsvNum(price, 2) : '',
+        sum > 0 ? formatCsvNum(sum, 2) : '',
+        escStr(i.comment || '')
+      ]);
     });
     if (order.comment) {
-      rows.push(['', '']);
-      rows.push(['Комментарий:', order.comment]);
+      rows.push(['', '', '', '', '', '']);
+      rows.push([escStr('Комментарий:'), escStr(order.comment), '', '', '', '']);
     }
-    const csv = '\uFEFF' + rows.map(r => r.map(esc).join(';')).join('\r\n');
-    const bytes = new TextEncoder().encode(csv);
+    const csv = rows.map(r => r.join(';')).join('\r\n') + '\r\n';
+    const bytes = encodeWindows1251(csv);
     const csvName = makeOrderFilename(order, 'csv');
     return new File([bytes], csvName, { type: mimeType });
+  }
+
+  function buildOrderJsonFile(order, mimeType = 'application/json') {
+    const now = new Date();
+    const payload = {
+      format: 'orders-1c-pwa-order',
+      version: 1,
+      id: String(order.id || uid()),
+      client: String(order.client || ''),
+      date: now.toISOString(),
+      dateStr: now.toLocaleString('ru-RU'),
+      author: authState.role === 'admin' ? 'Админ' : String(authState.login || ''),
+      comment: String(order.comment || ''),
+      items: (order.items || []).map(i => ({
+        name: String(i.name || ''),
+        barcode: resolveItemBarcode(i),
+        qty: Number(i.qty || 0),
+        price: Number(i.price || 0) > 0 ? Math.round(Number(i.price) * 100) / 100 : 0,
+        comment: String(i.comment || '')
+      }))
+    };
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const bytes = new TextEncoder().encode(jsonStr);
+    const jsonName = makeOrderFilename(order, 'json');
+    return new File([bytes], jsonName, { type: mimeType });
+  }
+
+  function triggerFileDownload(file, message) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url; a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    if (message) toast(message);
+  }
+
+  function downloadOrderJson(targetOrder) {
+    const order = targetOrder || getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+    const jsonFile = buildOrderJsonFile(order, 'application/json');
+    triggerFileDownload(jsonFile, 'JSON для 1С сохранён');
+  }
+
+  async function shareOrderJson(targetOrder) {
+    const order = targetOrder || getActiveDraft();
+    if (!order.items.length) return toast('Заявка пуста');
+
+    let jsonFile = buildOrderJsonFile(order, 'application/json');
+    if (navigator.canShare && !navigator.canShare({ files: [jsonFile] })) {
+      const altJson = buildOrderJsonFile(order, 'text/plain');
+      if (navigator.canShare({ files: [altJson] })) {
+        jsonFile = altJson;
+      } else {
+        return triggerFileDownload(jsonFile, 'Отправка недоступна — JSON сохранён на телефон');
+      }
+    }
+
+    if (!navigator.share) {
+      return triggerFileDownload(jsonFile, 'JSON для 1С сохранён на телефон');
+    }
+
+    try {
+      await navigator.share({
+        files: [jsonFile],
+        title: jsonFile.name,
+        text: `Заявка для 1С: ${order.client}`
+      });
+      $('shareModal').classList.remove('open');
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+      triggerFileDownload(jsonFile, 'Не удалось поделиться — JSON сохранён на телефон');
+    }
   }
 
   function openShareModal(order, hintText) {
@@ -2501,7 +2638,11 @@
     let csvFile = buildCsvFile(order, 'text/csv');
     if (navigator.canShare && !navigator.canShare({ files: [csvFile] })) {
       const altCsv = buildCsvFile(order, 'text/plain');
-      if (navigator.canShare({ files: [altCsv] })) csvFile = altCsv;
+      if (navigator.canShare({ files: [altCsv] })) {
+        csvFile = altCsv;
+      } else {
+        return triggerFileDownload(csvFile, 'Отправка недоступна — CSV сохранён на телефон');
+      }
     }
 
     if (!navigator.share) {
@@ -2525,6 +2666,9 @@
     }
   }
 
+  $('btnShareJson').onclick = () => shareOrderJson(getActiveDraft());
+  $('btnShareJsonModal').onclick = () => shareOrderJson(getActiveDraft());
+  $('btnDownloadJson').onclick = () => downloadOrderJson(getActiveDraft());
   $('btnShareCsv').onclick = () => shareOrderCsv(getActiveDraft());
   $('btnShareCsvDirect').onclick = () => shareOrderCsv(getActiveDraft());
 
@@ -2673,6 +2817,7 @@
     if (e.target === $('readyViewModal')) $('readyViewModal').classList.remove('open');
   });
   $('btnRvPdf').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderPdf(readyOrders[viewingReadyIdx]); };
+  $('btnRvJson').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderJson(readyOrders[viewingReadyIdx]); };
   $('btnRvCsv').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderCsv(readyOrders[viewingReadyIdx]); };
   $('btnRvTxt').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderText(readyOrders[viewingReadyIdx]); };
   $('btnRvPhotos').onclick = () => { if (readyOrders[viewingReadyIdx]) shareOrderPhotos(readyOrders[viewingReadyIdx]); };
@@ -2711,10 +2856,13 @@
           <button class="btn btn-r-open" type="button" style="padding:9px 8px; font-size:13px;">👁 Открыть</button>
           <button class="btn btn-sec btn-r-edit" type="button" style="padding:9px 8px; font-size:13px;">✏️ Изменить</button>
         </div>
-        <div class="btn-row-3">
-          <button class="btn btn-sec btn-r-pdf" type="button">📄 PDF</button>
-          <button class="btn btn-sec btn-r-csv" type="button">📊 CSV</button>
-          <button class="btn btn-sec btn-r-txt" type="button">📤 Текст</button>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-sec btn-r-pdf" type="button" style="padding:9px 6px; font-size:12px;">📄 PDF</button>
+          <button class="btn btn-sec btn-r-json" type="button" style="padding:9px 6px; font-size:12px;">📦 JSON 1С</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-sec btn-r-csv" type="button" style="padding:9px 6px; font-size:12px;">📊 CSV</button>
+          <button class="btn btn-sec btn-r-txt" type="button" style="padding:9px 6px; font-size:12px;">📤 Текст</button>
         </div>
         ${r.photos?.length ? `<button class="btn btn-sec btn-r-photos" type="button" style="margin-top:6px; padding:8px; font-size:12px;">📷 Отправить фото (${r.photos.length})</button>` : ''}
         <div class="btn-row" style="margin-top:6px;">
@@ -2727,6 +2875,7 @@
       card.querySelector('.btn-r-open').onclick = () => openReadyViewModal(idx);
       card.querySelector('.btn-r-edit').onclick = () => editReadyOrderByIdx(idx);
       card.querySelector('.btn-r-pdf').onclick = () => shareOrderPdf(r);
+      card.querySelector('.btn-r-json').onclick = () => shareOrderJson(r);
       card.querySelector('.btn-r-csv').onclick = () => shareOrderCsv(r);
       card.querySelector('.btn-r-txt').onclick = () => shareOrderText(r);
       const btnPh = card.querySelector('.btn-r-photos');
@@ -3795,14 +3944,16 @@
 
     const actions = $('histViewActions');
     actions.innerHTML = `
+      <button class="btn btn-sec" id="hvBtnJson">JSON 1С</button>
       <button class="btn btn-sec" id="hvBtnPdf">PDF</button>
-      <button class="btn btn-sec" id="hvBtnText">Текст</button>
       <button class="btn btn-sec" id="hvBtnCsv">CSV</button>
+      <button class="btn btn-sec" id="hvBtnText">Текст</button>
       <button class="btn btn-sec hist-btn-icon" id="hvBtnDel" title="Удалить">🗑</button>
     `;
+    $('hvBtnJson').onclick = () => shareOrderJson(h);
     $('hvBtnPdf').onclick = () => downloadPdf(h);
-    $('hvBtnText').onclick = () => shareOrderText(h);
     $('hvBtnCsv').onclick = () => shareOrderCsv(h);
+    $('hvBtnText').onclick = () => shareOrderText(h);
     $('hvBtnDel').onclick = async () => {
       if (!confirm(`Удалить заявку «${h.client}» из истории?`)) return;
       history.splice(idx, 1);
@@ -3890,6 +4041,7 @@
           <button class="btn btn-sec btn-pdf">PDF</button>
           <button class="btn btn-sec btn-share-text">Текст</button>
           <button class="btn btn-sec btn-share-csv">CSV</button>
+          <button class="btn btn-sec btn-share-json">JSON</button>
           <button class="btn btn-sec hist-btn-icon btn-del" title="Удалить">🗑</button>
         </div>
       `;
@@ -3960,6 +4112,7 @@
       card.querySelector('.btn-pdf').onclick = (e) => { e.stopPropagation(); downloadPdf(h); };
       card.querySelector('.btn-share-text').onclick = (e) => { e.stopPropagation(); shareOrderText(h); };
       card.querySelector('.btn-share-csv').onclick = (e) => { e.stopPropagation(); shareOrderCsv(h); };
+      card.querySelector('.btn-share-json').onclick = (e) => { e.stopPropagation(); shareOrderJson(h); };
       card.querySelector('.btn-del').onclick = (e) => { e.stopPropagation(); doDelete(); };
 
       wrap.appendChild(bg);
@@ -4925,12 +5078,17 @@
     for (const row of toAdd) {
       const prod = productsIndexed.find(p => p.name === row.selectedName);
       const existing = draft.items.find(i => i.name === row.selectedName);
+      const lp = prod ? getClientLastPrice(draft.client, prod) : null;
       if (existing) {
         existing.qty = Number(existing.qty) + Number(row.qty);
+        if (!existing.barcode && prod?.barcode) existing.barcode = prod.barcode;
+        if (!(existing.price > 0) && lp > 0) existing.price = lp;
       } else {
         draft.items.push({
           name: row.selectedName,
+          barcode: prod ? (prod.barcode || '') : '',
           qty: Number(row.qty),
+          price: lp > 0 ? lp : undefined,
           stock: prod ? prod.stock : 0,
           comment: ''
         });
