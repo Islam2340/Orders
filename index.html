@@ -1056,7 +1056,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v52</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v53</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1421,7 +1421,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v52</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v53</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1504,7 +1504,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v52</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v53</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1722,7 +1722,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v52';
+  const APP_VERSION = 'v53';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2010,6 +2010,7 @@
   }
 
   let paperA4Mode = false;
+  let currentPaperInvoiceData = null;
 
   function openPaperInvoiceModal(opts) {
     const clientName = String(opts?.clientName || 'Без клиента');
@@ -2037,14 +2038,20 @@
     const docDebt = (opts?.docDebt !== null && opts?.docDebt !== undefined) ? Number(opts.docDebt) : null;
 
     let stampHtml = '';
+    let stampText = '';
+    let stampType = '';
     let statusLine = '';
     if (docDebt !== null && totalSum > 0) {
       if (docDebt <= 0.009) {
         stampHtml = '<div class="paper-stamp">ОПЛАЧЕНО</div>';
+        stampText = 'ОПЛАЧЕНО';
+        stampType = 'paid';
         statusLine = 'Оплачено полностью в 1С';
       } else if (totalSum - docDebt > 0.009) {
         const paidIn1C = Math.round((totalSum - docDebt) * 100) / 100;
         stampHtml = '<div class="paper-stamp partial">ЧАСТИЧНО</div>';
+        stampText = 'ЧАСТИЧНО';
+        stampType = 'partial';
         statusLine = `Частично оплачено в 1С: опл. ${fmtPaperMoney(paidIn1C)} руб., долг ${fmtPaperMoney(docDebt)} руб.`;
       } else {
         statusLine = `Не оплачено (долг ${fmtPaperMoney(docDebt)} руб.)`;
@@ -2053,6 +2060,21 @@
 
     const headInfo = parsePaperDocHeading(docTitle, dateStr);
     $('paperToolbarTitle').textContent = headInfo.heading;
+
+    currentPaperInvoiceData = {
+      heading: headInfo.heading,
+      sub: headInfo.sub && headInfo.sub !== headInfo.heading ? headInfo.sub : '',
+      clientName,
+      statusLine,
+      stampText,
+      stampType,
+      normItems,
+      totalQty,
+      hasAnyPrice,
+      totalSum,
+      comment,
+      amountWords: hasAnyPrice ? amountToWordsRu(totalSum) : ''
+    };
 
     const rowsHtml = normItems.length
       ? normItems.map((it, idx) => `
@@ -2714,104 +2736,431 @@
 
   function makeSafePaperFilename(titleText) {
     const clean = String(titleText || 'Накладная')
-      .replace(/[\/:*?"<>|]+/g, '_')
+      .replace(/[\\/:*?"<>|]+/g, '_')
       .replace(/\s+/g, '_')
       .slice(0, 50);
     return `${clean || 'Накладная'}.png`;
   }
 
-  function cloneSheetForSnapshot(sheetEl, widthPx) {
-    const clone = sheetEl.cloneNode(true);
-    clone.classList.remove('a4-mode');
-    clone.style.width = `${widthPx}px`;
-    clone.style.minWidth = `${widthPx}px`;
-    clone.style.maxWidth = `${widthPx}px`;
-    clone.style.margin = '0';
-    clone.style.transform = 'none';
-    clone.style.willChange = 'auto';
-    clone.style.boxShadow = 'none';
-    clone.style.borderRadius = '0';
-    clone.style.padding = '22px 24px 28px';
-    clone.style.fontSize = '11.5px';
-    clone.style.lineHeight = '1.28';
-
-    const tbl = clone.querySelector('.paper-table');
-    if (tbl) {
-      tbl.style.fontSize = '11px';
-      tbl.style.lineHeight = '1.25';
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const raw = String(text || '');
+    if (!raw) return [''];
+    const paragraphs = raw.split(/\r?\n/);
+    const lines = [];
+    for (const para of paragraphs) {
+      if (!para) { lines.push(''); continue; }
+      const words = para.split(/\s+/);
+      let line = '';
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          line = test;
+        } else {
+          if (line) lines.push(line);
+          if (ctx.measureText(word).width <= maxWidth) {
+            line = word;
+          } else {
+            let part = '';
+            for (const ch of word) {
+              if (ctx.measureText(part + ch).width > maxWidth && part) {
+                lines.push(part);
+                part = ch;
+              } else {
+                part += ch;
+              }
+            }
+            line = part;
+          }
+        }
+      }
+      if (line) lines.push(line);
     }
-    clone.querySelectorAll('.paper-table th, .paper-table td').forEach(cell => {
-      cell.style.padding = '4px 6px';
+    return lines.length ? lines : [''];
+  }
+
+  function canvasToPngBlobSafe(canvas) {
+    return new Promise((resolve) => {
+      if (typeof canvas.toBlob === 'function') {
+        try {
+          canvas.toBlob((b) => {
+            if (b) return resolve(b);
+            try {
+              const dataUrl = canvas.toDataURL('image/png');
+              const bin = atob(dataUrl.split(',')[1]);
+              const arr = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+              resolve(new Blob([arr], { type: 'image/png' }));
+            } catch {
+              resolve(null);
+            }
+          }, 'image/png');
+          return;
+        } catch {}
+      }
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const bin = atob(dataUrl.split(',')[1]);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], { type: 'image/png' }));
+      } catch {
+        resolve(null);
+      }
     });
-    clone.querySelectorAll('.paper-qty-short').forEach(el => { el.style.display = 'none'; });
-    clone.querySelectorAll('.paper-qty-long').forEach(el => { el.style.display = 'inline'; });
-    clone.querySelectorAll('.paper-col-unit').forEach(el => { el.style.display = 'table-cell'; el.style.width = '38px'; });
-    clone.querySelectorAll('.paper-col-idx').forEach(el => { el.style.width = '28px'; });
-    clone.querySelectorAll('.paper-col-qty').forEach(el => { el.style.width = '54px'; });
-    clone.querySelectorAll('.paper-col-price').forEach(el => { el.style.width = '74px'; });
-    clone.querySelectorAll('.paper-col-sum').forEach(el => { el.style.width = '84px'; });
-    clone.querySelectorAll('.paper-doc-title').forEach(el => { el.style.fontSize = '17px'; });
-    clone.querySelectorAll('.paper-req-table').forEach(el => { el.style.fontSize = '12px'; });
-    clone.querySelectorAll('.paper-summary, .paper-words').forEach(el => { el.style.fontSize = '12px'; });
-    clone.querySelectorAll('.paper-signs').forEach(el => { el.style.fontSize = '11.5px'; });
-    return clone;
   }
 
   async function renderPaperSheetToPngBlob() {
-    const sheet = $('paperInvoiceSheet');
-    if (!sheet) return null;
+    const data = currentPaperInvoiceData;
+    if (!data) return null;
 
-    const widthPx = 740;
-    const host = document.createElement('div');
-    host.style.cssText = `position:fixed; left:-10000px; top:0; width:${widthPx}px; background:#ffffff; z-index:-1; pointer-events:none;`;
-    const clone = cloneSheetForSnapshot(sheet, widthPx);
-    host.appendChild(clone);
-    document.body.appendChild(host);
+    const FONT = 'Arial, "Helvetica Neue", Roboto, sans-serif';
+    const W = 900;
+    const PAD_X = 28;
+    const PAD_TOP = 26;
+    const PAD_BOT = 30;
+    const CW = W - PAD_X * 2; // 844
 
-    let heightPx = 0;
-    let xhtml = '';
-    try {
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-      heightPx = Math.max(200, Math.ceil(clone.scrollHeight || clone.getBoundingClientRect().height || 900));
-      const serializer = new XMLSerializer();
-      xhtml = serializer.serializeToString(clone);
-    } finally {
-      document.body.removeChild(host);
+    // Column widths: № | Товары | К-во | Цена | Сумма
+    const colIdxW = 42;
+    const colQtyW = 66;
+    const colPriceW = 104;
+    const colSumW = 118;
+    const colNameW = CW - colIdxW - colQtyW - colPriceW - colSumW; // 514
+
+    const mCanvas = document.createElement('canvas');
+    const mCtx = mCanvas.getContext('2d');
+
+    // Measure header
+    mCtx.font = `700 21px ${FONT}`;
+    const titleMaxW = data.stampText ? CW - 135 : CW;
+    const titleLines = wrapCanvasText(mCtx, data.heading, titleMaxW);
+    const titleLineH = 26;
+
+    mCtx.font = `400 12.5px ${FONT}`;
+    const subLines = data.sub ? wrapCanvasText(mCtx, data.sub, CW) : [];
+
+    mCtx.font = `700 14.5px ${FONT}`;
+    const clientLines = wrapCanvasText(mCtx, data.clientName, CW - 110);
+    mCtx.font = `400 14px ${FONT}`;
+    const statusLines = data.statusLine ? wrapCanvasText(mCtx, data.statusLine, CW - 110) : [];
+
+    // Measure table rows
+    const rowPadY = 5;
+    const nameFont = `400 13.5px ${FONT}`;
+    const noteFont = `italic 11.5px ${FONT}`;
+    const nameLineH = 17;
+    const noteLineH = 14;
+    const rowLayouts = data.normItems.map((it, idx) => {
+      mCtx.font = nameFont;
+      const nLines = wrapCanvasText(mCtx, it.name, colNameW - 12);
+      let cLines = [];
+      if (it.comment) {
+        mCtx.font = noteFont;
+        cLines = wrapCanvasText(mCtx, it.comment, colNameW - 12);
+      }
+      const contentH = nLines.length * nameLineH + (cLines.length ? cLines.length * noteLineH + 2 : 0);
+      const h = Math.max(24, contentH + rowPadY * 2);
+      return { it, idx, nLines, cLines, h };
+    });
+
+    const headerRowH = 28;
+    const totalRowH = data.normItems.length ? 28 : 0;
+    const emptyRowH = data.normItems.length ? 0 : 44;
+    const tableH = headerRowH + rowLayouts.reduce((s, r) => s + r.h, 0) + totalRowH + emptyRowH;
+
+    // Measure footer
+    const summaryText = data.hasAnyPrice
+      ? `Всего наименований ${data.normItems.length}, всего штук: ${fmtPaperQty(data.totalQty)}, на сумму ${fmtPaperMoney(data.totalSum)} руб.`
+      : `Всего наименований ${data.normItems.length}, всего штук: ${fmtPaperQty(data.totalQty)}.`;
+    mCtx.font = `400 14px ${FONT}`;
+    const sumLines = wrapCanvasText(mCtx, summaryText, CW);
+    mCtx.font = `700 14px ${FONT}`;
+    const wordLines = data.amountWords ? wrapCanvasText(mCtx, data.amountWords, CW) : [];
+
+    let commentLines = [];
+    if (data.comment) {
+      mCtx.font = `400 13px ${FONT}`;
+      commentLines = wrapCanvasText(mCtx, `Примечание: ${data.comment}`, CW - 20);
     }
 
-    const svgMarkup =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}">` +
-      `<foreignObject width="100%" height="100%">` +
-      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${widthPx}px;background:#ffffff;color:#111111;font-family:Arial,Helvetica,sans-serif;">` +
-      `${xhtml}` +
-      `</div>` +
-      `</foreignObject></svg>`;
+    // Total logical height
+    let totalH = PAD_TOP;
+    totalH += titleLines.length * titleLineH + 10; // title + underline
+    if (subLines.length) totalH += subLines.length * 16 + 6;
+    totalH += clientLines.length * 19 + 4;
+    if (statusLines.length) totalH += statusLines.length * 19 + 4;
+    totalH += 10; // gap before table
+    totalH += tableH;
+    totalH += 14; // gap after table
+    totalH += sumLines.length * 19;
+    if (wordLines.length) totalH += 4 + wordLines.length * 19;
+    if (commentLines.length) totalH += 10 + commentLines.length * 17 + 12;
+    totalH += 20; // divider
+    totalH += 34; // signatures
+    totalH += PAD_BOT;
 
-    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-    const svgUrl = URL.createObjectURL(svgBlob);
+    // Choose high-DPI scale safely within mobile GPU canvas limits
+    let scale = 2;
+    if (totalH * scale > 12000) scale = Math.max(1, Math.floor((12000 / totalH) * 10) / 10);
+    if (W * scale * totalH * scale > 28000000) {
+      scale = Math.max(1, Math.sqrt(28000000 / (W * totalH)));
+    }
 
-    try {
-      const img = await new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('SVG render failed'));
-        image.src = svgUrl;
-      });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(W * scale);
+    canvas.height = Math.ceil(totalH * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
 
-      const scale = Math.min(2, Math.max(1.25, window.devicePixelRatio || 1.5));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(widthPx * scale);
-      canvas.height = Math.ceil(heightPx * scale);
-      const ctx = canvas.getContext('2d');
+    // White sheet background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, totalH);
+    ctx.textBaseline = 'top';
+
+    // Optional stamp
+    if (data.stampText) {
+      ctx.save();
+      ctx.translate(W - PAD_X - 64, PAD_TOP + 22);
+      ctx.rotate(-6 * Math.PI / 180);
+      const stColor = data.stampType === 'partial' ? '#a66900' : '#2b7a38';
+      ctx.font = `800 13px ${FONT}`;
+      const tw = ctx.measureText(data.stampText).width;
+      const bw = tw + 18;
+      const bh = 24;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.strokeStyle = stColor;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.fillStyle = stColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(data.stampText, 0, 1);
+      ctx.restore();
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+    }
+
+    // Title
+    let y = PAD_TOP;
+    ctx.fillStyle = '#000000';
+    ctx.font = `700 21px ${FONT}`;
+    for (const ln of titleLines) {
+      ctx.fillText(ln, PAD_X, y);
+      y += titleLineH;
+    }
+    y += 4;
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(PAD_X, y, CW, 2);
+    y += 8;
+
+    // Subtitle
+    if (subLines.length) {
+      ctx.fillStyle = '#555555';
+      ctx.font = `400 12.5px ${FONT}`;
+      for (const ln of subLines) {
+        ctx.fillText(ln, PAD_X, y);
+        y += 16;
+      }
+      y += 4;
+    }
+
+    // Requisites
+    ctx.fillStyle = '#333333';
+    ctx.font = `400 14.5px ${FONT}`;
+    ctx.fillText('Покупатель:', PAD_X, y);
+    ctx.fillStyle = '#000000';
+    ctx.font = `700 14.5px ${FONT}`;
+    for (const ln of clientLines) {
+      ctx.fillText(ln, PAD_X + 106, y);
+      y += 19;
+    }
+    y += 2;
+
+    if (statusLines.length) {
+      ctx.fillStyle = '#333333';
+      ctx.font = `400 14px ${FONT}`;
+      ctx.fillText('Состояние:', PAD_X, y);
+      ctx.fillStyle = '#222222';
+      for (const ln of statusLines) {
+        ctx.fillText(ln, PAD_X + 106, y);
+        y += 19;
+      }
+      y += 2;
+    }
+
+    y += 10;
+    const tableTop = y;
+    const x0 = PAD_X;
+    const x1 = x0 + colIdxW;
+    const x2 = x1 + colNameW;
+    const x3 = x2 + colQtyW;
+    const x4 = x3 + colPriceW;
+    const x5 = x4 + colSumW;
+
+    // Header row fill & text
+    ctx.fillStyle = '#e4e4e4';
+    ctx.fillRect(x0, y, CW, headerRowH);
+    ctx.fillStyle = '#000000';
+    ctx.font = `700 13.5px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const hy = y + headerRowH / 2 + 0.5;
+    ctx.fillText('№', (x0 + x1) / 2, hy);
+    ctx.fillText('Товары (работы, услуги)', (x1 + x2) / 2, hy);
+    ctx.fillText('К-во', (x2 + x3) / 2, hy);
+    ctx.fillText('Цена', (x3 + x4) / 2, hy);
+    ctx.fillText('Сумма', (x4 + x5) / 2, hy);
+    y += headerRowH;
+
+    // Data rows
+    ctx.textBaseline = 'top';
+    if (!rowLayouts.length) {
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.scale(scale, scale);
-      ctx.drawImage(img, 0, 0);
+      ctx.fillRect(x0, y, CW, emptyRowH);
+      ctx.fillStyle = '#555555';
+      ctx.font = `400 13.5px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Состав накладной не загружен из 1С.', x0 + CW / 2, y + 14);
+      y += emptyRowH;
+    } else {
+      for (const r of rowLayouts) {
+        const isEven = (r.idx + 1) % 2 === 0;
+        ctx.fillStyle = isEven ? '#f1f1f1' : '#ffffff';
+        ctx.fillRect(x0, y, CW, r.h);
 
-      return await new Promise(resolve => canvas.toBlob(b => resolve(b), 'image/png', 0.95));
-    } finally {
-      URL.revokeObjectURL(svgUrl);
+        // Row bottom line
+        ctx.strokeStyle = '#333333';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x0, y + 0.5);
+        ctx.lineTo(x5, y + 0.5);
+        ctx.stroke();
+
+        // №
+        ctx.fillStyle = '#333333';
+        ctx.font = `400 13px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(String(r.idx + 1), (x0 + x1) / 2, y + rowPadY);
+
+        // Name & comment
+        ctx.fillStyle = '#111111';
+        ctx.font = nameFont;
+        ctx.textAlign = 'left';
+        let ty = y + rowPadY;
+        for (const ln of r.nLines) {
+          ctx.fillText(ln, x1 + 6, ty);
+          ty += nameLineH;
+        }
+        if (r.cLines.length) {
+          ty += 2;
+          ctx.fillStyle = '#555555';
+          ctx.font = noteFont;
+          for (const cln of r.cLines) {
+            ctx.fillText(cln, x1 + 6, ty);
+            ty += noteLineH;
+          }
+        }
+
+        // Qty, Price, Sum
+        ctx.fillStyle = '#111111';
+        ctx.font = `400 13.5px ${FONT}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(fmtPaperQty(r.it.qty), x3 - 6, y + rowPadY);
+        ctx.fillText(r.it.price > 0 ? fmtPaperMoney(r.it.price) : '—', x4 - 6, y + rowPadY);
+        ctx.font = `700 13.5px ${FONT}`;
+        ctx.fillText(r.it.sum > 0 ? fmtPaperMoney(r.it.sum) : '—', x5 - 6, y + rowPadY);
+
+        y += r.h;
+      }
+
+      // Total row
+      ctx.fillStyle = '#eaeaea';
+      ctx.fillRect(x0, y, CW, totalRowH);
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(x0, y, CW, 1.5);
+      ctx.fillStyle = '#000000';
+      ctx.font = `700 13.5px ${FONT}`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      const tty = y + totalRowH / 2 + 0.5;
+      ctx.fillText('Итого:', x2 - 6, tty);
+      ctx.fillText(fmtPaperQty(data.totalQty), x3 - 6, tty);
+      ctx.fillText(data.hasAnyPrice ? fmtPaperMoney(data.totalSum) : '—', x5 - 6, tty);
+      y += totalRowH;
     }
+
+    // Vertical grid lines
+    const tableBot = y;
+    const gridEndY = totalRowH ? tableBot - totalRowH : tableBot;
+    ctx.strokeStyle = '#333333';
+    ctx.lineWidth = 1;
+    for (const vx of [x1, x2, x3, x4]) {
+      ctx.beginPath();
+      ctx.moveTo(vx + 0.5, tableTop);
+      ctx.lineTo(vx + 0.5, vx === x1 ? gridEndY : tableBot);
+      ctx.stroke();
+    }
+
+    // Outer table border
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x0, tableTop, CW, tableBot - tableTop);
+
+    // Summary & amount in words
+    y = tableBot + 14;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#111111';
+    ctx.font = `400 14px ${FONT}`;
+    for (const ln of sumLines) {
+      ctx.fillText(ln, PAD_X, y);
+      y += 19;
+    }
+    if (wordLines.length) {
+      y += 4;
+      ctx.fillStyle = '#000000';
+      ctx.font = `700 14px ${FONT}`;
+      for (const ln of wordLines) {
+        ctx.fillText(ln, PAD_X, y);
+        y += 19;
+      }
+    }
+
+    // Comment box
+    if (commentLines.length) {
+      y += 10;
+      const boxH = commentLines.length * 17 + 12;
+      ctx.fillStyle = '#f7f7f7';
+      ctx.fillRect(PAD_X, y, CW, boxH);
+      ctx.fillStyle = '#777777';
+      ctx.fillRect(PAD_X, y, 4, boxH);
+      ctx.fillStyle = '#222222';
+      ctx.font = `400 13px ${FONT}`;
+      let cy = y + 6;
+      for (const ln of commentLines) {
+        ctx.fillText(ln, PAD_X + 12, cy);
+        cy += 17;
+      }
+      y += boxH;
+    }
+
+    // Divider & signatures
+    y += 16;
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(PAD_X, y, CW, 1.5);
+    y += 18;
+
+    ctx.fillStyle = '#111111';
+    ctx.font = `400 14px ${FONT}`;
+    const halfW = (CW - 28) / 2;
+    ctx.fillText('Отпустил', PAD_X, y);
+    ctx.fillRect(PAD_X + 74, y + 16, halfW - 74, 1);
+    const rightX = PAD_X + halfW + 28;
+    ctx.fillText('Получил', rightX, y);
+    ctx.fillRect(rightX + 68, y + 16, halfW - 68, 1);
+
+    return await canvasToPngBlobSafe(canvas);
   }
 
   $('btnPaperShareImg').onclick = async () => {
@@ -2826,25 +3175,24 @@
         toast('Не удалось сформировать фото бланка — используйте «Печать»');
         return;
       }
-      const titleText = $('paperToolbarTitle')?.textContent || 'Накладная';
+      const titleText = currentPaperInvoiceData?.heading || $('paperToolbarTitle')?.textContent || 'Накладная';
       const fileName = makeSafePaperFilename(titleText);
       const file = new File([blob], fileName, { type: 'image/png' });
 
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: titleText,
-            text: titleText
-          });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
+      if (navigator.share) {
+        const canFiles = !navigator.canShare || navigator.canShare({ files: [file] });
+        if (canFiles) {
+          try {
+            await navigator.share({ files: [file], title: titleText });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
         }
       }
       triggerFileDownload(file, 'Фото накладной сохранено (PNG)');
-    } catch {
-      toast('Не удалось поделиться фото — попробуйте «Печать»');
+    } catch (err) {
+      toast('Ошибка создания фото: ' + (err?.message || 'попробуйте «Печать»'));
     } finally {
       paperShareBusy = false;
       btn.textContent = prevText;
