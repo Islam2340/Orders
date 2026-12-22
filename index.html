@@ -1056,7 +1056,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v51</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v52</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1421,7 +1421,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v51</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v52</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1504,7 +1504,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v51</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v52</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1722,7 +1722,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v51';
+  const APP_VERSION = 'v52';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -4469,7 +4469,7 @@
     const o = getActiveDraft();
     if (!o.items.length) return toast('Заявка пуста');
     const copy = JSON.parse(JSON.stringify(o));
-    copy.items.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru', { numeric: true, sensitivity: 'base' }));
+    copy.items.sort(compareNamesEnFirst);
     readyOrders.unshift({
       ...copy,
       id: uid(),
@@ -6386,6 +6386,15 @@
     scheduleScrollTopUpdate();
   }
 
+  function compareNamesEnFirst(a, b) {
+    const an = String(a?.name ?? a ?? '').trim();
+    const bn = String(b?.name ?? b ?? '').trim();
+    const aEn = /^[A-Za-z0-9]/.test(an);
+    const bEn = /^[A-Za-z0-9]/.test(bn);
+    if (aEn !== bEn) return aEn ? -1 : 1;
+    return an.localeCompare(bn, aEn ? 'en' : 'ru', { numeric: true, sensitivity: 'base' });
+  }
+
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
@@ -6599,7 +6608,7 @@
   $('btnOrderSort').onclick = async () => {
     const draft = getActiveDraft();
     if (draft.items.length < 2) return toast('Нечего сортировать');
-    draft.items.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    draft.items.sort(compareNamesEnFirst);
     await saveDrafts();
     renderOrder();
     toast('Отсортировано по алфавиту');
