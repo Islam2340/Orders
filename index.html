@@ -1056,7 +1056,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v50</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v51</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1421,7 +1421,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v50</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v51</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1504,7 +1504,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v50</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v51</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1651,7 +1651,8 @@
       <div class="paper-toolbar-title" id="paperToolbarTitle">Бланк накладной</div>
       <div class="paper-toolbar-btns">
         <button type="button" class="paper-tb-btn" id="btnPaperMode" title="Переключить масштаб: по экрану / лист А4">А4</button>
-        <button type="button" class="paper-tb-btn" id="btnPaperPrint" title="Распечатать или сохранить в PDF">🖨 Печать</button>
+        <button type="button" class="paper-tb-btn" id="btnPaperShareImg" title="Поделиться бланком в виде картинки PNG">📤 Фото</button>
+        <button type="button" class="paper-tb-btn" id="btnPaperPrint" title="Распечатать или сохранить в PDF">🖨</button>
         <button type="button" class="paper-tb-btn" id="btnPaperClose" title="Закрыть">✕</button>
       </div>
     </div>
@@ -1721,7 +1722,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v50';
+  const APP_VERSION = 'v51';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2706,6 +2707,147 @@
       window.print();
     } catch {
       toast('Печать недоступна на этом устройстве');
+    }
+  };
+
+  let paperShareBusy = false;
+
+  function makeSafePaperFilename(titleText) {
+    const clean = String(titleText || 'Накладная')
+      .replace(/[\/:*?"<>|]+/g, '_')
+      .replace(/\s+/g, '_')
+      .slice(0, 50);
+    return `${clean || 'Накладная'}.png`;
+  }
+
+  function cloneSheetForSnapshot(sheetEl, widthPx) {
+    const clone = sheetEl.cloneNode(true);
+    clone.classList.remove('a4-mode');
+    clone.style.width = `${widthPx}px`;
+    clone.style.minWidth = `${widthPx}px`;
+    clone.style.maxWidth = `${widthPx}px`;
+    clone.style.margin = '0';
+    clone.style.transform = 'none';
+    clone.style.willChange = 'auto';
+    clone.style.boxShadow = 'none';
+    clone.style.borderRadius = '0';
+    clone.style.padding = '22px 24px 28px';
+    clone.style.fontSize = '11.5px';
+    clone.style.lineHeight = '1.28';
+
+    const tbl = clone.querySelector('.paper-table');
+    if (tbl) {
+      tbl.style.fontSize = '11px';
+      tbl.style.lineHeight = '1.25';
+    }
+    clone.querySelectorAll('.paper-table th, .paper-table td').forEach(cell => {
+      cell.style.padding = '4px 6px';
+    });
+    clone.querySelectorAll('.paper-qty-short').forEach(el => { el.style.display = 'none'; });
+    clone.querySelectorAll('.paper-qty-long').forEach(el => { el.style.display = 'inline'; });
+    clone.querySelectorAll('.paper-col-unit').forEach(el => { el.style.display = 'table-cell'; el.style.width = '38px'; });
+    clone.querySelectorAll('.paper-col-idx').forEach(el => { el.style.width = '28px'; });
+    clone.querySelectorAll('.paper-col-qty').forEach(el => { el.style.width = '54px'; });
+    clone.querySelectorAll('.paper-col-price').forEach(el => { el.style.width = '74px'; });
+    clone.querySelectorAll('.paper-col-sum').forEach(el => { el.style.width = '84px'; });
+    clone.querySelectorAll('.paper-doc-title').forEach(el => { el.style.fontSize = '17px'; });
+    clone.querySelectorAll('.paper-req-table').forEach(el => { el.style.fontSize = '12px'; });
+    clone.querySelectorAll('.paper-summary, .paper-words').forEach(el => { el.style.fontSize = '12px'; });
+    clone.querySelectorAll('.paper-signs').forEach(el => { el.style.fontSize = '11.5px'; });
+    return clone;
+  }
+
+  async function renderPaperSheetToPngBlob() {
+    const sheet = $('paperInvoiceSheet');
+    if (!sheet) return null;
+
+    const widthPx = 740;
+    const host = document.createElement('div');
+    host.style.cssText = `position:fixed; left:-10000px; top:0; width:${widthPx}px; background:#ffffff; z-index:-1; pointer-events:none;`;
+    const clone = cloneSheetForSnapshot(sheet, widthPx);
+    host.appendChild(clone);
+    document.body.appendChild(host);
+
+    let heightPx = 0;
+    let xhtml = '';
+    try {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      heightPx = Math.max(200, Math.ceil(clone.scrollHeight || clone.getBoundingClientRect().height || 900));
+      const serializer = new XMLSerializer();
+      xhtml = serializer.serializeToString(clone);
+    } finally {
+      document.body.removeChild(host);
+    }
+
+    const svgMarkup =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}">` +
+      `<foreignObject width="100%" height="100%">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${widthPx}px;background:#ffffff;color:#111111;font-family:Arial,Helvetica,sans-serif;">` +
+      `${xhtml}` +
+      `</div>` +
+      `</foreignObject></svg>`;
+
+    const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const svgUrl = URL.createObjectURL(svgBlob);
+
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('SVG render failed'));
+        image.src = svgUrl;
+      });
+
+      const scale = Math.min(2, Math.max(1.25, window.devicePixelRatio || 1.5));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(widthPx * scale);
+      canvas.height = Math.ceil(heightPx * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0);
+
+      return await new Promise(resolve => canvas.toBlob(b => resolve(b), 'image/png', 0.95));
+    } finally {
+      URL.revokeObjectURL(svgUrl);
+    }
+  }
+
+  $('btnPaperShareImg').onclick = async () => {
+    if (paperShareBusy) return;
+    paperShareBusy = true;
+    const btn = $('btnPaperShareImg');
+    const prevText = btn.textContent;
+    btn.textContent = '⏳';
+    try {
+      const blob = await renderPaperSheetToPngBlob();
+      if (!blob) {
+        toast('Не удалось сформировать фото бланка — используйте «Печать»');
+        return;
+      }
+      const titleText = $('paperToolbarTitle')?.textContent || 'Накладная';
+      const fileName = makeSafePaperFilename(titleText);
+      const file = new File([blob], fileName, { type: 'image/png' });
+
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: titleText,
+            text: titleText
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      triggerFileDownload(file, 'Фото накладной сохранено (PNG)');
+    } catch {
+      toast('Не удалось поделиться фото — попробуйте «Печать»');
+    } finally {
+      paperShareBusy = false;
+      btn.textContent = prevText;
     }
   };
 
