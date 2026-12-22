@@ -1029,13 +1029,34 @@
       width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex-shrink: 0;
     }
 
+  
+    .json-order-meta {
+      font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.4;
+    }
+    .json-order-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 48vh; overflow-y: auto; margin-bottom: 10px;
+    }
+    .json-order-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .json-order-num { font-size: 12px; color: var(--muted); min-width: 22px; font-weight: 600; }
+    .json-order-name { font-size: 13px; font-weight: 600; word-break: break-word; }
+    .json-order-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .json-order-qty { font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+    .json-order-purch { font-size: 11px; font-weight: 600; color: #4b7496; white-space: nowrap; }
+    [data-theme="dark"] .json-order-purch { color: #7db4e0; }
+    [data-theme="sepia"] .json-order-purch { color: #466c8a; }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v49</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v50</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1084,10 +1105,12 @@
   <section id="tabOrder" class="hidden">
     <div class="order-toolbar">
       <button class="btn" id="btnOrderAddItems" type="button">➕ Позиции</button>
-      <button class="btn btn-sec" id="btnOrderVoice" type="button">🎤 Голосом</button>
+      <button class="btn btn-sec" id="btnOrderVoice" type="button">🎤 Голос</button>
+      <button class="btn btn-sec" id="btnOrderOpenJson" type="button" title="Открыть и просмотреть заявку из JSON-файла">📥 JSON</button>
       <button class="icon-btn" id="btnOrderScan" type="button" title="Сканер штрихкода" aria-label="Сканер штрихкода"><svg class="scanner-ico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="6.5" y="7" width="1.6" height="10" rx="0.3" fill="currentColor" stroke="none"/><rect x="9.1" y="7" width="0.9" height="10" rx="0.2" fill="currentColor" stroke="none"/><rect x="11.0" y="7" width="1.9" height="10" rx="0.3" fill="currentColor" stroke="none"/><rect x="13.9" y="7" width="1.0" height="10" rx="0.2" fill="currentColor" stroke="none"/><rect x="15.9" y="7" width="1.6" height="10" rx="0.3" fill="currentColor" stroke="none"/><line x1="2.5" y1="12" x2="21.5" y2="12" stroke="var(--danger, #e05a4f)" stroke-width="1.8"/></svg></button>
       <button class="icon-btn" id="btnOrderSort" type="button" title="Сортировать по алфавиту">А-Я</button>
     </div>
+    <input type="file" id="orderJsonFileInput" accept=".json,application/json,text/plain" multiple class="hidden" />
     <div id="orderItemsList" class="list"></div>
 
     <div class="card" style="margin-top: 12px; cursor: default;">
@@ -1398,7 +1421,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v49</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v50</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1481,7 +1504,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v49</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v50</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1604,6 +1627,24 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="jsonOrderViewModal">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+      <h3 class="sheet-title" id="jsonOrderTitle" style="margin:0; font-size:15px;">Заявка из JSON</h3>
+      <button class="icon-btn" id="btnCloseJsonOrderView" style="height:32px; min-width:32px;">✕</button>
+    </div>
+    <div id="jsonOrderMeta" class="json-order-meta"></div>
+    <div id="jsonOrderItems" class="json-order-list"></div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn btn-sec" id="btnJsonOrderPaper" type="button">🖨 Бланк</button>
+      <button class="btn btn-sec" id="btnJsonOrderSaveReady" type="button">✅ В готовые</button>
+    </div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn" id="btnJsonOrderLoadDraft" type="button" style="grid-column: span 2;">📝 Загрузить в черновик</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop paper-modal-backdrop" id="paperInvoiceModal">
   <div class="paper-modal-shell">
     <div class="paper-toolbar">
@@ -1680,7 +1721,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v49';
+  const APP_VERSION = 'v50';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2391,6 +2432,235 @@
       resetPaperZoom();
     }
   };
+
+  let viewingImportedJsonOrder = null;
+
+  function parseImportedJsonOrder(text, fileName) {
+    let raw = JSON.parse(text);
+    if (raw && typeof raw === 'object' && !Array.isArray(raw) && raw.order && typeof raw.order === 'object') {
+      raw = raw.order;
+    }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error('Ожидался объект заявки JSON');
+    }
+    const rawItems = Array.isArray(raw.items)
+      ? raw.items
+      : (Array.isArray(raw.positions) ? raw.positions : (Array.isArray(raw.rows) ? raw.rows : []));
+    if (!rawItems.length) {
+      throw new Error('В файле нет списка товаров (items)');
+    }
+
+    const items = rawItems.map(it => {
+      if (Array.isArray(it)) {
+        const name = String(it[0] || '').trim();
+        const qty = Number(it[1] || 0) || 0;
+        const price = Number(it[2] || 0) || 0;
+        return { name, barcode: '', qty, price: price > 0 ? price : undefined, stock: 0, comment: '' };
+      }
+      const name = String(it.name || it.title || it.product || it.товар || '').trim();
+      const qty = Number(it.qty ?? it.quantity ?? it.count ?? it.количество ?? 0) || 0;
+      const priceNum = Number(it.price ?? it.цена ?? 0) || 0;
+      const barcode = String(it.barcode || it.sku || it.штрихкод || '').trim();
+      const comment = String(it.comment || it.note || it.примечание || '').trim();
+      const prod = productsIndexed.find(p => (barcode && p.barcode === barcode) || p.name === name);
+      return {
+        name: name || (prod ? prod.name : 'Без названия'),
+        barcode: barcode || (prod ? prod.barcode : ''),
+        qty,
+        price: priceNum > 0 ? priceNum : undefined,
+        stock: prod ? prod.stock : (Number(it.stock) || 0),
+        comment
+      };
+    }).filter(x => x.name || x.qty > 0);
+
+    if (!items.length) {
+      throw new Error('Не удалось распознать позиции заявки');
+    }
+
+    const client = String(raw.client || raw.customer || raw.partner || raw.клиент || fileName || 'Без клиента').trim() || 'Без клиента';
+    const author = String(raw.author || raw.manager || raw.rep || '').trim();
+    const dateStr = String(raw.dateStr || raw.date || raw.completedAt || raw.archivedAt || '').trim();
+    const comment = String(raw.comment || raw.note || raw.комментарий || '').trim();
+    const id = String(raw.id || uid()).trim();
+
+    return {
+      id,
+      client,
+      author,
+      dateStr,
+      comment,
+      photos: Array.isArray(raw.photos) ? raw.photos : [],
+      items,
+      sourceFile: fileName || ''
+    };
+  }
+
+  function openImportedJsonOrderModal(order) {
+    if (!order) return;
+    viewingImportedJsonOrder = order;
+    const totalQty = order.items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+    const totalSum = order.items.reduce((s, i) => s + (Number(i.price || 0) * (Number(i.qty) || 0)), 0);
+
+    $('jsonOrderTitle').textContent = order.client || 'Заявка из JSON';
+    const metaParts = [
+      `${order.items.length} поз. / ${totalQty} шт.`,
+      totalSum > 0 ? fmtMoney(totalSum) : '',
+      order.author ? `Отправил: ${order.author}` : '',
+      order.dateStr || '',
+      order.sourceFile ? `Файл: ${order.sourceFile}` : ''
+    ].filter(Boolean);
+    $('jsonOrderMeta').innerHTML = escapeHtml(metaParts.join(' · '))
+      + (order.comment ? `<div style="margin-top:4px; color:var(--text);">💬 ${escapeHtml(order.comment)}</div>` : '');
+
+    const box = $('jsonOrderItems');
+    box.innerHTML = '';
+    order.items.forEach((it, idx) => {
+      const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(it.name) : 0;
+      const lineSum = (Number(it.price || 0) > 0) ? (Number(it.price) * Number(it.qty || 0)) : 0;
+      const row = document.createElement('div');
+      row.className = 'json-order-row';
+      row.innerHTML = `
+        <div class="json-order-num">${idx + 1}.</div>
+        <div style="flex:1; min-width:0;">
+          <div class="json-order-name">${escapeHtml(it.name)}</div>
+          <div class="json-order-sub">
+            ${it.qty} шт.${it.price > 0 ? ` × ${fmtMoney(it.price)} = <b>${fmtMoney(lineSum)}</b>` : ''}
+            ${it.comment ? ` · 💬 ${escapeHtml(it.comment)}` : ''}
+          </div>
+        </div>
+        <div style="text-align:right; flex-shrink:0;">
+          <div class="json-order-qty">${it.qty} шт.</div>
+          ${pp > 0 ? `<div class="json-order-purch">Зак: ${fmtMoney(pp)}</div>` : ''}
+        </div>
+      `;
+      box.appendChild(row);
+    });
+
+    $('jsonOrderItems').scrollTop = 0;
+    $('jsonOrderViewModal').classList.add('open');
+    scheduleScrollTopUpdate();
+  }
+
+  async function importJsonFilesList(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const parsedList = [];
+    const errors = [];
+    for (const f of files) {
+      try {
+        const text = await f.text();
+        parsedList.push(parseImportedJsonOrder(text, f.name));
+      } catch (err) {
+        errors.push(`${f.name}: ${err?.message || 'ошибка JSON'}`);
+      }
+    }
+    if (errors.length) {
+      toast(errors[0]);
+    }
+    if (!parsedList.length) return;
+
+    if (parsedList.length === 1) {
+      openImportedJsonOrderModal(parsedList[0]);
+    } else {
+      for (const ord of parsedList) {
+        readyOrders.unshift({
+          ...JSON.parse(JSON.stringify(ord)),
+          id: uid(),
+          completedAt: ord.dateStr || new Date().toLocaleString('ru-RU'),
+          importedFromJson: true
+        });
+      }
+      await saveReadyOrders();
+      switchTab('tabReady');
+      toast(`Добавлено заявок в «Готовые»: ${parsedList.length}`);
+    }
+  }
+
+  $('btnOrderOpenJson').onclick = () => $('orderJsonFileInput').click();
+  $('orderJsonFileInput').addEventListener('change', async (e) => {
+    await importJsonFilesList(e.target.files);
+    e.target.value = '';
+  });
+
+  $('btnCloseJsonOrderView').onclick = () => $('jsonOrderViewModal').classList.remove('open');
+  $('jsonOrderViewModal').addEventListener('click', (e) => {
+    if (e.target === $('jsonOrderViewModal')) $('jsonOrderViewModal').classList.remove('open');
+  });
+
+  $('btnJsonOrderPaper').onclick = () => {
+    if (!viewingImportedJsonOrder) return;
+    const sum = viewingImportedJsonOrder.items.reduce((s, i) => s + (Number(i.price || 0) * (Number(i.qty) || 0)), 0);
+    openPaperInvoiceModal({
+      clientName: viewingImportedJsonOrder.client,
+      docTitle: viewingImportedJsonOrder.sourceFile || '',
+      dateStr: viewingImportedJsonOrder.dateStr || '',
+      items: viewingImportedJsonOrder.items,
+      docSum: sum,
+      docDebt: null,
+      comment: viewingImportedJsonOrder.comment || ''
+    });
+  };
+
+  $('btnJsonOrderSaveReady').onclick = async () => {
+    if (!viewingImportedJsonOrder) return;
+    const ord = viewingImportedJsonOrder;
+    readyOrders.unshift({
+      ...JSON.parse(JSON.stringify(ord)),
+      id: uid(),
+      completedAt: ord.dateStr || new Date().toLocaleString('ru-RU'),
+      importedFromJson: true
+    });
+    await saveReadyOrders();
+    $('jsonOrderViewModal').classList.remove('open');
+    switchTab('tabReady');
+    toast('Заявка сохранена в «Готовые»');
+  };
+
+  $('btnJsonOrderLoadDraft').onclick = async () => {
+    if (!viewingImportedJsonOrder) return;
+    const ord = viewingImportedJsonOrder;
+    const draft = getActiveDraft();
+    const hasItems = Array.isArray(draft.items) && draft.items.length > 0;
+    if (hasItems && !confirm(`Заменить текущий черновик (${draft.items.length} поз.) заявкой «${ord.client}»?`)) {
+      return;
+    }
+    draft.client = ord.client || 'Без клиента';
+    draft.items = ord.items.map(it => {
+      const prod = productsIndexed.find(p => (it.barcode && p.barcode === it.barcode) || p.name === it.name);
+      return {
+        name: it.name,
+        barcode: it.barcode || (prod ? prod.barcode : ''),
+        qty: Number(it.qty) || 1,
+        price: it.price > 0 ? Number(it.price) : undefined,
+        stock: prod ? prod.stock : (Number(it.stock) || 0),
+        comment: it.comment || ''
+      };
+    });
+    draft.comment = ord.comment || '';
+    draft.updatedAt = Date.now();
+    await saveDrafts();
+    $('jsonOrderViewModal').classList.remove('open');
+    switchTab('tabOrder');
+    updateHeader();
+    renderCatalog();
+    renderOrder();
+    toast(`Загружено в черновик: ${draft.client}`);
+  };
+
+  if ('launchQueue' in window && typeof launchQueue.setConsumer === 'function') {
+    launchQueue.setConsumer(async (launchParams) => {
+      const handles = launchParams?.files || [];
+      if (!handles.length) return;
+      const files = [];
+      for (const h of handles) {
+        try {
+          const f = await h.getFile();
+          if (f) files.push(f);
+        } catch {}
+      }
+      if (files.length) await importJsonFilesList(files);
+    });
+  }
 
   function openPaperFromOrder(order, dateOverride) {
     if (!order || !(order.items || []).length) {
@@ -5859,7 +6129,8 @@
     'histViewItems',
     'clientInvList',
     'invViewItems',
-    'paperInvoiceScroll'
+    'paperInvoiceScroll',
+    'jsonOrderItems'
   ];
   let scrollTopTarget = null;
   let scrollTopRaf = null;
