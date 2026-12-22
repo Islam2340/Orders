@@ -71,11 +71,17 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .client-btn {
-      flex: 1; text-align: left; background: var(--surface-2);
+      flex: 1; min-width: 0; text-align: left; background: var(--surface-2);
       border: 1px solid var(--border); border-radius: 10px;
-      padding: 8px 10px; color: var(--text); font-size: 14px; font-weight: 600;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      cursor: pointer;
+      padding: 6px 10px; color: var(--text); font-size: 14px; font-weight: 600;
+      line-height: 1.2; cursor: pointer;
+    }
+    #headerClientName {
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
     }
     .client-btn span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
     .icon-btn {
@@ -1087,13 +1093,70 @@
       font-variant-numeric: tabular-nums;
     }
 
+  
+    .settings-quick-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .settings-profile-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .settings-role-info { min-width: 0; flex: 1; }
+    .settings-role-sub { display: block; font-size: 11px; color: var(--muted); }
+    .settings-role-name {
+      display: block; font-size: 14px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .folder-card-right {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .folder-cnt-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 7px;
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--border); border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .chip-given-folders {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      cursor: pointer; white-space: nowrap;
+      user-select: none; -webkit-user-select: none;
+    }
+    .chip-given-folders.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .chip-oos-cnt {
+      font-size: 11.5px; font-weight: 600; color: var(--muted);
+      background: var(--surface-2); border: 1px dashed var(--border);
+      padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .card.is-oos {
+      opacity: 0.62;
+      border-style: dashed;
+      background: var(--surface);
+    }
+    .card.is-oos .prod-name {
+      color: var(--muted);
+    }
+    .card.is-oos .price-tag {
+      filter: saturate(0.65);
+    }
+    .oos-tag {
+      color: var(--muted); font-style: italic; font-weight: 600;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v55</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v56</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1111,10 +1174,7 @@
       <div id="headerClientName">Не выбран</div>
     </button>
     <button class="icon-btn" id="btnSyncCloud" title="Обновить базу из облака (GitHub)">☁️</button>
-    <button class="icon-btn" id="btnLoadBase" title="Загрузить базу с устройства">📂</button>
-    <button class="icon-btn" id="btnTheme" title="Сменить тему">◐</button>
-    <button class="role-pill" id="btnAuth" title="Пользователь и права">👤 Админ</button>
-    <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
+    <button class="icon-btn" id="btnSettings" title="Настройки, профиль, база и тема">⚙️</button>
     <button class="icon-btn" id="btnUpdateApp" title="Обновить приложение">🔄</button>
   </div>
   <div class="meta-bar">
@@ -1458,7 +1518,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v55</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v56</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1541,8 +1601,22 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v55</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v56</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
+    </div>
+
+    <div class="settings-quick-box">
+      <div class="settings-profile-row">
+        <div class="settings-role-info">
+          <span class="settings-role-sub">Профиль</span>
+          <span id="settingsRoleLabel" class="settings-role-name">👤 Админ</span>
+        </div>
+        <button class="btn btn-sec" id="btnAuth" type="button" style="width:auto; padding:7px 12px; font-size:12.5px;">Вход / права</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn btn-sec" id="btnLoadBase" type="button" style="padding:9px 8px; font-size:12.5px;">📂 Загрузить базу</button>
+        <button class="btn btn-sec" id="btnTheme" type="button" style="padding:9px 8px; font-size:12.5px;">◐ Тема: Сепия</button>
+      </div>
     </div>
 
     <label class="setting-toggle-row hidden" id="purchasePriceSettingWrap" for="settingShowPurchasePrice">
@@ -1550,6 +1624,7 @@
       <input type="checkbox" id="settingShowPurchasePrice" />
     </label>
 
+    <div id="voiceSettingsBlock">
     <label class="field-label" for="settingVoiceMode">Режим разбора голосового ввода</label>
     <select id="settingVoiceMode">
       <option value="local">Локальный парсер (бесплатно, офлайн)</option>
@@ -1583,6 +1658,8 @@
     </div>
 
     
+    </div>
+
     <div id="cloudSettingsBlock" style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
       <div style="font-size:14px; font-weight:700; margin-bottom:6px;">☁️ Облачная база (приватный GitHub)</div>
 
@@ -1763,6 +1840,7 @@
   let childFolders = new Map();
   let productsByFolder = new Map();
   let productsIndexed = [];
+  let oosIndexed = [];
 
   let drafts = [];
   let activeDraftId = null;
@@ -1774,7 +1852,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v55';
+  const APP_VERSION = 'v56';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1830,6 +1908,8 @@
   }
 
   let filterPrevOnly = false;
+  let givenGroupByFolders = false;
+  try { givenGroupByFolders = localStorage.getItem('orders1c_given_by_folders') === '1'; } catch {}
   let minStockFilter = null;
   let lastPrevFilterClient = '';
 
@@ -1873,16 +1953,28 @@
   }
 
   function getClientLastPrice(clientName, product) {
-    if (!base?.lp || !clientName || clientName === 'Без клиента' || !product) return null;
+    if (!clientName || clientName === 'Без клиента' || !product) return null;
+    if (product.isOos) {
+      if (base?.lp_oos && product.oosIdx !== undefined) {
+        const oosMap = base.lp_oos[clientName];
+        if (oosMap && oosMap[String(product.oosIdx)] !== undefined) {
+          return Number(oosMap[String(product.oosIdx)]);
+        }
+      }
+      if (Number(product.lastKnownPrice) > 0) return Number(product.lastKnownPrice);
+      return null;
+    }
+    if (!base?.lp) return Number(product.lastKnownPrice) > 0 ? Number(product.lastKnownPrice) : null;
     const map = base.lp[clientName];
-    if (!map) return null;
-    if (product.idx !== undefined && map[String(product.idx)] !== undefined) {
-      return Number(map[String(product.idx)]);
+    if (map) {
+      if (product.idx !== undefined && map[String(product.idx)] !== undefined) {
+        return Number(map[String(product.idx)]);
+      }
+      if (product.name && map[product.name] !== undefined) {
+        return Number(map[product.name]);
+      }
     }
-    if (product.name && map[product.name] !== undefined) {
-      return Number(map[product.name]);
-    }
-    return null;
+    return Number(product.lastKnownPrice) > 0 ? Number(product.lastKnownPrice) : null;
   }
 
   function getClientInvoices(clientName) {
@@ -3461,67 +3553,149 @@
     return map;
   }
 
-  function getClientGivenMatcher(clientName) {
-    if (!clientName || clientName === 'Без клиента') {
-      return { hasClient: false, lpMap: null, namesLower: new Set(), count: 0, match: () => false };
-    }
-    const lpMap = (base?.lp && base.lp[clientName]) ? base.lp[clientName] : null;
-    const namesLower = new Set();
+  function normalizeProdNameKey(name) {
+    return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
 
-    // 1. Non-numeric name keys in base.lp (fallback format)
+  function getClientGivenData(clientName) {
+    if (!clientName || clientName === 'Без клиента') {
+      return {
+        hasClient: false,
+        count: 0,
+        inStockCount: 0,
+        oosCount: 0,
+        allItems: [],
+        extraPriceMap: new Map()
+      };
+    }
+
+    const lpMap = (base?.lp && base.lp[clientName]) ? base.lp[clientName] : null;
+    const lpOosMap = (base?.lp_oos && base.lp_oos[clientName]) ? base.lp_oos[clientName] : null;
+    const baseNameSet = new Set();
+    const extraPriceMap = new Map(); // normalized name -> fallback last price
+    const matchedBaseIdx = new Set();
+
+    // Index lookup for real products in base.p
+    const baseByNormName = new Map();
+    for (const p of productsIndexed) {
+      const k = normalizeProdNameKey(p.name);
+      if (k && !baseByNormName.has(k)) baseByNormName.set(k, p);
+      if (lpMap && (lpMap[String(p.idx)] !== undefined || lpMap[p.name] !== undefined)) {
+        matchedBaseIdx.add(p.idx);
+      }
+    }
+
+    // Virtual OOS items keyed by normalized name
+    const oosMap = new Map();
+    const registerOosOrBase = (rawName, priceNum, oosMeta) => {
+      const cleanName = String(rawName || '').trim();
+      const k = normalizeProdNameKey(cleanName);
+      if (!k) return;
+      const pVal = Number(priceNum || 0);
+      if (pVal > 0 && !extraPriceMap.has(k)) {
+        extraPriceMap.set(k, pVal);
+      }
+      const inBase = baseByNormName.get(k);
+      if (inBase) {
+        matchedBaseIdx.add(inBase.idx);
+        baseNameSet.add(k);
+        return;
+      }
+      if (!oosMap.has(k)) {
+        oosMap.set(k, {
+          isOos: true,
+          oosIdx: oosMeta?.oosIdx,
+          name: cleanName,
+          nameLower: cleanName.toLowerCase(),
+          stock: 0,
+          folderId: oosMeta?.folderId || 0,
+          barcode: oosMeta?.barcode || '',
+          purchasePrice: Number(oosMeta?.purchasePrice) || 0,
+          lastKnownPrice: pVal > 0 ? pVal : 0
+        });
+      } else {
+        const cur = oosMap.get(k);
+        if (!(cur.lastKnownPrice > 0) && pVal > 0) cur.lastKnownPrice = pVal;
+        if (!cur.folderId && oosMeta?.folderId) cur.folderId = oosMeta.folderId;
+        if (!cur.barcode && oosMeta?.barcode) cur.barcode = oosMeta.barcode;
+        if (!(cur.purchasePrice > 0) && Number(oosMeta?.purchasePrice) > 0) {
+          cur.purchasePrice = Number(oosMeta.purchasePrice);
+        }
+        if (cur.oosIdx === undefined && oosMeta?.oosIdx !== undefined) cur.oosIdx = oosMeta.oosIdx;
+      }
+    };
+
+    // 1. Non-numeric keys in base.lp (legacy fallback format)
     if (lpMap) {
       for (const k of Object.keys(lpMap)) {
         if (!/^\d+$/.test(k)) {
-          const nk = k.trim().toLowerCase();
-          if (nk) namesLower.add(nk);
+          registerOosOrBase(k, lpMap[k], null);
         }
       }
     }
 
-    // 2. Last 5 invoices from 1C (base.inv) — catches zero-price rows too
+    // 2. Out-of-stock 360-day history exported by 1C v44 (base.oos + base.lp_oos)
+    if (lpOosMap && oosIndexed.length) {
+      for (const k of Object.keys(lpOosMap)) {
+        const oosIdx = Number(k);
+        const meta = Number.isInteger(oosIdx) ? oosIndexed[oosIdx] : null;
+        if (meta && meta.name) {
+          registerOosOrBase(meta.name, lpOosMap[k], meta);
+        }
+      }
+    }
+
+    // 3. Last 5 invoices from 1C (base.inv) — catches OOS items even with older 1C v43 export
     const invs = getClientInvoices(clientName);
     for (const inv of invs) {
       const items = Array.isArray(inv) ? (inv[3] || []) : (inv?.items || []);
       for (const it of items) {
-        const nm = String(Array.isArray(it) ? it[0] : (it?.name || '')).trim().toLowerCase();
-        if (nm) namesLower.add(nm);
+        const nm = Array.isArray(it) ? it[0] : it?.name;
+        const pr = Array.isArray(it) ? it[2] : it?.price;
+        registerOosOrBase(nm, pr, null);
       }
     }
 
-    // 3. Local PWA archived history
+    // 4. Local PWA archived history (newest first)
     for (const h of history) {
       if (h.client !== clientName) continue;
       for (const it of (h.items || [])) {
-        const nm = String(it?.name || '').trim().toLowerCase();
-        if (nm) namesLower.add(nm);
+        registerOosOrBase(it?.name, it?.price, { barcode: it?.barcode || '' });
       }
     }
 
-    // 4. Local PWA completed (ready) orders not yet exported back to 1C
+    // 5. Local PWA ready orders not yet exported back to 1C
     for (const r of readyOrders) {
       if (r.client !== clientName) continue;
       for (const it of (r.items || [])) {
-        const nm = String(it?.name || '').trim().toLowerCase();
-        if (nm) namesLower.add(nm);
+        registerOosOrBase(it?.name, it?.price, { barcode: it?.barcode || '' });
       }
     }
 
-    const match = (p) => {
-      if (!p) return false;
-      if (lpMap) {
-        if (p.idx !== undefined && lpMap[String(p.idx)] !== undefined) return true;
-        if (p.name && lpMap[p.name] !== undefined) return true;
-      }
-      const nl = (p.nameLower !== undefined ? p.nameLower : String(p.name || '').toLowerCase()).trim();
-      return !!(nl && namesLower.has(nl));
+    const allItems = [];
+    let inStockCount = 0;
+    let oosCount = 0;
+    for (const idx of matchedBaseIdx) {
+      const p = productsIndexed[idx];
+      if (!p) continue;
+      allItems.push(p);
+      if (Number(p.stock || 0) > 0) inStockCount++;
+      else oosCount++;
+    }
+    for (const vp of oosMap.values()) {
+      allItems.push(vp);
+      oosCount++;
+    }
+    allItems.sort(compareNamesEnFirst);
+
+    return {
+      hasClient: true,
+      count: allItems.length,
+      inStockCount,
+      oosCount,
+      allItems,
+      extraPriceMap
     };
-
-    let count = 0;
-    for (const p of productsIndexed) {
-      if (match(p)) count++;
-    }
-
-    return { hasClient: true, lpMap, namesLower, count, match };
   }
 
   async function quickAddPrevItem(product, qty) {
@@ -3571,6 +3745,7 @@
     childFolders.clear();
     productsByFolder.clear();
     productsIndexed = [];
+    oosIndexed = [];
     if (!base) return;
 
     (base.g || []).forEach(g => {
@@ -3602,6 +3777,19 @@
       productsIndexed.push(item);
       if (!productsByFolder.has(item.folderId)) productsByFolder.set(item.folderId, []);
       productsByFolder.get(item.folderId).push(item);
+    });
+
+    (base.oos || []).forEach((p, oosIdx) => {
+      oosIndexed.push({
+        oosIdx,
+        isOos: true,
+        name: String(p[0] || ''),
+        nameLower: String(p[0] || '').toLowerCase(),
+        stock: 0,
+        folderId: p[1] || 0,
+        barcode: p[2] ? String(p[2]) : '',
+        purchasePrice: Number(p[3]) || 0
+      });
     });
   }
 
@@ -3636,7 +3824,7 @@
     crumbs.innerHTML = '';
 
     if (!base) {
-      list.innerHTML = `<div class="empty">Нажмите 📂 сверху, чтобы загрузить файл базы (.json) из 1С.</div>`;
+      list.innerHTML = `<div class="empty">Откройте ⚙️ → «Загрузить базу» (или нажмите ☁️), чтобы загрузить файл базы (.json) из 1С.</div>`;
       return;
     }
 
@@ -3646,17 +3834,36 @@
       filterPrevOnly = false;
     }
     const prevMap = getClientPreviousItemsMap(draft.client);
-    const givenInfo = getClientGivenMatcher(draft.client);
+    const givenInfo = getClientGivenData(draft.client);
     if (!givenInfo.hasClient || givenInfo.count === 0) {
       filterPrevOnly = false;
     }
     const prevRow = $('prevFilterRow');
     const clientInvs = getClientInvoices(draft.client);
     if (prevRow) {
+      let chipsHtml = '';
       if (clientInvs.length > 0) {
+        chipsHtml += `<button type="button" class="chip-prev" id="btnOpenClientInvs">📄 Накладные (${clientInvs.length})</button>`;
+      }
+      if (filterPrevOnly) {
+        chipsHtml += `<button type="button" class="chip-given-folders ${givenGroupByFolders ? 'active' : ''}" id="btnToggleGivenFolders" aria-pressed="${givenGroupByFolders ? 'true' : 'false'}" title="Оставлять товары внутри папок или показать общим списком"><span class="crumb-chk-box" aria-hidden="true">${givenGroupByFolders ? '✓' : ''}</span><span>📁 В папках</span></button>`;
+        if (minStockFilter === null && givenInfo.oosCount > 0) {
+          chipsHtml += `<span class="chip-oos-cnt" title="Позиции, которых сейчас нет в наличии">Нет: ${givenInfo.oosCount}</span>`;
+        }
+      }
+      if (chipsHtml) {
         prevRow.classList.remove('hidden');
-        prevRow.innerHTML = `<button type="button" class="chip-prev" id="btnOpenClientInvs">📄 Накладные (${clientInvs.length})</button>`;
-        $('btnOpenClientInvs').onclick = () => openClientInvoicesModal(draft.client);
+        prevRow.innerHTML = chipsHtml;
+        if ($('btnOpenClientInvs')) {
+          $('btnOpenClientInvs').onclick = () => openClientInvoicesModal(draft.client);
+        }
+        if ($('btnToggleGivenFolders')) {
+          $('btnToggleGivenFolders').onclick = () => {
+            givenGroupByFolders = !givenGroupByFolders;
+            try { localStorage.setItem('orders1c_given_by_folders', givenGroupByFolders ? '1' : '0'); } catch {}
+            renderCatalog();
+          };
+        }
       } else {
         prevRow.classList.add('hidden');
         prevRow.innerHTML = '';
@@ -3842,12 +4049,12 @@
       const inFolderMatches = [];
       const otherMatches = [];
 
-      for (const p of productsIndexed) {
-        if (filterPrevOnly && !givenInfo.match(p)) continue;
+      const searchSource = filterPrevOnly ? givenInfo.allItems : productsIndexed;
+      for (const p of searchSource) {
         if (!passStock(p)) continue;
         let ok = true;
         for (const t of tokens) {
-          if (!p.nameLower.includes(t) && !p.barcode.includes(t)) { ok = false; break; }
+          if (!p.nameLower.includes(t) && !(p.barcode && p.barcode.includes(t))) { ok = false; break; }
         }
         if (!ok) continue;
         if (inFolderSet && inFolderSet.has(p.folderId)) {
@@ -3870,7 +4077,7 @@
           h1.className = 'search-section-title';
           h1.textContent = `В папке «${curFolderName}» (${inFolderMatches.length})`;
           list.appendChild(h1);
-          inFolderMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false, prevMap.get(p.name))));
+          inFolderMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false, prevMap.get(p.name), filterPrevOnly ? (givenInfo.extraPriceMap.get(normalizeProdNameKey(p.name)) || 0) : 0)));
         }
         if (otherMatches.length) {
           const h2 = document.createElement('div');
@@ -3878,32 +4085,70 @@
           h2.style.marginTop = inFolderMatches.length ? '10px' : '0';
           h2.textContent = `В других папках (${otherMatches.length})`;
           list.appendChild(h2);
-          otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
+          otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name), filterPrevOnly ? (givenInfo.extraPriceMap.get(normalizeProdNameKey(p.name)) || 0) : 0)));
         }
       } else {
-        otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
+        otherMatches.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name), filterPrevOnly ? (givenInfo.extraPriceMap.get(normalizeProdNameKey(p.name)) || 0) : 0)));
       }
       return;
     }
 
     appendCatalogBreadcrumbs(path);
 
+    const getExtraPrice = (p) => givenInfo.extraPriceMap.get(normalizeProdNameKey(p.name)) || 0;
+
     if (filterPrevOnly) {
+      const visibleGiven = givenInfo.allItems.filter(passStock);
+      if (givenGroupByFolders) {
+        const effFolderId = (p) => (p.folderId && folderMap.has(p.folderId)) ? p.folderId : 0;
+        const folderCounts = new Map();
+        for (const p of visibleGiven) {
+          let cur = effFolderId(p);
+          let guard = 0;
+          while (cur && folderMap.has(cur) && guard++ < 25) {
+            folderCounts.set(cur, (folderCounts.get(cur) || 0) + 1);
+            cur = folderMap.get(cur).parent || 0;
+          }
+        }
+        const subsGiven = (childFolders.get(currentFolderId) || []).filter(f => (folderCounts.get(f.id) || 0) > 0);
+        subsGiven.forEach(f => {
+          const card = document.createElement('div');
+          card.className = 'card folder-card';
+          card.innerHTML = `<span>📁 ${escapeHtml(f.name)}</span><span class="folder-card-right"><span class="folder-cnt-badge">${folderCounts.get(f.id)}</span><span style="color:var(--muted)">›</span></span>`;
+          card.onclick = () => { currentFolderId = f.id; renderCatalog(); };
+          list.appendChild(card);
+        });
+
+        const directProds = visibleGiven.filter(p => effFolderId(p) === currentFolderId);
+        if (subsGiven.length && directProds.length && currentFolderId === 0) {
+          const h = document.createElement('div');
+          h.className = 'search-section-title';
+          h.style.marginTop = '8px';
+          h.textContent = `Без папки / из прошлых накладных (${directProds.length})`;
+          list.appendChild(h);
+        }
+        directProds.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), false, prevMap.get(p.name), getExtraPrice(p))));
+
+        if (!subsGiven.length && !directProds.length) {
+          const msg = minStockFilter !== null
+            ? `Нет товаров клиента с остатком больше ${minStockFilter}`
+            : (currentFolderId ? 'В этой папке нет товаров, которые давали этому клиенту' : 'Товары для этого клиента не найдены');
+          list.innerHTML = `<div class="empty">${msg}</div>`;
+        }
+        return;
+      }
+
       const folderScope = currentFolderId ? getDescendantFolderIds(currentFolderId) : null;
-      const givenProducts = productsIndexed.filter(p => {
-        if (folderScope && !folderScope.has(p.folderId)) return false;
-        if (!givenInfo.match(p)) return false;
-        return passStock(p);
-      });
+      const givenProducts = visibleGiven.filter(p => !folderScope || folderScope.has(p.folderId));
       if (!givenProducts.length) {
         const msg = minStockFilter !== null
           ? `Нет товаров клиента с остатком больше ${minStockFilter}`
-          : (currentFolderId ? 'В этой папке нет товаров, которые давали этому клиенту' : 'Товары для этого клиента не найдены в текущей базе');
+          : (currentFolderId ? 'В этой папке нет товаров, которые давали этому клиенту' : 'Товары для этого клиента не найдены');
         list.innerHTML = `<div class="empty">${msg}</div>`;
         return;
       }
       const showFolderOnCard = currentFolderId === 0 || (childFolders.get(currentFolderId) || []).length > 0;
-      givenProducts.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), showFolderOnCard, prevMap.get(p.name))));
+      givenProducts.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), showFolderOnCard, prevMap.get(p.name), getExtraPrice(p))));
       return;
     }
 
@@ -3926,11 +4171,14 @@
     }
   }
 
-  function createProductCard(p, inOrderQty, showFolder, prevInfo) {
+  function createProductCard(p, inOrderQty, showFolder, prevInfo, extraPriceFallback = 0) {
     const card = document.createElement('div');
-    card.className = 'card';
+    const isOutOfStock = !!p.isOos || Number(p.stock || 0) <= 0;
+    card.className = 'card' + (isOutOfStock ? ' is-oos' : '');
     const folderName = showFolder && folderMap.has(p.folderId) ? folderMap.get(p.folderId).name : '';
     const overStock = inOrderQty && inOrderQty > p.stock;
+    const lpRaw = getClientLastPrice(getActiveDraft().client, p);
+    const lp = lpRaw > 0 ? lpRaw : (Number(extraPriceFallback) > 0 ? Number(extraPriceFallback) : 0);
     const prevBadgeHtml = prevInfo
       ? `<div class="prev-buy-badge" title="Нажмите, чтобы добавить ${prevInfo.qty} шт.">🕒 Брал${prevInfo.date ? ' ' + prevInfo.date : ''}: ${prevInfo.qty} шт.</div>`
       : '';
@@ -3941,8 +4189,8 @@
       </div>
       <div class="prod-sub prod-sub-row">
         <span class="prod-sub-left">
-          <span>Остаток: <b>${p.stock}</b></span>
-          ${(() => { const lp = getClientLastPrice(getActiveDraft().client, p); return lp > 0 ? `<span class="price-tag">🏷 ${fmtMoney(lp)}</span>` : ''; })()}
+          ${isOutOfStock ? '<span class="oos-tag">Нет в наличии</span>' : `<span>Остаток: <b>${p.stock}</b></span>`}
+          ${lp > 0 ? `<span class="price-tag">🏷 ${fmtMoney(lp)}</span>` : ''}
           ${folderName ? `<span>📁 ${escapeHtml(folderName)}</span>` : ''}
         </span>
         ${(() => { const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(p) : 0; return pp > 0 ? `<span class="purch-price-tag">${fmtMoney(pp)}</span>` : ''; })()}
@@ -4167,7 +4415,7 @@
     editingOriginalItem = existing ? { ...existing } : null;
 
     $('qtyModalNameText').textContent = product.name;
-    $('qtyModalStock').textContent = `Остаток в 1С: ${product.stock}`;
+    $('qtyModalStock').textContent = (product.isOos || Number(product.stock || 0) <= 0) ? 'Нет в наличии (0)' : `Остаток в 1С: ${product.stock}`;
     const ppEl = $('qtyModalPurch');
     if (ppEl) {
       const ppVal = shouldShowPurchasePrice() ? getProductPurchasePrice(product) : 0;
@@ -5607,8 +5855,8 @@
 
   function applyRolePermissions() {
     const perms = getCurrentUserPermissions();
-    const pill = $('btnAuth');
-    pill.textContent = authState.role === 'admin' ? '👤 Админ' : `👤 ${authState.login}`;
+    const roleLbl = $('settingsRoleLabel');
+    if (roleLbl) roleLbl.textContent = authState.role === 'admin' ? '👤 Админ' : `👤 ${authState.login}`;
     $('authCurrentBadge').textContent = authState.role === 'admin' ? 'Админ' : authState.login;
 
     const tabMap = {
@@ -5631,7 +5879,7 @@
     }
 
     const isAdmin = authState.role === 'admin';
-    $('btnSettings').classList.toggle('hidden', !isAdmin && !perms.canSettings && !perms.canSeePurchasePrice);
+    $('btnSettings').classList.remove('hidden');
     $('btnDebtReportClear').classList.toggle('hidden', !isAdmin && !perms.canClearPay);
     $('btnDebtFilter').classList.toggle('hidden', !isAdmin && Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0);
 
@@ -5859,12 +6107,17 @@
     const isAdmin = authState.role === 'admin';
     const perms = getCurrentUserPermissions();
     const canEditSettings = isAdmin || !!perms.canSettings;
+    const canPP = canUserSeePurchasePrice();
+    const voiceBlock = $('voiceSettingsBlock');
+    if (voiceBlock) voiceBlock.classList.toggle('hidden', !canEditSettings);
     const cloudBlock = $('cloudSettingsBlock');
     if (cloudBlock) cloudBlock.classList.toggle('hidden', !canEditSettings);
     const adminFields = $('cloudAdminOnlyFields');
     if (adminFields) adminFields.classList.toggle('hidden', !isAdmin);
     const tokenWrap = $('cloudTokenFieldWrap');
     if (tokenWrap) tokenWrap.classList.toggle('hidden', !canEditSettings);
+    const saveBtn = $('btnSaveSettings');
+    if (saveBtn) saveBtn.classList.toggle('hidden', !canEditSettings && !canPP);
   }
 
   function showAuthGate(show) {
@@ -5962,6 +6215,7 @@
   };
 
   $('btnAuth').onclick = () => {
+    $('settingsModal').classList.remove('open');
     $('authLoginInput').value = '';
     $('authPassInput').value = '';
     const isAdmin = authState.role === 'admin';
@@ -6799,6 +7053,7 @@
       indexBase();
       updateHeader();
       renderCatalog();
+      $('settingsModal').classList.remove('open');
       toast(`База загружена: ${productsIndexed.length} поз.`);
     } catch {
       toast('Ошибка чтения JSON-файла');
@@ -6807,10 +7062,17 @@
   });
 
   // === Theme & Tabs ===
+  const THEME_LABELS = { sepia: 'Сепия', light: 'Светлая', dark: 'Тёмная' };
+  function updateThemeButtonLabel() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'sepia';
+    const btn = $('btnTheme');
+    if (btn) btn.textContent = `◐ Тема: ${THEME_LABELS[cur] || cur}`;
+  }
   $('btnTheme').onclick = async () => {
     const cur = document.documentElement.getAttribute('data-theme') || 'sepia';
     const next = themes[(themes.indexOf(cur) + 1) % themes.length];
     document.documentElement.setAttribute('data-theme', next);
+    updateThemeButtonLabel();
     await dbSet('theme', next);
   };
 
@@ -6986,6 +7248,7 @@
     const canPP = canUserSeePurchasePrice();
     if (ppWrap) ppWrap.classList.toggle('hidden', !canPP);
     $('settingShowPurchasePrice').checked = canPP && !!settings.showPurchasePrice;
+    updateThemeButtonLabel();
     toggleAiSettingsVisibility();
     hideSensitiveSettingsForRep();
     $('settingsModal').classList.add('open');
@@ -7713,6 +7976,7 @@
     const savedSettings = await dbGet('settings');
     if (savedSettings) settings = { ...settings, ...savedSettings };
     if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeButtonLabel();
     base = (await dbGet('base')) || null;
     drafts = (await dbGet('drafts')) || [];
     activeDraftId = (await dbGet('activeDraftId')) || null;
