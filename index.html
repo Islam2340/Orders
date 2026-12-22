@@ -1050,13 +1050,50 @@
     [data-theme="dark"] .json-order-purch { color: #7db4e0; }
     [data-theme="sepia"] .json-order-purch { color: #466c8a; }
 
+  
+    .breadcrumbs.root-crumbs .stock-filter-group { margin-left: 0; }
+    .crumb-given {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 28px; padding: 0 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text);
+      font-size: 12.5px; font-weight: 600; line-height: 1;
+      white-space: nowrap; flex-shrink: 0; cursor: pointer;
+      user-select: none; -webkit-user-select: none;
+    }
+    .crumb-given.is-centered { margin: 0 auto; }
+    .crumb-given.is-empty { opacity: 0.55; }
+    .crumb-given.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .crumb-chk-box {
+      width: 13px; height: 13px; border-radius: 3px;
+      border: 1.5px solid var(--muted);
+      background: var(--surface);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; line-height: 1;
+      flex-shrink: 0; color: transparent;
+    }
+    .crumb-given.active .crumb-chk-box {
+      border-color: currentColor;
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--accent-text);
+    }
+    [data-theme="dark"] .crumb-given.active .crumb-chk-box {
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .crumb-given-cnt {
+      font-size: 10.5px; font-weight: 600; opacity: 0.78;
+      font-variant-numeric: tabular-nums;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v54</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v55</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1421,7 +1458,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v54</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v55</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1504,7 +1541,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v54</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v55</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1737,7 +1774,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v54';
+  const APP_VERSION = 'v55';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -3424,6 +3461,69 @@
     return map;
   }
 
+  function getClientGivenMatcher(clientName) {
+    if (!clientName || clientName === 'Без клиента') {
+      return { hasClient: false, lpMap: null, namesLower: new Set(), count: 0, match: () => false };
+    }
+    const lpMap = (base?.lp && base.lp[clientName]) ? base.lp[clientName] : null;
+    const namesLower = new Set();
+
+    // 1. Non-numeric name keys in base.lp (fallback format)
+    if (lpMap) {
+      for (const k of Object.keys(lpMap)) {
+        if (!/^\d+$/.test(k)) {
+          const nk = k.trim().toLowerCase();
+          if (nk) namesLower.add(nk);
+        }
+      }
+    }
+
+    // 2. Last 5 invoices from 1C (base.inv) — catches zero-price rows too
+    const invs = getClientInvoices(clientName);
+    for (const inv of invs) {
+      const items = Array.isArray(inv) ? (inv[3] || []) : (inv?.items || []);
+      for (const it of items) {
+        const nm = String(Array.isArray(it) ? it[0] : (it?.name || '')).trim().toLowerCase();
+        if (nm) namesLower.add(nm);
+      }
+    }
+
+    // 3. Local PWA archived history
+    for (const h of history) {
+      if (h.client !== clientName) continue;
+      for (const it of (h.items || [])) {
+        const nm = String(it?.name || '').trim().toLowerCase();
+        if (nm) namesLower.add(nm);
+      }
+    }
+
+    // 4. Local PWA completed (ready) orders not yet exported back to 1C
+    for (const r of readyOrders) {
+      if (r.client !== clientName) continue;
+      for (const it of (r.items || [])) {
+        const nm = String(it?.name || '').trim().toLowerCase();
+        if (nm) namesLower.add(nm);
+      }
+    }
+
+    const match = (p) => {
+      if (!p) return false;
+      if (lpMap) {
+        if (p.idx !== undefined && lpMap[String(p.idx)] !== undefined) return true;
+        if (p.name && lpMap[p.name] !== undefined) return true;
+      }
+      const nl = (p.nameLower !== undefined ? p.nameLower : String(p.name || '').toLowerCase()).trim();
+      return !!(nl && namesLower.has(nl));
+    };
+
+    let count = 0;
+    for (const p of productsIndexed) {
+      if (match(p)) count++;
+    }
+
+    return { hasClient: true, lpMap, namesLower, count, match };
+  }
+
   async function quickAddPrevItem(product, qty) {
     const draft = getActiveDraft();
     const existing = draft.items.find(i => i.name === product.name);
@@ -3546,35 +3646,52 @@
       filterPrevOnly = false;
     }
     const prevMap = getClientPreviousItemsMap(draft.client);
+    const givenInfo = getClientGivenMatcher(draft.client);
+    if (!givenInfo.hasClient || givenInfo.count === 0) {
+      filterPrevOnly = false;
+    }
     const prevRow = $('prevFilterRow');
     const clientInvs = getClientInvoices(draft.client);
     if (prevRow) {
-      if (prevMap.size > 0 || clientInvs.length > 0) {
+      if (clientInvs.length > 0) {
         prevRow.classList.remove('hidden');
-        let chipsHtml = '';
-        if (prevMap.size > 0) {
-          chipsHtml += `<button type="button" class="chip-prev ${filterPrevOnly ? 'active' : ''}" id="btnTogglePrevFilter">🕒 Брал ранее (${prevMap.size})</button>`;
-        } else {
-          filterPrevOnly = false;
-        }
-        if (clientInvs.length > 0) {
-          chipsHtml += `<button type="button" class="chip-prev" id="btnOpenClientInvs">📄 Накладные (${clientInvs.length})</button>`;
-        }
-        prevRow.innerHTML = chipsHtml;
-        if ($('btnTogglePrevFilter')) {
-          $('btnTogglePrevFilter').onclick = () => {
-            filterPrevOnly = !filterPrevOnly;
-            renderCatalog();
-          };
-        }
-        if ($('btnOpenClientInvs')) {
-          $('btnOpenClientInvs').onclick = () => openClientInvoicesModal(draft.client);
-        }
+        prevRow.innerHTML = `<button type="button" class="chip-prev" id="btnOpenClientInvs">📄 Накладные (${clientInvs.length})</button>`;
+        $('btnOpenClientInvs').onclick = () => openClientInvoicesModal(draft.client);
       } else {
         prevRow.classList.add('hidden');
         prevRow.innerHTML = '';
-        filterPrevOnly = false;
       }
+    }
+
+    function createGivenFilterCrumb(isCentered) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isEmpty = !givenInfo.hasClient || givenInfo.count === 0;
+      btn.className = 'crumb-given'
+        + (filterPrevOnly ? ' active' : '')
+        + (isCentered ? ' is-centered' : '')
+        + (isEmpty ? ' is-empty' : '');
+      btn.title = filterPrevOnly
+        ? 'Нажмите, чтобы показать все товары'
+        : 'Показывать только товары, которые давали выбранному клиенту';
+      btn.setAttribute('aria-pressed', filterPrevOnly ? 'true' : 'false');
+      const countHtml = givenInfo.hasClient && givenInfo.count > 0
+        ? `<span class="crumb-given-cnt">${givenInfo.count}</span>`
+        : '';
+      btn.innerHTML = `<span class="crumb-chk-box" aria-hidden="true">${filterPrevOnly ? '✓' : ''}</span><span>Давали</span>${countHtml}`;
+      btn.onclick = () => {
+        if (!givenInfo.hasClient) {
+          toast('Сначала выберите клиента');
+          return;
+        }
+        if (givenInfo.count === 0) {
+          toast('Для этого клиента нет прошлых продаж в базе');
+          return;
+        }
+        filterPrevOnly = !filterPrevOnly;
+        renderCatalog();
+      };
+      return btn;
     }
     const inDraftMap = new Map(draft.items.map(i => [i.name, i.qty]));
     const q = searchQuery.trim().toLowerCase();
@@ -3682,19 +3799,6 @@
       return wrap;
     }
 
-    if (filterPrevOnly && q.length < 2) {
-      crumbs.appendChild(createStockFilterCrumb());
-      const prevProducts = productsIndexed
-        .filter(p => prevMap.has(p.name) && passStock(p))
-        .sort((a, b) => (prevMap.get(b.name)?.ts || 0) - (prevMap.get(a.name)?.ts || 0));
-      if (!prevProducts.length) {
-        list.innerHTML = `<div class="empty">${minStockFilter !== null ? `Нет товаров с остатком больше ${minStockFilter}` : 'Товары из прошлых заявок не найдены в текущей базе'}</div>`;
-        return;
-      }
-      prevProducts.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), true, prevMap.get(p.name))));
-      return;
-    }
-
     function getDescendantFolderIds(rootId) {
       const ids = new Set([rootId]);
       const stack = [rootId];
@@ -3708,7 +3812,30 @@
       return ids;
     }
 
+    function appendCatalogBreadcrumbs(path) {
+      crumbs.classList.toggle('root-crumbs', path.length === 0);
+      const rootBtn = document.createElement('button');
+      rootBtn.className = 'crumb' + (currentFolderId === 0 ? ' active' : '');
+      rootBtn.textContent = 'Все папки';
+      rootBtn.onclick = () => { currentFolderId = 0; renderCatalog(); };
+      crumbs.appendChild(rootBtn);
+
+      path.forEach((f, i) => {
+        const b = document.createElement('button');
+        b.className = 'crumb' + (i === path.length - 1 ? ' active' : '');
+        b.textContent = f.name;
+        b.onclick = () => { currentFolderId = f.id; renderCatalog(); };
+        crumbs.appendChild(b);
+      });
+      crumbs.appendChild(createGivenFilterCrumb(path.length === 0));
+      crumbs.appendChild(createStockFilterCrumb());
+    }
+
+    const path = getFolderPath(currentFolderId);
+
     if (q.length >= 2) {
+      crumbs.classList.remove('root-crumbs');
+      crumbs.appendChild(createGivenFilterCrumb(false));
       crumbs.appendChild(createStockFilterCrumb());
       const tokens = q.split(/\s+/).filter(Boolean);
       const inFolderSet = currentFolderId ? getDescendantFolderIds(currentFolderId) : null;
@@ -3716,6 +3843,7 @@
       const otherMatches = [];
 
       for (const p of productsIndexed) {
+        if (filterPrevOnly && !givenInfo.match(p)) continue;
         if (!passStock(p)) continue;
         let ok = true;
         for (const t of tokens) {
@@ -3731,7 +3859,7 @@
       }
 
       if (!inFolderMatches.length && !otherMatches.length) {
-        list.innerHTML = `<div class="empty">Ничего не найдено по запросу «${escapeHtml(searchQuery)}»</div>`;
+        list.innerHTML = `<div class="empty">${filterPrevOnly ? `Среди товаров клиента ничего не найдено по запросу «${escapeHtml(searchQuery)}»` : `Ничего не найдено по запросу «${escapeHtml(searchQuery)}»`}</div>`;
         return;
       }
 
@@ -3758,22 +3886,26 @@
       return;
     }
 
-    // Breadcrumbs
-    const path = getFolderPath(currentFolderId);
-    const rootBtn = document.createElement('button');
-    rootBtn.className = 'crumb' + (currentFolderId === 0 ? ' active' : '');
-    rootBtn.textContent = 'Все папки';
-    rootBtn.onclick = () => { currentFolderId = 0; renderCatalog(); };
-    crumbs.appendChild(rootBtn);
+    appendCatalogBreadcrumbs(path);
 
-    path.forEach((f, i) => {
-      const b = document.createElement('button');
-      b.className = 'crumb' + (i === path.length - 1 ? ' active' : '');
-      b.textContent = f.name;
-      b.onclick = () => { currentFolderId = f.id; renderCatalog(); };
-      crumbs.appendChild(b);
-    });
-    crumbs.appendChild(createStockFilterCrumb());
+    if (filterPrevOnly) {
+      const folderScope = currentFolderId ? getDescendantFolderIds(currentFolderId) : null;
+      const givenProducts = productsIndexed.filter(p => {
+        if (folderScope && !folderScope.has(p.folderId)) return false;
+        if (!givenInfo.match(p)) return false;
+        return passStock(p);
+      });
+      if (!givenProducts.length) {
+        const msg = minStockFilter !== null
+          ? `Нет товаров клиента с остатком больше ${minStockFilter}`
+          : (currentFolderId ? 'В этой папке нет товаров, которые давали этому клиенту' : 'Товары для этого клиента не найдены в текущей базе');
+        list.innerHTML = `<div class="empty">${msg}</div>`;
+        return;
+      }
+      const showFolderOnCard = currentFolderId === 0 || (childFolders.get(currentFolderId) || []).length > 0;
+      givenProducts.forEach(p => list.appendChild(createProductCard(p, inDraftMap.get(p.name), showFolderOnCard, prevMap.get(p.name))));
+      return;
+    }
 
     // Subfolders
     const subs = childFolders.get(currentFolderId) || [];
