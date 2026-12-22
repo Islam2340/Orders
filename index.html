@@ -1056,7 +1056,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v53</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v54</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1421,7 +1421,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v53</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v54</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1504,7 +1504,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v53</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v54</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1665,6 +1665,21 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="paperShareModal" style="z-index:85;">
+  <div class="sheet">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+      <h3 class="sheet-title" style="margin:0; font-size:15px;">Отправка фото накладной</h3>
+      <button class="icon-btn" id="btnPaperShareClose" type="button" style="height:32px; min-width:32px;">✕</button>
+    </div>
+    <div id="paperShareStatus" class="prod-sub" style="margin-bottom:10px; line-height:1.35;"></div>
+    <div class="list" style="gap:8px;">
+      <button class="btn" id="btnPaperShareTryPng" type="button">📤 Отправить фото (PNG)</button>
+      <button class="btn btn-sec" id="btnPaperShareTryJpg" type="button">📤 Отправить фото (JPG)</button>
+      <button class="btn btn-sec" id="btnPaperShareDownload" type="button">💾 Сохранить PNG на телефон</button>
+    </div>
+  </div>
+</div>
+
 <button type="button" id="btnScrollTop" class="scroll-top-btn" aria-label="Наверх" title="Быстро наверх">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 19V5"></path>
@@ -1722,7 +1737,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v53';
+  const APP_VERSION = 'v54';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2153,6 +2168,7 @@
     $('paperInvoiceScroll').scrollTop = 0;
     $('paperInvoiceScroll').scrollLeft = 0;
     $('paperInvoiceModal').classList.add('open');
+    schedulePaperImagePrep();
     measurePaperBaseSize();
     requestAnimationFrame(measurePaperBaseSize);
     scheduleScrollTopUpdate();
@@ -2703,11 +2719,15 @@
 
   $('btnPaperClose').onclick = () => {
     resetPaperZoom();
+    clearPreparedPaperImage();
+    $('paperShareModal').classList.remove('open');
     $('paperInvoiceModal').classList.remove('open');
   };
   $('paperInvoiceModal').addEventListener('click', (e) => {
     if (e.target === $('paperInvoiceModal')) {
       resetPaperZoom();
+      clearPreparedPaperImage();
+      $('paperShareModal').classList.remove('open');
       $('paperInvoiceModal').classList.remove('open');
     }
   });
@@ -2733,13 +2753,40 @@
   };
 
   let paperShareBusy = false;
+  let preparedPaperPngFile = null;
+  let preparedPaperJpgFile = null;
+  let preparedPaperCanvas = null;
+  let paperPrepTimer = null;
 
-  function makeSafePaperFilename(titleText) {
-    const clean = String(titleText || 'Накладная')
-      .replace(/[\\/:*?"<>|]+/g, '_')
-      .replace(/\s+/g, '_')
-      .slice(0, 50);
-    return `${clean || 'Накладная'}.png`;
+  function clearPreparedPaperImage() {
+    clearTimeout(paperPrepTimer);
+    paperPrepTimer = null;
+    preparedPaperPngFile = null;
+    preparedPaperJpgFile = null;
+    preparedPaperCanvas = null;
+  }
+
+  function makeSafePaperFilename(titleText, ext = 'png') {
+    const raw = String(titleText || 'nakladnaya');
+    const numMatch = raw.match(/№\s*([А-Яа-яA-Za-z0-9-]+)/);
+    if (numMatch) {
+      const cleanNum = numMatch[1].replace(/[^A-Za-z0-9-]+/g, '');
+      if (cleanNum) return `nakladnaya_${cleanNum}.${ext}`;
+    }
+    const dateMatch = raw.match(/(\d{1,2})\s+([а-яё]+)\s+(\d{4})/i);
+    if (dateMatch) {
+      const dd = String(dateMatch[1]).padStart(2, '0');
+      const mLow = dateMatch[2].toLowerCase();
+      const mIdx = RU_MONTHS_GEN.indexOf(mLow);
+      const mm = mIdx >= 0 ? String(mIdx + 1).padStart(2, '0') : '00';
+      return `nakladnaya_${dd}_${mm}_${dateMatch[3]}.${ext}`;
+    }
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mi = String(now.getMinutes()).padStart(2, '0');
+    return `nakladnaya_${dd}_${mm}_${now.getFullYear()}_${hh}${mi}.${ext}`;
   }
 
   function wrapCanvasText(ctx, text, maxWidth) {
@@ -2778,38 +2825,7 @@
     return lines.length ? lines : [''];
   }
 
-  function canvasToPngBlobSafe(canvas) {
-    return new Promise((resolve) => {
-      if (typeof canvas.toBlob === 'function') {
-        try {
-          canvas.toBlob((b) => {
-            if (b) return resolve(b);
-            try {
-              const dataUrl = canvas.toDataURL('image/png');
-              const bin = atob(dataUrl.split(',')[1]);
-              const arr = new Uint8Array(bin.length);
-              for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-              resolve(new Blob([arr], { type: 'image/png' }));
-            } catch {
-              resolve(null);
-            }
-          }, 'image/png');
-          return;
-        } catch {}
-      }
-      try {
-        const dataUrl = canvas.toDataURL('image/png');
-        const bin = atob(dataUrl.split(',')[1]);
-        const arr = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        resolve(new Blob([arr], { type: 'image/png' }));
-      } catch {
-        resolve(null);
-      }
-    });
-  }
-
-  async function renderPaperSheetToPngBlob() {
+  function renderPaperSheetToCanvas() {
     const data = currentPaperInvoiceData;
     if (!data) return null;
 
@@ -2820,7 +2836,6 @@
     const PAD_BOT = 30;
     const CW = W - PAD_X * 2; // 844
 
-    // Column widths: № | Товары | К-во | Цена | Сумма
     const colIdxW = 42;
     const colQtyW = 66;
     const colPriceW = 104;
@@ -2830,7 +2845,6 @@
     const mCanvas = document.createElement('canvas');
     const mCtx = mCanvas.getContext('2d');
 
-    // Measure header
     mCtx.font = `700 21px ${FONT}`;
     const titleMaxW = data.stampText ? CW - 135 : CW;
     const titleLines = wrapCanvasText(mCtx, data.heading, titleMaxW);
@@ -2844,7 +2858,6 @@
     mCtx.font = `400 14px ${FONT}`;
     const statusLines = data.statusLine ? wrapCanvasText(mCtx, data.statusLine, CW - 110) : [];
 
-    // Measure table rows
     const rowPadY = 5;
     const nameFont = `400 13.5px ${FONT}`;
     const noteFont = `italic 11.5px ${FONT}`;
@@ -2868,7 +2881,6 @@
     const emptyRowH = data.normItems.length ? 0 : 44;
     const tableH = headerRowH + rowLayouts.reduce((s, r) => s + r.h, 0) + totalRowH + emptyRowH;
 
-    // Measure footer
     const summaryText = data.hasAnyPrice
       ? `Всего наименований ${data.normItems.length}, всего штук: ${fmtPaperQty(data.totalQty)}, на сумму ${fmtPaperMoney(data.totalSum)} руб.`
       : `Всего наименований ${data.normItems.length}, всего штук: ${fmtPaperQty(data.totalQty)}.`;
@@ -2883,27 +2895,22 @@
       commentLines = wrapCanvasText(mCtx, `Примечание: ${data.comment}`, CW - 20);
     }
 
-    // Total logical height
     let totalH = PAD_TOP;
-    totalH += titleLines.length * titleLineH + 10; // title + underline
+    totalH += titleLines.length * titleLineH + 10;
     if (subLines.length) totalH += subLines.length * 16 + 6;
     totalH += clientLines.length * 19 + 4;
     if (statusLines.length) totalH += statusLines.length * 19 + 4;
-    totalH += 10; // gap before table
-    totalH += tableH;
-    totalH += 14; // gap after table
+    totalH += 10 + tableH + 14;
     totalH += sumLines.length * 19;
     if (wordLines.length) totalH += 4 + wordLines.length * 19;
     if (commentLines.length) totalH += 10 + commentLines.length * 17 + 12;
-    totalH += 20; // divider
-    totalH += 34; // signatures
-    totalH += PAD_BOT;
+    totalH += 20 + 34 + PAD_BOT;
 
-    // Choose high-DPI scale safely within mobile GPU canvas limits
+    // Keep within safe GPU/memory limits for instant synchronous PNG encoding on Android
     let scale = 2;
-    if (totalH * scale > 12000) scale = Math.max(1, Math.floor((12000 / totalH) * 10) / 10);
-    if (W * scale * totalH * scale > 28000000) {
-      scale = Math.max(1, Math.sqrt(28000000 / (W * totalH)));
+    if (totalH * scale > 8000) scale = Math.max(1, Math.floor((8000 / totalH) * 10) / 10);
+    if (W * scale * totalH * scale > 16000000) {
+      scale = Math.max(1, Math.sqrt(16000000 / (W * totalH)));
     }
 
     const canvas = document.createElement('canvas');
@@ -2912,12 +2919,10 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
 
-    // White sheet background
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, totalH);
     ctx.textBaseline = 'top';
 
-    // Optional stamp
     if (data.stampText) {
       ctx.save();
       ctx.translate(W - PAD_X - 64, PAD_TOP + 22);
@@ -2941,7 +2946,6 @@
       ctx.textAlign = 'left';
     }
 
-    // Title
     let y = PAD_TOP;
     ctx.fillStyle = '#000000';
     ctx.font = `700 21px ${FONT}`;
@@ -2954,7 +2958,6 @@
     ctx.fillRect(PAD_X, y, CW, 2);
     y += 8;
 
-    // Subtitle
     if (subLines.length) {
       ctx.fillStyle = '#555555';
       ctx.font = `400 12.5px ${FONT}`;
@@ -2965,7 +2968,6 @@
       y += 4;
     }
 
-    // Requisites
     ctx.fillStyle = '#333333';
     ctx.font = `400 14.5px ${FONT}`;
     ctx.fillText('Покупатель:', PAD_X, y);
@@ -2998,7 +3000,6 @@
     const x4 = x3 + colPriceW;
     const x5 = x4 + colSumW;
 
-    // Header row fill & text
     ctx.fillStyle = '#e4e4e4';
     ctx.fillRect(x0, y, CW, headerRowH);
     ctx.fillStyle = '#000000';
@@ -3013,7 +3014,6 @@
     ctx.fillText('Сумма', (x4 + x5) / 2, hy);
     y += headerRowH;
 
-    // Data rows
     ctx.textBaseline = 'top';
     if (!rowLayouts.length) {
       ctx.fillStyle = '#ffffff';
@@ -3029,7 +3029,6 @@
         ctx.fillStyle = isEven ? '#f1f1f1' : '#ffffff';
         ctx.fillRect(x0, y, CW, r.h);
 
-        // Row bottom line
         ctx.strokeStyle = '#333333';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -3037,13 +3036,11 @@
         ctx.lineTo(x5, y + 0.5);
         ctx.stroke();
 
-        // №
         ctx.fillStyle = '#333333';
         ctx.font = `400 13px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.fillText(String(r.idx + 1), (x0 + x1) / 2, y + rowPadY);
 
-        // Name & comment
         ctx.fillStyle = '#111111';
         ctx.font = nameFont;
         ctx.textAlign = 'left';
@@ -3062,7 +3059,6 @@
           }
         }
 
-        // Qty, Price, Sum
         ctx.fillStyle = '#111111';
         ctx.font = `400 13.5px ${FONT}`;
         ctx.textAlign = 'right';
@@ -3074,7 +3070,6 @@
         y += r.h;
       }
 
-      // Total row
       ctx.fillStyle = '#eaeaea';
       ctx.fillRect(x0, y, CW, totalRowH);
       ctx.fillStyle = '#111111';
@@ -3090,7 +3085,6 @@
       y += totalRowH;
     }
 
-    // Vertical grid lines
     const tableBot = y;
     const gridEndY = totalRowH ? tableBot - totalRowH : tableBot;
     ctx.strokeStyle = '#333333';
@@ -3102,12 +3096,10 @@
       ctx.stroke();
     }
 
-    // Outer table border
     ctx.strokeStyle = '#111111';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(x0, tableTop, CW, tableBot - tableTop);
 
-    // Summary & amount in words
     y = tableBot + 14;
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
@@ -3127,7 +3119,6 @@
       }
     }
 
-    // Comment box
     if (commentLines.length) {
       y += 10;
       const boxH = commentLines.length * 17 + 12;
@@ -3145,7 +3136,6 @@
       y += boxH;
     }
 
-    // Divider & signatures
     y += 16;
     ctx.fillStyle = '#111111';
     ctx.fillRect(PAD_X, y, CW, 1.5);
@@ -3160,43 +3150,138 @@
     ctx.fillText('Получил', rightX, y);
     ctx.fillRect(rightX + 68, y + 16, halfW - 68, 1);
 
-    return await canvasToPngBlobSafe(canvas);
+    return canvas;
   }
 
-  $('btnPaperShareImg').onclick = async () => {
+  function getPaperImageFileSync(format = 'png') {
+    const isJpg = format === 'jpg';
+    if (!isJpg && preparedPaperPngFile) return preparedPaperPngFile;
+    if (isJpg && preparedPaperJpgFile) return preparedPaperJpgFile;
+
+    if (!preparedPaperCanvas) {
+      preparedPaperCanvas = renderPaperSheetToCanvas();
+    }
+    if (!preparedPaperCanvas) return null;
+
+    const titleText = currentPaperInvoiceData?.heading || $('paperToolbarTitle')?.textContent || 'nakladnaya';
+    const ext = isJpg ? 'jpg' : 'png';
+    const mime = isJpg ? 'image/jpeg' : 'image/png';
+    const dataUrl = isJpg
+      ? preparedPaperCanvas.toDataURL('image/jpeg', 0.94)
+      : preparedPaperCanvas.toDataURL('image/png');
+    const file = dataUrlToFile(dataUrl, makeSafePaperFilename(titleText, ext));
+    if (file.type !== mime) {
+      const rebuilt = new File([file], file.name, { type: mime });
+      if (isJpg) preparedPaperJpgFile = rebuilt;
+      else preparedPaperPngFile = rebuilt;
+      return rebuilt;
+    }
+    if (isJpg) preparedPaperJpgFile = file;
+    else preparedPaperPngFile = file;
+    return file;
+  }
+
+  function schedulePaperImagePrep() {
+    clearPreparedPaperImage();
+    paperPrepTimer = setTimeout(() => {
+      if (!$('paperInvoiceModal')?.classList.contains('open')) return;
+      try {
+        getPaperImageFileSync('png');
+      } catch {}
+    }, 90);
+  }
+
+  function openPaperShareFallbackModal(reasonText) {
+    const el = $('paperShareStatus');
+    if (el) {
+      el.textContent = reasonText || 'Не удалось сразу открыть системное меню «Поделиться». Нажмите кнопку ниже.';
+    }
+    $('paperShareModal').classList.add('open');
+  }
+
+  function sharePaperFileDirect(file, fromFallbackModal) {
+    if (!file) {
+      toast('Не удалось сформировать фото бланка');
+      return;
+    }
+    if (!navigator.share) {
+      openPaperShareFallbackModal('Этот браузер или режим (HTTP/WebView) не поддерживает системное меню «Поделиться».');
+      return;
+    }
+    let promise;
+    try {
+      // Zero await before navigator.share so Android preserves the click gesture!
+      promise = navigator.share({ files: [file] });
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      const msg = `${err?.name || 'Error'}${err?.message ? ': ' + err.message : ''}`;
+      openPaperShareFallbackModal(`Браузер не дал открыть отправку (${msg}). Попробуйте JPG или кнопку «Сохранить PNG».`);
+      return;
+    }
+    if (promise && typeof promise.then === 'function') {
+      promise.then(() => {
+        if (fromFallbackModal) $('paperShareModal').classList.remove('open');
+      }).catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        const msg = `${err?.name || 'Error'}${err?.message ? ': ' + err.message : ''}`;
+        openPaperShareFallbackModal(`Не удалось отправить фото (${msg}). Попробуйте нажать кнопку ещё раз или выберите JPG.`);
+      });
+    }
+  }
+
+  $('btnPaperShareImg').onclick = () => {
     if (paperShareBusy) return;
     paperShareBusy = true;
     const btn = $('btnPaperShareImg');
     const prevText = btn.textContent;
     btn.textContent = '⏳';
     try {
-      const blob = await renderPaperSheetToPngBlob();
-      if (!blob) {
+      // Synchronous file fetch/render: NO await before navigator.share()!
+      let fileToShare = getPaperImageFileSync('png');
+      if (!fileToShare) {
         toast('Не удалось сформировать фото бланка — используйте «Печать»');
         return;
       }
-      const titleText = currentPaperInvoiceData?.heading || $('paperToolbarTitle')?.textContent || 'Накладная';
-      const fileName = makeSafePaperFilename(titleText);
-      const file = new File([blob], fileName, { type: 'image/png' });
 
-      if (navigator.share) {
-        const canFiles = !navigator.canShare || navigator.canShare({ files: [file] });
-        if (canFiles) {
-          try {
-            await navigator.share({ files: [file], title: titleText });
-            return;
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
+      if (!navigator.share) {
+        openPaperShareFallbackModal('Этот браузер не поддерживает системное меню «Поделиться» для файлов.');
+        return;
+      }
+
+      if (navigator.canShare && !navigator.canShare({ files: [fileToShare] })) {
+        const jpgFile = getPaperImageFileSync('jpg');
+        if (jpgFile && navigator.canShare({ files: [jpgFile] })) {
+          fileToShare = jpgFile;
+        } else {
+          openPaperShareFallbackModal('Браузер отклонил отправку файла через canShare (PNG и JPG). Попробуйте нажать кнопку ниже или сохранить PNG.');
+          return;
         }
       }
-      triggerFileDownload(file, 'Фото накладной сохранено (PNG)');
+
+      sharePaperFileDirect(fileToShare, false);
     } catch (err) {
       toast('Ошибка создания фото: ' + (err?.message || 'попробуйте «Печать»'));
     } finally {
       paperShareBusy = false;
       btn.textContent = prevText;
     }
+  };
+
+  $('btnPaperShareClose').onclick = () => $('paperShareModal').classList.remove('open');
+  $('paperShareModal').addEventListener('click', (e) => {
+    if (e.target === $('paperShareModal')) $('paperShareModal').classList.remove('open');
+  });
+  $('btnPaperShareTryPng').onclick = () => {
+    const f = getPaperImageFileSync('png');
+    sharePaperFileDirect(f, true);
+  };
+  $('btnPaperShareTryJpg').onclick = () => {
+    const f = getPaperImageFileSync('jpg');
+    sharePaperFileDirect(f, true);
+  };
+  $('btnPaperShareDownload').onclick = () => {
+    const f = getPaperImageFileSync('png');
+    if (f) triggerFileDownload(f, 'Фото накладной сохранено (PNG)');
   };
 
   function openClientInvoicesModal(clientName) {
