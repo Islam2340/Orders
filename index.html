@@ -1150,13 +1150,60 @@
       color: var(--muted); font-style: italic; font-weight: 600;
     }
 
+  
+    .debt-doc-pay-date {
+      font-size: 10.5px; font-weight: 500; line-height: 1.25;
+      margin-top: 2px; opacity: 0.9;
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .debt-doc-row.is-paid .debt-doc-pay-date { color: #2b7338; }
+    .debt-doc-row.is-partial .debt-doc-pay-date { color: #945f0a; }
+    [data-theme="dark"] .debt-doc-row.is-paid .debt-doc-pay-date { color: #7ee08f; }
+    [data-theme="dark"] .debt-doc-row.is-partial .debt-doc-pay-date { color: #f0b85a; }
+    .card.inv-paid .debt-doc-pay-date { color: #2b7338; }
+    .card.inv-partial .debt-doc-pay-date { color: #945f0a; }
+    [data-theme="dark"] .card.inv-paid .debt-doc-pay-date { color: #7ee08f; }
+    [data-theme="dark"] .card.inv-partial .debt-doc-pay-date { color: #f0b85a; }
+
+  
+    .settings-update-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .settings-update-chk {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 600; color: var(--text);
+      cursor: pointer; min-width: 0; flex: 1;
+    }
+    .settings-update-chk input[type="checkbox"] {
+      width: 17px; height: 17px; accent-color: var(--accent); margin: 0; flex-shrink: 0;
+    }
+    .update-item-card {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .update-item-card.single { cursor: default; }
+    .update-item-card input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--accent); margin: 2px 0 0; flex-shrink: 0;
+    }
+    .update-item-body { min-width: 0; flex: 1; }
+    .update-item-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .update-item-sub {
+      font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35;
+      word-break: break-word;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v56</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v58</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1518,7 +1565,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v56</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v58</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1601,7 +1648,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v56</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v58</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1616,6 +1663,13 @@
       <div class="btn-row" style="margin-top:8px;">
         <button class="btn btn-sec" id="btnLoadBase" type="button" style="padding:9px 8px; font-size:12.5px;">📂 Загрузить базу</button>
         <button class="btn btn-sec" id="btnTheme" type="button" style="padding:9px 8px; font-size:12.5px;">◐ Тема: Сепия</button>
+      </div>
+      <div class="settings-update-row">
+        <label class="settings-update-chk" for="settingCheckUpdatesOnStart">
+          <input type="checkbox" id="settingCheckUpdatesOnStart" />
+          <span>Проверять обновления при входе</span>
+        </label>
+        <button class="btn btn-sec" id="btnCheckUpdatesNow" type="button" style="width:auto; padding:6px 10px; font-size:12px; white-space:nowrap;">Проверить</button>
       </div>
     </div>
 
@@ -1794,6 +1848,21 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="updatePromptModal" style="z-index:1050; align-items:center;">
+  <div class="sheet" style="border-radius:16px; max-width:440px; width:100%;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <h3 class="sheet-title" id="updatePromptTitle" style="margin:0; font-size:16px;">Доступны обновления</h3>
+      <button class="icon-btn" id="btnUpdatePromptClose" type="button" style="height:32px; min-width:32px;">✕</button>
+    </div>
+    <div id="updatePromptList" class="list" style="gap:8px; margin-bottom:10px;"></div>
+    <div id="updatePromptStatus" class="hint-text hidden" style="margin:0 0 10px; color:var(--text);"></div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-sec" id="btnUpdatePromptLater" type="button">Позже</button>
+      <button class="btn" id="btnUpdatePromptApply" type="button">Обновить</button>
+    </div>
+  </div>
+</div>
+
 <button type="button" id="btnScrollTop" class="scroll-top-btn" aria-label="Наверх" title="Быстро наверх">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 19V5"></path>
@@ -1835,7 +1904,8 @@
   }
 
   // === State ===
-  let base = null; // { d, c: [], g: [[id, parentId, name]], p: [[name, stock, folderId, barcode]] }
+  let base = null;
+  let baseMeta = null; // { d, c: [], g: [[id, parentId, name]], p: [[name, stock, folderId, barcode]] }
   let folderMap = new Map();
   let childFolders = new Map();
   let productsByFolder = new Map();
@@ -1852,7 +1922,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v56';
+  const APP_VERSION = 'v58';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1876,7 +1946,8 @@
     ghPath: 'base.json',
     ghBranch: 'main',
     ghToken: '',
-    showPurchasePrice: false
+    showPurchasePrice: false,
+    checkUpdatesOnStart: true
   };
   let speechRec = null;
   let isRecording = false;
@@ -2185,18 +2256,19 @@
     let stampText = '';
     let stampType = '';
     let statusLine = '';
+    const paperPaysText = formatDocPaysText(opts?.pays || []);
     if (docDebt !== null && totalSum > 0) {
       if (docDebt <= 0.009) {
         stampHtml = '<div class="paper-stamp">ОПЛАЧЕНО</div>';
         stampText = 'ОПЛАЧЕНО';
         stampType = 'paid';
-        statusLine = 'Оплачено полностью в 1С';
+        statusLine = `Оплачено полностью в 1С${paperPaysText ? ` (${paperPaysText})` : ''}`;
       } else if (totalSum - docDebt > 0.009) {
         const paidIn1C = Math.round((totalSum - docDebt) * 100) / 100;
         stampHtml = '<div class="paper-stamp partial">ЧАСТИЧНО</div>';
         stampText = 'ЧАСТИЧНО';
         stampType = 'partial';
-        statusLine = `Частично оплачено в 1С: опл. ${fmtPaperMoney(paidIn1C)} руб., долг ${fmtPaperMoney(docDebt)} руб.`;
+        statusLine = `Частично оплачено в 1С: опл. ${fmtPaperMoney(paidIn1C)} руб., долг ${fmtPaperMoney(docDebt)} руб.${paperPaysText ? ` (${paperPaysText})` : ''}`;
       } else {
         statusLine = `Не оплачено (долг ${fmtPaperMoney(docDebt)} руб.)`;
       }
@@ -3430,6 +3502,8 @@
           ? (inv.length > 4 && inv[4] !== null && inv[4] !== undefined)
           : (inv && inv.debt !== undefined && inv.debt !== null);
         const debt = hasDebtField ? Number(Array.isArray(inv) ? inv[4] : inv.debt) : null;
+        const pays = normalizeDocPays(Array.isArray(inv) ? inv[5] : inv?.pays);
+        const paysText = formatDocPaysText(pays);
         const isClosed = hasDebtField && sum > 0 && debt <= 0.009;
         const isPartial = hasDebtField && sum > 0 && debt > 0.009 && (sum - debt) > 0.009;
         const paidIn1C = isPartial ? Math.round((sum - debt) * 100) / 100 : 0;
@@ -3439,9 +3513,9 @@
         const badgeCls = isClosed ? 'badge badge-paid' : (isPartial ? 'badge badge-partial' : 'badge');
         let statusHtml = '';
         if (isClosed) {
-          statusHtml = `<div class="inv-status-tag paid">✅ Закрыта в 1С</div>`;
+          statusHtml = `<div class="inv-status-tag paid">✅ Закрыта в 1С</div>${paysText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(paysText)}</div>` : ''}`;
         } else if (isPartial) {
-          statusHtml = `<div class="inv-status-tag partial">🔸 Частично в 1С: опл. ${fmtMoney(paidIn1C)} · долг ${fmtMoney(debt)}</div>`;
+          statusHtml = `<div class="inv-status-tag partial">🔸 Частично в 1С: опл. ${fmtMoney(paidIn1C)} · долг ${fmtMoney(debt)}</div>${paysText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(paysText)}</div>` : ''}`;
         } else if (hasDebtField && debt > 0.009) {
           statusHtml = `<div class="prod-sub" style="margin-top:4px;">Не оплачена · долг ${fmtMoney(debt)}</div>`;
         }
@@ -3458,29 +3532,31 @@
         `;
         card.querySelector('.inv-print-mini').onclick = (e) => {
           e.stopPropagation();
-          openPaperInvoiceModal({ clientName, docTitle: title, dateStr, items, docSum: sum, docDebt: hasDebtField ? debt : null });
+          openPaperInvoiceModal({ clientName, docTitle: title, dateStr, items, docSum: sum, docDebt: hasDebtField ? debt : null, pays });
         };
-        card.onclick = () => openInvoiceViewModal(clientName, title, items, sum, hasDebtField ? debt : null);
+        card.onclick = () => openInvoiceViewModal(clientName, title, items, sum, hasDebtField ? debt : null, pays);
         box.appendChild(card);
       });
     }
     $('clientInvoicesModal').classList.add('open');
   }
 
-  function openInvoiceViewModal(clientName, docTitle, items, docSum, docDebt = null) {
+  function openInvoiceViewModal(clientName, docTitle, items, docSum, docDebt = null, docPays = []) {
     $('invViewTitle').textContent = docTitle || 'Накладная';
     const normItems = (items || []).map(it => Array.isArray(it)
       ? { name: String(it[0] || ''), qty: Number(it[1] || 0), price: Number(it[2] || 0), sum: Number(it[3] || 0) }
       : { name: String(it.name || ''), qty: Number(it.qty || 0), price: Number(it.price || 0), sum: Number(it.sum || 0) }
     );
     const totalSum = docSum || normItems.reduce((s, x) => s + (x.sum || x.qty * x.price), 0);
+    const normPays = normalizeDocPays(docPays);
+    const paysText = formatDocPaysText(normPays);
     let statusText = '';
     if (docDebt !== null && docDebt !== undefined && totalSum > 0) {
       if (docDebt <= 0.009) {
-        statusText = ' · ✅ Закрыта в 1С';
+        statusText = ` · ✅ Закрыта в 1С${paysText ? ` (${paysText})` : ''}`;
       } else if (totalSum - docDebt > 0.009) {
         const paidIn1C = Math.round((totalSum - docDebt) * 100) / 100;
-        statusText = ` · 🔸 Частично в 1С (опл. ${fmtMoney(paidIn1C)}, долг ${fmtMoney(docDebt)})`;
+        statusText = ` · 🔸 Частично в 1С (опл. ${fmtMoney(paidIn1C)}, долг ${fmtMoney(docDebt)}${paysText ? ` · ${paysText}` : ''})`;
       } else {
         statusText = ` · долг ${fmtMoney(docDebt)}`;
       }
@@ -3502,7 +3578,8 @@
         dateStr: '',
         items: normItems,
         docSum: totalSum,
-        docDebt
+        docDebt,
+        pays: normPays
       });
       normItems.forEach(it => {
         const row = document.createElement('div');
@@ -5483,6 +5560,48 @@
     return `${clientName}||${docTitle}`;
   }
 
+  function extractShortDateRu(raw) {
+    if (!raw) return '';
+    const m = String(raw).match(/(\d{2}\.\d{2}\.\d{4})/);
+    return m ? m[1] : '';
+  }
+
+  function normalizeDocPays(rawPays) {
+    if (!Array.isArray(rawPays)) return [];
+    return rawPays.map(p => {
+      if (Array.isArray(p)) {
+        return {
+          date: String(p[0] || '').trim(),
+          sum: Number(p[1]) || 0,
+          type: String(p[2] || '').trim()
+        };
+      }
+      if (p && typeof p === 'object') {
+        return {
+          date: String(p.date || p.d || '').trim(),
+          sum: Number(p.sum || p.s || 0) || 0,
+          type: String(p.type || p.t || '').trim()
+        };
+      }
+      return null;
+    }).filter(x => x && x.date);
+  }
+
+  function formatDocPaysText(rawPays) {
+    const list = normalizeDocPays(rawPays);
+    if (!list.length) return '';
+    if (list.length === 1) {
+      const p = list[0];
+      return p.date + (p.type ? ` (${p.type})` : '');
+    }
+    return list.map(p => {
+      const parts = [p.date];
+      if (p.sum > 0) parts.push(fmtMoney(p.sum));
+      const baseStr = parts.join(': ');
+      return baseStr + (p.type ? ` (${p.type})` : '');
+    }).join(' · ');
+  }
+
   function parseDocTitleTs(title) {
     if (!title) return 0;
     const m = String(title).match(/(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
@@ -5512,7 +5631,8 @@
             docSum,
             debt,
             items: Array.isArray(d[3]) ? d[3] : [],
-            closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0)
+            closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0),
+            pays: normalizeDocPays(d[5])
           };
         });
         return { client, total, docs };
@@ -5530,7 +5650,8 @@
               docSum,
               debt,
               items: Array.isArray(d[3]) ? d[3] : [],
-              closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0)
+              closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0),
+              pays: normalizeDocPays(d[5])
             };
           }
           const docSum = Number(d.docSum || d.sum) || 0;
@@ -5541,7 +5662,8 @@
             docSum,
             debt,
             items: Array.isArray(d.items) ? d.items : [],
-            closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0)
+            closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0),
+            pays: normalizeDocPays(d.pays)
           };
         })
       };
@@ -5760,17 +5882,19 @@
           const info = document.createElement('div');
           info.className = 'debt-doc-info clickable';
           info.title = 'Нажмите, чтобы посмотреть состав накладной';
+          const pays1CText = formatDocPaysText(doc.pays);
+          const localPayDate = pay?.at ? extractShortDateRu(pay.at) : '';
           info.onclick = () => {
             const docItems = (doc.items && doc.items.length) ? doc.items : findInvoiceItemsByTitle(entry.client, doc.title);
-            openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt, isBaseClosed ? 0 : doc.debt);
+            openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt, isBaseClosed ? 0 : doc.debt, doc.pays);
           };
           info.innerHTML = `
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
-            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>` : ''}
-            ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>` : ''}
-            ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>` : ''}
-            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
-            ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>` : ''}
+            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(pays1CText)}</div>` : ''}` : ''}
+            ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}${pays1CText ? ` (${escapeHtml(pays1CText)})` : ''}</div>` : ''}
+            ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>${pays1CText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(pays1CText)}</div>` : ''}` : ''}
+            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(localPayDate)}</div>` : ''}` : ''}
+            ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(localPayDate)}</div>` : ''}` : ''}
           `;
 
           const actions = document.createElement('div');
@@ -6164,7 +6288,8 @@
     const res = await performLogin($('gateLoginInput').value, $('gatePassInput').value);
     if (!res.ok) return toast(res.msg);
     showAuthGate(false);
-    toast(`Добро пожаловать, ${authState.login}. Нажмите на облако для загрузки базы.`);
+    toast(`Добро пожаловать, ${authState.login}.`);
+    setTimeout(() => checkForUpdates({ silent: true, force: true }), 500);
   };
   $('gatePassInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('btnGateLogin').click();
@@ -6281,6 +6406,7 @@
       $('authModal').classList.remove('open');
       renderDebts();
       toast('Вход выполнен: Админ');
+      setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 500);
       return;
     }
     const user = (authState.users || []).find(u => u.login.toLowerCase() === login.toLowerCase() && u.passHash === hash);
@@ -7021,7 +7147,7 @@
   }
 
   // === Update App (с сохранением всех данных в IndexedDB) ===
-  $('btnUpdateApp').onclick = async () => {
+  async function applyAppUpdate() {
     toast('Обновление приложения...');
     try {
       if ('caches' in window) {
@@ -7034,7 +7160,8 @@
       }
     } catch {}
     setTimeout(() => location.reload(), 300);
-  };
+  }
+  $('btnUpdateApp').onclick = applyAppUpdate;
   $('btnCloseScanner').onclick = stopScanner;
   $('btnClosePhotoPreview').onclick = () => $('photoPreviewModal').classList.remove('open');
 
@@ -7048,7 +7175,9 @@
       const parsed = JSON.parse(text);
       if (!Array.isArray(parsed.p)) throw new Error('bad format');
       base = parsed;
+      baseMeta = null;
       await dbSet('base', base);
+      await dbSet('baseMeta', null);
       currentFolderId = 0;
       indexBase();
       updateHeader();
@@ -7248,6 +7377,9 @@
     const canPP = canUserSeePurchasePrice();
     if (ppWrap) ppWrap.classList.toggle('hidden', !canPP);
     $('settingShowPurchasePrice').checked = canPP && !!settings.showPurchasePrice;
+    if ($('settingCheckUpdatesOnStart')) {
+      $('settingCheckUpdatesOnStart').checked = settings.checkUpdatesOnStart !== false;
+    }
     updateThemeButtonLabel();
     toggleAiSettingsVisibility();
     hideSensitiveSettingsForRep();
@@ -7291,7 +7423,8 @@
       ghPath: $('settingGhPath').value.trim().replace(/^\/+/, '') || 'base.json',
       ghBranch: $('settingGhBranch').value.trim() || 'main',
       ghToken: $('settingGhToken').value.trim(),
-      showPurchasePrice: canUserSeePurchasePrice() ? $('settingShowPurchasePrice').checked : !!settings.showPurchasePrice
+      showPurchasePrice: canUserSeePurchasePrice() ? $('settingShowPurchasePrice').checked : !!settings.showPurchasePrice,
+      checkUpdatesOnStart: $('settingCheckUpdatesOnStart') ? $('settingCheckUpdatesOnStart').checked : (settings.checkUpdatesOnStart !== false)
     };
     await dbSet('settings', settings);
     updateVoiceModeUI();
@@ -7302,12 +7435,82 @@
   };
 
   // === Cloud Base Sync (Private GitHub) ===
-  async function syncBaseFromGitHub(customCfg) {
-    const cfg = customCfg || settings;
-    const repo = (cfg.ghRepo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
-    const path = (cfg.ghPath || 'base.json').trim().replace(/^\/+/, '') || 'base.json';
-    const branch = (cfg.ghBranch || 'main').trim() || 'main';
-    const token = (cfg.ghToken || '').trim();
+  function resolveGhConfig(customCfg) {
+    const cfg = customCfg || settings || {};
+    const repo = String(cfg.ghRepo || cloudBundleConfig?.repo || '').trim()
+      .replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    const path = String(cfg.ghPath || cfg.ghFile || cloudBundleConfig?.file || 'base.json').trim().replace(/^\/+/, '') || 'base.json';
+    const branch = String(cfg.ghBranch || cloudBundleConfig?.branch || 'main').trim() || 'main';
+    const token = String(cfg.ghToken || '').trim();
+    return { repo, path, branch, token };
+  }
+
+  function fetchWithTimeout(url, opts = {}, timeoutMs = 8000) {
+    if (typeof AbortController === 'undefined') {
+      return fetch(url, opts);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  }
+
+  function parseVersionNum(verStr) {
+    const m = String(verStr || '').match(/(\d+)/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  function parseRuBaseDate(str) {
+    const m = String(str || '').trim().match(/^(\d{2})\.(\d{2})\.(\d{4})(?:[,\s]+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if (!m) return 0;
+    return new Date(
+      Number(m[3]),
+      Number(m[2]) - 1,
+      Number(m[1]),
+      Number(m[4] || 0),
+      Number(m[5] || 0),
+      Number(m[6] || 0)
+    ).getTime();
+  }
+
+  function formatIsoDateRuShort(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}.${mm}.${yyyy} ${hh}:${mi}`;
+  }
+
+  async function fetchLatestBaseCommitMeta(customCfg) {
+    const { repo, path, branch, token } = resolveGhConfig(customCfg);
+    if (!repo || !token) return null;
+    const url = `https://api.github.com/repos/${repo}/commits?path=${encodeURIComponent(path)}&sha=${encodeURIComponent(branch)}&per_page=1`;
+    const resp = await fetchWithTimeout(url, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github+json'
+      }
+    }, 8000);
+    if (!resp.ok) throw new Error(`GitHub ${resp.status}`);
+    const arr = await resp.json();
+    if (!Array.isArray(arr) || !arr.length || !arr[0]?.sha) return null;
+    const c = arr[0];
+    return {
+      sha: String(c.sha),
+      date: String(c.commit?.committer?.date || c.commit?.author?.date || ''),
+      message: String(c.commit?.message || ''),
+      repo, path, branch
+    };
+  }
+
+  async function syncBaseFromGitHub(customCfg, knownRemoteMeta) {
+    const resolved = resolveGhConfig(customCfg);
+    const { repo, path, branch, token } = resolved;
 
     if (!repo || !token) {
       toast('Укажите репозиторий и токен GitHub в настройках (⚙️)');
@@ -7347,6 +7550,19 @@
 
       base = parsed;
       await dbSet('base', base);
+      if (knownRemoteMeta && knownRemoteMeta.sha) {
+        baseMeta = knownRemoteMeta;
+        await dbSet('baseMeta', baseMeta);
+      } else {
+        baseMeta = null;
+        await dbSet('baseMeta', null);
+        fetchLatestBaseCommitMeta(resolved).then(meta => {
+          if (meta && meta.sha) {
+            baseMeta = meta;
+            dbSet('baseMeta', baseMeta).catch(() => {});
+          }
+        }).catch(() => {});
+      }
       currentFolderId = 0;
       indexBase();
       updateHeader();
@@ -7357,6 +7573,307 @@
       toast(err.message || 'Ошибка загрузки из GitHub');
       return false;
     }
+  }
+
+  // === Automatic Update Check (App version + 1C base on GitHub) ===
+  let isCheckingUpdates = false;
+  let lastUpdateCheckAt = 0;
+  let dismissedUpdateKey = '';
+  let pendingUpdateInfo = null;
+  let updateApplying = false;
+
+  function makeUpdateKey(info) {
+    const appPart = info?.app?.available ? info.app.version : '';
+    const basePart = info?.base?.available ? (info.base.meta?.sha || info.base.meta?.date || 'new') : '';
+    return `${appPart}|${basePart}`;
+  }
+
+  async function checkRemoteAppUpdate() {
+    try {
+      const bust = Date.now();
+      const swRes = await fetchWithTimeout(`./sw.js?_nocache=${bust}`, { cache: 'no-store' }, 8000);
+      if (swRes.ok) {
+        const swText = await swRes.text();
+        const m = swText.match(/const\s+CACHE\s*=\s*['"]orders-1c-(v\d+)['"]/i);
+        if (m) {
+          const remoteVer = m[1].toLowerCase();
+          return {
+            available: parseVersionNum(remoteVer) > parseVersionNum(APP_VERSION),
+            version: remoteVer
+          };
+        }
+      }
+      const htmlRes = await fetchWithTimeout(`./index.html?_nocache=${bust}`, { cache: 'no-store' }, 9000);
+      if (htmlRes.ok) {
+        const htmlText = await htmlRes.text();
+        const m2 = htmlText.match(/const\s+APP_VERSION\s*=\s*['"](v?\d+)['"]/i);
+        if (m2) {
+          const remoteVer = m2[1].toLowerCase().startsWith('v') ? m2[1].toLowerCase() : 'v' + m2[1];
+          return {
+            available: parseVersionNum(remoteVer) > parseVersionNum(APP_VERSION),
+            version: remoteVer
+          };
+        }
+      }
+      return { available: false, version: null, error: true };
+    } catch {
+      return { available: false, version: null, error: true };
+    }
+  }
+
+  async function checkRemoteBaseUpdate() {
+    if (!isAuthenticatedSession) return { available: false, skipped: true };
+    const cfg = resolveGhConfig();
+    if (!cfg.repo || !cfg.token) return { available: false, skipped: true };
+    try {
+      const meta = await fetchLatestBaseCommitMeta(cfg);
+      if (!meta) return { available: false, error: true };
+
+      if (!base) {
+        return { available: true, meta, reason: 'missing' };
+      }
+
+      const sameTarget = baseMeta
+        && baseMeta.sha
+        && baseMeta.repo === meta.repo
+        && baseMeta.path === meta.path
+        && baseMeta.branch === meta.branch;
+
+      if (sameTarget) {
+        return { available: baseMeta.sha !== meta.sha, meta, reason: baseMeta.sha !== meta.sha ? 'sha' : 'same' };
+      }
+
+      const remoteMs = meta.date ? new Date(meta.date).getTime() : 0;
+      const localMs = parseRuBaseDate(base.d);
+      if (remoteMs > 0 && localMs > 0) {
+        if (remoteMs > localMs + 120000) {
+          return { available: true, meta, reason: 'date' };
+        }
+        baseMeta = meta;
+        await dbSet('baseMeta', baseMeta);
+        return { available: false, meta, reason: 'same' };
+      }
+      return { available: true, meta, reason: 'unknown' };
+    } catch {
+      return { available: false, error: true };
+    }
+  }
+
+  function updatePromptApplyLabel() {
+    if (!pendingUpdateInfo) return;
+    const hasApp = !!pendingUpdateInfo.app?.available;
+    const hasBase = !!pendingUpdateInfo.base?.available;
+    const btn = $('btnUpdatePromptApply');
+    if (!btn) return;
+    if (hasApp && hasBase) {
+      const wantApp = !!$('chkUpdApp')?.checked;
+      const wantBase = !!$('chkUpdBase')?.checked;
+      if (wantApp && wantBase) btn.textContent = 'Обновить всё';
+      else if (wantApp) btn.textContent = 'Обновить приложение';
+      else if (wantBase) btn.textContent = 'Обновить базу';
+      else btn.textContent = 'Обновить';
+    } else if (hasApp) {
+      btn.textContent = 'Обновить приложение';
+    } else if (hasBase) {
+      btn.textContent = 'Обновить базу';
+    }
+  }
+
+  function openUpdatePromptModal(info) {
+    pendingUpdateInfo = info;
+    const hasApp = !!info.app?.available;
+    const hasBase = !!info.base?.available;
+    const both = hasApp && hasBase;
+
+    $('updatePromptTitle').textContent = both
+      ? 'Доступны обновления'
+      : (hasApp ? 'Доступно обновление приложения' : 'Доступно обновление базы');
+
+    const statusEl = $('updatePromptStatus');
+    statusEl.textContent = '';
+    statusEl.classList.add('hidden');
+
+    const listEl = $('updatePromptList');
+    listEl.innerHTML = '';
+
+    if (hasApp) {
+      const el = document.createElement(both ? 'label' : 'div');
+      el.className = 'update-item-card' + (both ? '' : ' single');
+      el.innerHTML = `
+        ${both ? '<input type="checkbox" id="chkUpdApp" checked />' : ''}
+        <div class="update-item-body">
+          <div class="update-item-title">🔄 Приложение</div>
+          <div class="update-item-sub">Текущая версия: <b>${escapeHtml(APP_VERSION)}</b> → Новая: <b>${escapeHtml(info.app.version)}</b></div>
+        </div>
+      `;
+      if (both) el.querySelector('#chkUpdApp').addEventListener('change', updatePromptApplyLabel);
+      listEl.appendChild(el);
+    }
+
+    if (hasBase) {
+      const remoteDate = formatIsoDateRuShort(info.base.meta?.date);
+      const localDate = base?.d ? String(base.d) : '';
+      let subText = '';
+      if (!base) {
+        subText = `База ещё не загружена${remoteDate ? ` · На GitHub: <b>${escapeHtml(remoteDate)}</b>` : ''}`;
+      } else {
+        const parts = [];
+        if (localDate) parts.push(`На телефоне: <b>${escapeHtml(localDate)}</b>`);
+        if (remoteDate) parts.push(`На GitHub: <b>${escapeHtml(remoteDate)}</b>`);
+        subText = parts.join(' → ') || 'На GitHub загружена более свежая версия базы.';
+      }
+      const el = document.createElement(both ? 'label' : 'div');
+      el.className = 'update-item-card' + (both ? '' : ' single');
+      el.innerHTML = `
+        ${both ? '<input type="checkbox" id="chkUpdBase" checked />' : ''}
+        <div class="update-item-body">
+          <div class="update-item-title">☁️ База товаров из 1С</div>
+          <div class="update-item-sub">${subText}</div>
+        </div>
+      `;
+      if (both) el.querySelector('#chkUpdBase').addEventListener('change', updatePromptApplyLabel);
+      listEl.appendChild(el);
+    }
+
+    $('btnUpdatePromptLater').disabled = false;
+    $('btnUpdatePromptClose').disabled = false;
+    $('btnUpdatePromptApply').disabled = false;
+    updatePromptApplyLabel();
+    $('updatePromptModal').classList.add('open');
+  }
+
+  function dismissUpdatePrompt() {
+    if (updateApplying) return;
+    if (pendingUpdateInfo) dismissedUpdateKey = makeUpdateKey(pendingUpdateInfo);
+    $('updatePromptModal').classList.remove('open');
+  }
+
+  async function checkForUpdates(opts = {}) {
+    const manual = !!opts.manual;
+    const force = !!opts.force;
+    if (isCheckingUpdates || updateApplying) return;
+    if (!manual && !force && settings.checkUpdatesOnStart === false) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (manual) toast('Нет подключения к интернету');
+      return;
+    }
+    if (!manual && !force && Date.now() - lastUpdateCheckAt < 15 * 60 * 1000) return;
+    if (!manual && $('updatePromptModal')?.classList.contains('open')) return;
+    if (!manual && opts.onlyIfNoModal && document.querySelector('.modal-backdrop.open')) return;
+
+    isCheckingUpdates = true;
+    const checkBtn = $('btnCheckUpdatesNow');
+    const prevCheckLabel = checkBtn ? checkBtn.textContent : '';
+    if (manual && checkBtn) {
+      checkBtn.disabled = true;
+      checkBtn.textContent = 'Проверка...';
+    }
+    try {
+      const [appRes, baseRes] = await Promise.all([
+        checkRemoteAppUpdate(),
+        checkRemoteBaseUpdate()
+      ]);
+      lastUpdateCheckAt = Date.now();
+
+      const info = { app: appRes, base: baseRes };
+      const hasAny = !!appRes?.available || !!baseRes?.available;
+
+      if (!hasAny) {
+        if (manual) {
+          if (appRes?.error && baseRes?.error) {
+            toast('Не удалось проверить обновления (нет связи)');
+          } else {
+            const baseMsg = baseRes?.skipped
+              ? ''
+              : (baseRes?.error ? ' (базу проверить не удалось)' : ' и база актуальны');
+            toast(`Обновлений нет: приложение ${APP_VERSION}${baseMsg}`);
+          }
+        }
+        return;
+      }
+
+      const key = makeUpdateKey(info);
+      if (!manual && !force && key && key === dismissedUpdateKey) return;
+      if (manual && $('settingsModal')?.classList.contains('open')) {
+        $('settingsModal').classList.remove('open');
+      }
+      openUpdatePromptModal(info);
+    } finally {
+      isCheckingUpdates = false;
+      if (manual && checkBtn) {
+        checkBtn.disabled = false;
+        checkBtn.textContent = prevCheckLabel;
+      }
+    }
+  }
+
+  $('btnUpdatePromptLater').onclick = dismissUpdatePrompt;
+  $('btnUpdatePromptClose').onclick = dismissUpdatePrompt;
+  $('updatePromptModal').addEventListener('click', (e) => {
+    if (e.target === $('updatePromptModal')) dismissUpdatePrompt();
+  });
+
+  $('btnUpdatePromptApply').onclick = async () => {
+    if (updateApplying || !pendingUpdateInfo) return;
+    const hasApp = !!pendingUpdateInfo.app?.available;
+    const hasBase = !!pendingUpdateInfo.base?.available;
+    const both = hasApp && hasBase;
+    const wantApp = hasApp && (!both || !!$('chkUpdApp')?.checked);
+    const wantBase = hasBase && (!both || !!$('chkUpdBase')?.checked);
+    if (!wantApp && !wantBase) return toast('Выберите, что обновить');
+
+    updateApplying = true;
+    const statusEl = $('updatePromptStatus');
+    const btnApply = $('btnUpdatePromptApply');
+    const btnLater = $('btnUpdatePromptLater');
+    const btnClose = $('btnUpdatePromptClose');
+    btnApply.disabled = true;
+    btnLater.disabled = true;
+    btnClose.disabled = true;
+    statusEl.classList.remove('hidden');
+
+    try {
+      if (wantBase) {
+        statusEl.textContent = '⏳ Загрузка базы товаров из GitHub...';
+        const ok = await syncBaseFromGitHub(null, pendingUpdateInfo.base.meta);
+        if (!ok) {
+          statusEl.textContent = 'Не удалось загрузить базу. Проверьте связь и попробуйте снова.';
+          updateApplying = false;
+          btnApply.disabled = false;
+          btnLater.disabled = false;
+          btnClose.disabled = false;
+          return;
+        }
+      }
+      if (wantApp) {
+        statusEl.textContent = wantBase
+          ? '✅ База обновлена. Перезагрузка для обновления приложения...'
+          : '⏳ Обновление приложения...';
+        dismissedUpdateKey = '';
+        await applyAppUpdate();
+        return;
+      }
+      pendingUpdateInfo = null;
+      dismissedUpdateKey = '';
+      updateApplying = false;
+      $('updatePromptModal').classList.remove('open');
+    } catch (err) {
+      statusEl.textContent = 'Ошибка обновления: ' + (err?.message || 'попробуйте позже');
+      updateApplying = false;
+      btnApply.disabled = false;
+      btnLater.disabled = false;
+      btnClose.disabled = false;
+    }
+  };
+
+  if ($('settingCheckUpdatesOnStart')) {
+    $('settingCheckUpdatesOnStart').addEventListener('change', async (e) => {
+      settings.checkUpdatesOnStart = !!e.target.checked;
+      await dbSet('settings', settings);
+    });
+  }
+  if ($('btnCheckUpdatesNow')) {
+    $('btnCheckUpdatesNow').onclick = () => checkForUpdates({ manual: true, force: true });
   }
 
   $('btnSyncCloud').onclick = () => syncBaseFromGitHub();
@@ -7978,6 +8495,7 @@
     if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeButtonLabel();
     base = (await dbGet('base')) || null;
+    baseMeta = (await dbGet('baseMeta')) || null;
     drafts = (await dbGet('drafts')) || [];
     activeDraftId = (await dbGet('activeDraftId')) || null;
     readyOrders = (await dbGet('readyOrders')) || [];
@@ -8021,6 +8539,12 @@
     renderCatalog();
     initBackGuard();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 800);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        setTimeout(() => checkForUpdates({ silent: true, onlyIfNoModal: true }), 700);
+      }
+    });
   })();
 })();
   (function patchRepClientModal() {
