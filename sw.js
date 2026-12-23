@@ -1,4 +1,4 @@
-const CACHE = 'orders-1c-v56';
+const CACHE = 'orders-1c-v58';
 const ASSETS = [
   './',
   './index.html',
@@ -22,7 +22,14 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (req.cache === 'no-store' || url.searchParams.has('_nocache') || url.hostname === 'api.github.com') {
+    e.respondWith(fetch(req));
+    return;
+  }
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).catch(() => caches.match('./index.html')))
+    caches.match(req).then(cached => cached || fetch(req).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });
