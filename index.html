@@ -1152,11 +1152,15 @@
 
   
     .debt-doc-pay-date {
-      font-size: 10.5px; font-weight: 500; line-height: 1.25;
-      margin-top: 2px; opacity: 0.9;
+      font-size: 10.5px; font-weight: 500; line-height: 1.3;
+      margin-top: 2px; opacity: 0.92;
       color: inherit;
       font-variant-numeric: tabular-nums;
       word-break: break-word;
+      display: flex; flex-direction: column; gap: 1px;
+    }
+    .debt-doc-pay-line {
+      display: block;
     }
     .debt-doc-row.is-paid .debt-doc-pay-date { color: #2b7338; }
     .debt-doc-row.is-partial .debt-doc-pay-date { color: #945f0a; }
@@ -1203,7 +1207,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v58</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v59</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1565,7 +1569,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v58</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v59</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1648,7 +1652,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v58</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v59</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1922,7 +1926,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v58';
+  const APP_VERSION = 'v59';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2256,19 +2260,22 @@
     let stampText = '';
     let stampType = '';
     let statusLine = '';
-    const paperPaysText = formatDocPaysText(opts?.pays || []);
+    const paperPayLines = formatDocPaysLines(opts?.pays || []);
+    const paperPaysSuffix = paperPayLines.length === 1
+      ? ` (${paperPayLines[0]})`
+      : (paperPayLines.length > 1 ? `\n${paperPayLines.join('\n')}` : '');
     if (docDebt !== null && totalSum > 0) {
       if (docDebt <= 0.009) {
         stampHtml = '<div class="paper-stamp">ОПЛАЧЕНО</div>';
         stampText = 'ОПЛАЧЕНО';
         stampType = 'paid';
-        statusLine = `Оплачено полностью в 1С${paperPaysText ? ` (${paperPaysText})` : ''}`;
+        statusLine = `Оплачено полностью в 1С${paperPaysSuffix}`;
       } else if (totalSum - docDebt > 0.009) {
         const paidIn1C = Math.round((totalSum - docDebt) * 100) / 100;
         stampHtml = '<div class="paper-stamp partial">ЧАСТИЧНО</div>';
         stampText = 'ЧАСТИЧНО';
         stampType = 'partial';
-        statusLine = `Частично оплачено в 1С: опл. ${fmtPaperMoney(paidIn1C)} руб., долг ${fmtPaperMoney(docDebt)} руб.${paperPaysText ? ` (${paperPaysText})` : ''}`;
+        statusLine = `Частично оплачено в 1С: опл. ${fmtPaperMoney(paidIn1C)} руб., долг ${fmtPaperMoney(docDebt)} руб.${paperPaysSuffix}`;
       } else {
         statusLine = `Не оплачено (долг ${fmtPaperMoney(docDebt)} руб.)`;
       }
@@ -2335,7 +2342,7 @@
           <td class="paper-req-label">Покупатель:</td>
           <td class="paper-req-val">${escapeHtml(clientName)}</td>
         </tr>
-        ${statusLine ? `<tr><td class="paper-req-label">Состояние:</td><td style="color:#222;">${escapeHtml(statusLine)}</td></tr>` : ''}
+        ${statusLine ? `<tr><td class="paper-req-label">Состояние:</td><td style="color:#222; white-space:pre-line;">${escapeHtml(statusLine)}</td></tr>` : ''}
       </table>
       <table class="paper-table">
         <thead>
@@ -3503,7 +3510,7 @@
           : (inv && inv.debt !== undefined && inv.debt !== null);
         const debt = hasDebtField ? Number(Array.isArray(inv) ? inv[4] : inv.debt) : null;
         const pays = normalizeDocPays(Array.isArray(inv) ? inv[5] : inv?.pays);
-        const paysText = formatDocPaysText(pays);
+        const paysHtml = renderDocPaysHtml(pays);
         const isClosed = hasDebtField && sum > 0 && debt <= 0.009;
         const isPartial = hasDebtField && sum > 0 && debt > 0.009 && (sum - debt) > 0.009;
         const paidIn1C = isPartial ? Math.round((sum - debt) * 100) / 100 : 0;
@@ -3513,9 +3520,9 @@
         const badgeCls = isClosed ? 'badge badge-paid' : (isPartial ? 'badge badge-partial' : 'badge');
         let statusHtml = '';
         if (isClosed) {
-          statusHtml = `<div class="inv-status-tag paid">✅ Закрыта в 1С</div>${paysText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(paysText)}</div>` : ''}`;
+          statusHtml = `<div class="inv-status-tag paid">✅ Закрыта в 1С</div>${paysHtml}`;
         } else if (isPartial) {
-          statusHtml = `<div class="inv-status-tag partial">🔸 Частично в 1С: опл. ${fmtMoney(paidIn1C)} · долг ${fmtMoney(debt)}</div>${paysText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(paysText)}</div>` : ''}`;
+          statusHtml = `<div class="inv-status-tag partial">🔸 Частично в 1С: опл. ${fmtMoney(paidIn1C)} · долг ${fmtMoney(debt)}</div>${paysHtml}`;
         } else if (hasDebtField && debt > 0.009) {
           statusHtml = `<div class="prod-sub" style="margin-top:4px;">Не оплачена · долг ${fmtMoney(debt)}</div>`;
         }
@@ -3549,19 +3556,31 @@
     );
     const totalSum = docSum || normItems.reduce((s, x) => s + (x.sum || x.qty * x.price), 0);
     const normPays = normalizeDocPays(docPays);
-    const paysText = formatDocPaysText(normPays);
+    const payLines = formatDocPaysLines(normPays);
     let statusText = '';
+    let paysExtraHtml = '';
     if (docDebt !== null && docDebt !== undefined && totalSum > 0) {
       if (docDebt <= 0.009) {
-        statusText = ` · ✅ Закрыта в 1С${paysText ? ` (${paysText})` : ''}`;
+        if (payLines.length === 1) {
+          statusText = ` · ✅ Закрыта в 1С (${payLines[0]})`;
+        } else {
+          statusText = ' · ✅ Закрыта в 1С';
+          if (payLines.length > 1) paysExtraHtml = renderDocPaysHtml(normPays);
+        }
       } else if (totalSum - docDebt > 0.009) {
         const paidIn1C = Math.round((totalSum - docDebt) * 100) / 100;
-        statusText = ` · 🔸 Частично в 1С (опл. ${fmtMoney(paidIn1C)}, долг ${fmtMoney(docDebt)}${paysText ? ` · ${paysText}` : ''})`;
+        if (payLines.length === 1) {
+          statusText = ` · 🔸 Частично в 1С (опл. ${fmtMoney(paidIn1C)}, долг ${fmtMoney(docDebt)} · ${payLines[0]})`;
+        } else {
+          statusText = ` · 🔸 Частично в 1С (опл. ${fmtMoney(paidIn1C)}, долг ${fmtMoney(docDebt)})`;
+          if (payLines.length > 1) paysExtraHtml = renderDocPaysHtml(normPays);
+        }
       } else {
         statusText = ` · долг ${fmtMoney(docDebt)}`;
       }
     }
-    $('invViewMeta').textContent = `${clientName} · Позиций: ${normItems.length}${totalSum ? ` · ${fmtMoney(totalSum)}` : ''}${statusText}`;
+    const metaBase = `${clientName} · Позиций: ${normItems.length}${totalSum ? ` · ${fmtMoney(totalSum)}` : ''}${statusText}`;
+    $('invViewMeta').innerHTML = `<div>${escapeHtml(metaBase)}</div>${paysExtraHtml}`;
 
     const box = $('invViewItems');
     box.innerHTML = '';
@@ -5587,19 +5606,29 @@
     }).filter(x => x && x.date);
   }
 
-  function formatDocPaysText(rawPays) {
+  function formatDocPaysLines(rawPays) {
     const list = normalizeDocPays(rawPays);
-    if (!list.length) return '';
+    if (!list.length) return [];
     if (list.length === 1) {
       const p = list[0];
-      return p.date + (p.type ? ` (${p.type})` : '');
+      return [p.date + (p.type ? ` (${p.type})` : '')];
     }
     return list.map(p => {
       const parts = [p.date];
       if (p.sum > 0) parts.push(fmtMoney(p.sum));
       const baseStr = parts.join(': ');
       return baseStr + (p.type ? ` (${p.type})` : '');
-    }).join(' · ');
+    });
+  }
+
+  function formatDocPaysText(rawPays) {
+    return formatDocPaysLines(rawPays).join('\n');
+  }
+
+  function renderDocPaysHtml(rawPays) {
+    const lines = formatDocPaysLines(rawPays);
+    if (!lines.length) return '';
+    return `<div class="debt-doc-pay-date">${lines.map(ln => `<div class="debt-doc-pay-line">📅 ${escapeHtml(ln)}</div>`).join('')}</div>`;
   }
 
   function parseDocTitleTs(title) {
@@ -5882,7 +5911,7 @@
           const info = document.createElement('div');
           info.className = 'debt-doc-info clickable';
           info.title = 'Нажмите, чтобы посмотреть состав накладной';
-          const pays1CText = formatDocPaysText(doc.pays);
+          const pays1CHtml = renderDocPaysHtml(doc.pays);
           const localPayDate = pay?.at ? extractShortDateRu(pay.at) : '';
           info.onclick = () => {
             const docItems = (doc.items && doc.items.length) ? doc.items : findInvoiceItemsByTitle(entry.client, doc.title);
@@ -5890,11 +5919,11 @@
           };
           info.innerHTML = `
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
-            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(pays1CText)}</div>` : ''}` : ''}
-            ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}${pays1CText ? ` (${escapeHtml(pays1CText)})` : ''}</div>` : ''}
-            ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>${pays1CText ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(pays1CText)}</div>` : ''}` : ''}
-            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(localPayDate)}</div>` : ''}` : ''}
-            ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date">📅 ${escapeHtml(localPayDate)}</div>` : ''}` : ''}
+            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CHtml}` : ''}
+            ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>${pays1CHtml}` : ''}
+            ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>${pays1CHtml}` : ''}
+            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date"><div class="debt-doc-pay-line">📅 ${escapeHtml(localPayDate)}</div></div>` : ''}` : ''}
+            ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date"><div class="debt-doc-pay-line">📅 ${escapeHtml(localPayDate)}</div></div>` : ''}` : ''}
           `;
 
           const actions = document.createElement('div');
