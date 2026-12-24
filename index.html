@@ -1201,13 +1201,56 @@
       word-break: break-word;
     }
 
+  
+    .debt-sync-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 10px; margin-bottom: 8px;
+      border-radius: 10px; font-size: 11.5px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .debt-sync-bar.is-ok { color: #2b7338; border-color: rgba(62, 142, 76, 0.45); }
+    .debt-sync-bar.is-pending { color: #945f0a; border-color: rgba(184, 124, 30, 0.55); }
+    .debt-sync-bar.is-err { color: var(--danger); border-color: rgba(185, 28, 28, 0.45); }
+    [data-theme="dark"] .debt-sync-bar.is-ok { color: #7ee08f; border-color: rgba(88, 175, 105, 0.45); }
+    [data-theme="dark"] .debt-sync-bar.is-pending { color: #f0b85a; border-color: rgba(224, 159, 62, 0.5); }
+    .debt-sync-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; height: 26px; min-width: 28px; padding: 0 7px;
+      font-size: 12px; cursor: pointer; flex-shrink: 0;
+    }
+    .debt-pay-edit-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 7px; padding: 2px 7px; font-size: 11.5px; line-height: 1.25;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .debt-pay-edit-btn:active { opacity: 0.7; }
+    .debt-archived-note {
+      font-size: 10.5px; color: var(--muted); margin-top: 2px; font-style: italic;
+    }
+    .debt-pay-ops-list {
+      display: flex; flex-direction: column; gap: 5px;
+      max-height: 165px; overflow-y: auto; margin-bottom: 10px;
+    }
+    .debt-pay-op-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border-radius: 8px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .debt-pay-op-info { min-width: 0; flex: 1; line-height: 1.3; word-break: break-word; }
+    .debt-pay-op-del {
+      background: transparent; border: 1px solid var(--border); color: var(--danger);
+      border-radius: 6px; width: 24px; height: 24px; line-height: 1;
+      font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v59</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v60</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1316,6 +1359,10 @@
         <button class="btn btn-sec" id="btnDebtFilter" type="button" style="width:auto; padding:8px 10px; font-size:12px;">⚙️ Отбор</button>
         <button class="btn btn-sec" id="btnDebtReport" type="button" style="width:auto; padding:8px 10px; font-size:12px;">📤 Оплаты</button>
       </div>
+    </div>
+    <div id="debtSyncBar" class="debt-sync-bar hidden">
+      <span id="debtSyncStatusText" style="min-width:0; flex:1; word-break:break-word;">Оплаты: локально</span>
+      <button type="button" class="debt-sync-btn" id="btnSyncPaymentsNow" title="Синхронизировать оплаты с GitHub">🔄</button>
     </div>
     <div style="margin-bottom:10px;">
       <input type="search" id="debtSearchInput" placeholder="Поиск клиента по долгам..." autocomplete="off" />
@@ -1533,16 +1580,17 @@
   <div class="modal-backdrop" id="debtPayModal">
     <div class="sheet">
       <h3 class="sheet-title" id="debtPayClient" style="margin-bottom:2px;">Оплата</h3>
-      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;" id="debtPayDoc"></div>
-      <input type="number" id="debtPayAmount" inputmode="decimal" step="any" min="0" placeholder="Внесённая сумма" />
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;" id="debtPayDoc"></div>
+      <div id="debtPayOpsList" class="debt-pay-ops-list hidden"></div>
+      <input type="number" id="debtPayAmount" inputmode="decimal" step="any" min="0" placeholder="Добавить сумму оплаты (₽)" />
       <input type="text" id="debtPayNote" placeholder="Комментарий (нал / перевод / дата...)" style="margin-top:8px;" />
       <div class="btn-row" style="margin-top:10px;">
-        <button class="btn btn-sec" id="btnDebtPayFull" type="button" style="padding:9px; font-size:12px;">Вся сумма</button>
-        <button class="btn btn-danger" id="btnDebtPayReset" type="button" style="padding:9px; font-size:12px;">Сбросить оплату</button>
+        <button class="btn btn-sec" id="btnDebtPayFull" type="button" style="padding:9px; font-size:12px;">Весь остаток</button>
+        <button class="btn btn-danger" id="btnDebtPayReset" type="button" style="padding:9px; font-size:12px;">Сбросить все</button>
       </div>
       <div class="btn-row" style="margin-top:8px;">
         <button class="btn btn-sec" id="btnDebtPayCancel" type="button">Отмена</button>
-        <button class="btn" id="btnDebtPaySave" type="button">Сохранить</button>
+        <button class="btn" id="btnDebtPaySave" type="button">Добавить</button>
       </div>
     </div>
   </div>
@@ -1569,7 +1617,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v59</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v60</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1652,7 +1700,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v59</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v60</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -1746,6 +1794,42 @@
 
         <div class="hint-text">Токен хранится только в памяти телефона. По кнопке ☁️ в шапке база скачивается напрямую из вашего приватного репозитория.</div>
         <button class="btn btn-sec" id="btnSyncCloudFromSettings" type="button" style="margin-top:8px;">Скачать базу из GitHub сейчас</button>
+      </div>
+    </div>
+
+
+    <div id="paySettingsBlock" style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
+      <div style="font-size:14px; font-weight:700; margin-bottom:6px;">💰 Синхронизация оплат (payments.json)</div>
+      <label class="setting-toggle-row" for="settingPaySyncEnabled" style="margin-bottom:8px;">
+        <span>Синхронизировать оплаты через GitHub</span>
+        <input type="checkbox" id="settingPaySyncEnabled" />
+      </label>
+
+      <div id="payAdminOnlyFields">
+        <label class="field-label" for="settingPayGhRepo">Репозиторий оплат (пусто = как у базы)</label>
+        <input type="text" id="settingPayGhRepo" placeholder="username/my-1c-payments" autocomplete="off" />
+
+        <div class="btn-row" style="margin-top:0;">
+          <div>
+            <label class="field-label" for="settingPayGhPath">Файл оплат</label>
+            <input type="text" id="settingPayGhPath" placeholder="payments.json" autocomplete="off" />
+          </div>
+          <div>
+            <label class="field-label" for="settingPayGhBranch">Ветка</label>
+            <input type="text" id="settingPayGhBranch" placeholder="main" autocomplete="off" />
+          </div>
+        </div>
+      </div>
+
+      <div id="payTokenFieldWrap">
+        <label class="field-label" for="settingPayGhToken">GitHub Token оплат (Contents: Read and write)</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="settingPayGhToken" class="masked-input" placeholder="github_pat_... (пусто = токен базы)" autocomplete="off" spellcheck="false" />
+          <button class="icon-btn" id="btnTogglePayGhToken" type="button" title="Показать/скрыть">👁</button>
+        </div>
+
+        <div class="hint-text">Лучше использовать отдельный приватный репозиторий и токен с правом <b>Contents: Read and write</b> — тогда представители смогут синхронизировать оплаты, не имея доступа на перезапись <b>base.json</b>.</div>
+        <button class="btn btn-sec" id="btnSyncPayFromSettings" type="button" style="margin-top:8px;">Синхронизировать оплаты сейчас</button>
       </div>
     </div>
 
@@ -1926,7 +2010,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v59';
+  const APP_VERSION = 'v60';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -1934,6 +2018,12 @@
     users: []
   };
   let debtPayments = {};
+  let debtPayOps = {};
+  let debtPayMeta = { sha: '', repo: '', path: 'payments.json', branch: 'main', lastSyncAt: 0, lastSyncError: '', dirty: false };
+  let paySyncInFlight = false;
+  let paySyncQueued = false;
+  let paySyncLastAttemptAt = 0;
+  let payPollTimer = null;
   let debtSearchQuery = '';
   let expandedDebtClients = new Set();
   let currentFolderId = 0;
@@ -1951,7 +2041,12 @@
     ghBranch: 'main',
     ghToken: '',
     showPurchasePrice: false,
-    checkUpdatesOnStart: true
+    checkUpdatesOnStart: true,
+    paySyncEnabled: false,
+    payGhRepo: '',
+    payGhPath: 'payments.json',
+    payGhBranch: 'main',
+    payGhToken: ''
   };
   let speechRec = null;
   let isRecording = false;
@@ -3831,8 +3926,562 @@
     await dbSet('debtFilter', debtFilter);
   }
 
+  function getCurrentAuthorName() {
+    return authState.role === 'admin' ? 'Админ' : (String(authState.login || '').trim() || 'Представитель');
+  }
+
+  function parseAnyRuDateMs(val) {
+    if (typeof val === 'number' && Number.isFinite(val) && val > 0) return val;
+    const s = String(val || '').trim();
+    if (!s) return 0;
+    const ru = s.match(/^(\d{2})\.(\d{2})\.(\d{4})(?:[,\s]+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+    if (ru) {
+      return new Date(
+        Number(ru[3]),
+        Number(ru[2]) - 1,
+        Number(ru[1]),
+        Number(ru[4] || 0),
+        Number(ru[5] || 0),
+        Number(ru[6] || 0)
+      ).getTime();
+    }
+    const parsed = Date.parse(s);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function encodeUtf8Base64(str) {
+    const bytes = new TextEncoder().encode(String(str));
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function decodeBase64Utf8(b64) {
+    const clean = String(b64 || '').replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
+  function normalizeSinglePayOp(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const client = String(raw.client || '').trim();
+    const doc = String(raw.doc || '').trim();
+    const key = String(raw.key || (client && doc ? getDebtKey(client, doc) : '')).trim();
+    const id = String(raw.id || '').trim();
+    if (!id || !key) return null;
+    const amount = Math.round((Number(raw.amount !== undefined ? raw.amount : raw.paid) || 0) * 100) / 100;
+    const ts = Number(raw.ts) > 0 ? Number(raw.ts) : (parseAnyRuDateMs(raw.at) || Date.now());
+    const updatedAt = Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : ts;
+    return {
+      id,
+      key,
+      client: client || key.split('||')[0] || '',
+      doc: doc || key.split('||').slice(1).join('||') || '',
+      debt: Math.round((Number(raw.debt) || 0) * 100) / 100,
+      amount: Math.max(0, amount),
+      note: String(raw.note || '').trim(),
+      by: String(raw.by || '').trim(),
+      at: String(raw.at || new Date(ts).toLocaleString('ru-RU')),
+      ts,
+      updatedAt,
+      deleted: !!raw.deleted,
+      pending: !!raw.pending
+    };
+  }
+
+  function stripOpLocalFields(op) {
+    return {
+      id: op.id,
+      key: op.key,
+      client: op.client,
+      doc: op.doc,
+      debt: op.debt,
+      amount: op.amount,
+      note: op.note || '',
+      by: op.by || '',
+      at: op.at || '',
+      ts: op.ts,
+      updatedAt: op.updatedAt,
+      deleted: !!op.deleted
+    };
+  }
+
+  function rebuildDebtPaymentsSummary() {
+    const groups = new Map();
+    for (const op of Object.values(debtPayOps || {})) {
+      if (!op || op.deleted || !(Number(op.amount) > 0.009)) continue;
+      if (!groups.has(op.key)) groups.set(op.key, []);
+      groups.get(op.key).push(op);
+    }
+    const summary = {};
+    for (const [key, ops] of groups.entries()) {
+      ops.sort((a, b) => (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)));
+      let paid = 0;
+      let maxDebt = 0;
+      const notes = [];
+      const authors = [];
+      let hasPending = false;
+      for (const op of ops) {
+        paid += Number(op.amount) || 0;
+        if (Number(op.debt) > maxDebt) maxDebt = Number(op.debt);
+        if (op.note && !notes.includes(op.note)) notes.push(op.note);
+        if (op.by && !authors.includes(op.by)) authors.push(op.by);
+        if (op.pending) hasPending = true;
+      }
+      paid = Math.round(paid * 100) / 100;
+      const lastOp = ops[ops.length - 1];
+      summary[key] = {
+        client: lastOp.client,
+        doc: lastOp.doc,
+        debt: maxDebt || lastOp.debt || paid,
+        paid,
+        full: maxDebt > 0 ? paid >= maxDebt - 0.009 : true,
+        note: notes.join('; '),
+        by: lastOp.by || '',
+        authors,
+        at: lastOp.at,
+        ts: lastOp.ts,
+        updatedAt: lastOp.updatedAt,
+        hasPending,
+        ops
+      };
+    }
+    debtPayments = summary;
+  }
+
+  function countPendingPayOps() {
+    let n = 0;
+    for (const op of Object.values(debtPayOps || {})) {
+      if (op && op.pending) n++;
+    }
+    return n;
+  }
+
+  function getActivePayOpsForKey(key) {
+    return Object.values(debtPayOps || {})
+      .filter(op => op && !op.deleted && op.key === key && Number(op.amount) > 0.009)
+      .sort((a, b) => (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  function addPaymentOp(client, docTitle, debtAmount, amount, note) {
+    const cleanAmt = Math.round((Number(amount) || 0) * 100) / 100;
+    if (cleanAmt <= 0.009) return null;
+    const now = Date.now();
+    const op = normalizeSinglePayOp({
+      id: 'p_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+      key: getDebtKey(client, docTitle),
+      client,
+      doc: docTitle,
+      debt: debtAmount,
+      amount: cleanAmt,
+      note: String(note || '').trim(),
+      by: getCurrentAuthorName(),
+      at: new Date(now).toLocaleString('ru-RU'),
+      ts: now,
+      updatedAt: now,
+      deleted: false,
+      pending: true
+    });
+    if (op) {
+      debtPayOps[op.id] = op;
+      debtPayMeta.dirty = true;
+    }
+    return op;
+  }
+
+  function softDeletePayOp(opId) {
+    const op = debtPayOps[opId];
+    if (!op || op.deleted) return false;
+    const now = Math.max(Date.now(), (Number(op.updatedAt) || 0) + 1);
+    debtPayOps[opId] = { ...op, deleted: true, updatedAt: now, pending: true };
+    debtPayMeta.dirty = true;
+    return true;
+  }
+
+  function softDeleteAllPayOpsForKey(key) {
+    const active = getActivePayOpsForKey(key);
+    if (!active.length) return 0;
+    const baseNow = Date.now();
+    for (const op of active) {
+      const nextTs = Math.max(baseNow, (Number(op.updatedAt) || 0) + 1);
+      debtPayOps[op.id] = { ...op, deleted: true, updatedAt: nextTs, pending: true };
+    }
+    debtPayMeta.dirty = true;
+    return active.length;
+  }
+
+  function getClosedIn1CKeysSet() {
+    const set = new Set();
+    for (const entry of getNormalizedDebts()) {
+      for (const doc of entry.docs) {
+        if (doc.closedIn1C || (doc.debt <= 0.009 && doc.docSum > 0)) {
+          set.add(getDebtKey(entry.client, doc.title));
+        }
+      }
+    }
+    return set;
+  }
+
+  function formatPayOpLine(op, showAmount, syncOn) {
+    const dt = extractShortDateRu(op.at) || (op.ts ? extractShortDateRu(new Date(op.ts).toLocaleDateString('ru-RU')) : '');
+    let head = dt;
+    if (showAmount && Number(op.amount) > 0) {
+      head = head ? `${head}: ${fmtMoney(op.amount)}` : fmtMoney(op.amount);
+    }
+    if (op.by) head += (head ? ` (${op.by})` : op.by);
+    if (op.note) head += ` · ${op.note}`;
+    if (syncOn && op.pending) head += ' ⏳';
+    return head;
+  }
+
+  function renderLocalPayOpsHtml(ops, showAmount, syncOn) {
+    if (!Array.isArray(ops) || !ops.length) return '';
+    return `<div class="debt-doc-pay-date">${ops.map(op => `<div class="debt-doc-pay-line">📅 ${escapeHtml(formatPayOpLine(op, showAmount, syncOn))}</div>`).join('')}</div>`;
+  }
+
   async function saveDebtPayments() {
+    rebuildDebtPaymentsSummary();
+    await dbSet('debtPayOps', debtPayOps);
+    await dbSet('debtPayMeta', debtPayMeta);
     await dbSet('debtPayments', debtPayments);
+    updateDebtSyncBar();
+    if (hasPaymentsSyncConfig()) {
+      syncPaymentsWithGitHub({ silent: true });
+    }
+  }
+
+  function resolvePayGhConfig(customCfg) {
+    const cfg = customCfg || settings || {};
+    const baseCfg = resolveGhConfig(cfg);
+    const repo = String(cfg.payGhRepo || cloudBundleConfig?.payments?.repo || baseCfg.repo || '').trim()
+      .replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    const path = String(cfg.payGhPath || cfg.payGhFile || cloudBundleConfig?.payments?.file || 'payments.json').trim()
+      .replace(/^\/+/, '') || 'payments.json';
+    const branch = String(cfg.payGhBranch || cloudBundleConfig?.payments?.branch || baseCfg.branch || 'main').trim() || 'main';
+    const token = String(cfg.payGhToken || cloudBundleConfig?.payments?.token || baseCfg.token || '').trim();
+    const enabled = cfg.paySyncEnabled !== undefined ? !!cfg.paySyncEnabled : !!cloudBundleConfig?.payments?.enabled;
+    return { enabled, repo, path, branch, token };
+  }
+
+  function hasPaymentsSyncConfig(customCfg) {
+    const c = resolvePayGhConfig(customCfg);
+    return !!(c.enabled && c.repo && c.token);
+  }
+
+  function updateDebtSyncBar() {
+    const bar = $('debtSyncBar');
+    const txt = $('debtSyncStatusText');
+    const btn = $('btnSyncPaymentsNow');
+    if (!bar || !txt) return;
+
+    const enabled = hasPaymentsSyncConfig();
+    const pendingCnt = countPendingPayOps();
+
+    if (!enabled && pendingCnt === 0) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.classList.remove('is-ok', 'is-pending', 'is-err');
+    if (btn) btn.disabled = paySyncInFlight;
+
+    if (paySyncInFlight) {
+      bar.classList.add('is-pending');
+      txt.textContent = '🔄 Синхронизация оплат...';
+      return;
+    }
+    if (!enabled) {
+      txt.textContent = '💾 Оплаты хранятся только локально';
+      return;
+    }
+    if (debtPayMeta.lastSyncError) {
+      bar.classList.add('is-err');
+      txt.textContent = `⚠️ ${debtPayMeta.lastSyncError}` + (pendingCnt > 0 ? ` (ожидают: ${pendingCnt})` : '');
+      return;
+    }
+    if (pendingCnt > 0) {
+      bar.classList.add('is-pending');
+      txt.textContent = `⏳ Не отправлено изменений: ${pendingCnt}`;
+      return;
+    }
+    if (debtPayMeta.lastSyncAt > 0) {
+      const d = new Date(debtPayMeta.lastSyncAt);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      bar.classList.add('is-ok');
+      txt.textContent = `🟢 Оплаты синхр.: ${hh}:${mi}`;
+    } else {
+      txt.textContent = '☁️ Оплаты: ожидание первой синхронизации';
+    }
+  }
+
+  function opsSemanticallyEqual(a, b) {
+    if (!a || !b) return false;
+    return a.id === b.id
+      && a.updatedAt === b.updatedAt
+      && !!a.deleted === !!b.deleted
+      && Number(a.amount) === Number(b.amount)
+      && String(a.note || '') === String(b.note || '');
+  }
+
+  function mergePayOps(localMap, remoteList) {
+    const remoteMap = {};
+    for (const raw of (remoteList || [])) {
+      const norm = normalizeSinglePayOp(raw);
+      if (!norm) continue;
+      norm.pending = false;
+      const prev = remoteMap[norm.id];
+      if (!prev || norm.updatedAt > prev.updatedAt || (norm.updatedAt === prev.updatedAt && norm.deleted && !prev.deleted)) {
+        remoteMap[norm.id] = norm;
+      }
+    }
+
+    const mergedMap = {};
+    const allIds = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap)]);
+    let remoteChanged = false;
+    let localChanged = false;
+
+    for (const id of allIds) {
+      const l = localMap ? localMap[id] : null;
+      const r = remoteMap[id] || null;
+
+      if (l && !r) {
+        mergedMap[id] = { ...l };
+        remoteChanged = true;
+      } else if (!l && r) {
+        mergedMap[id] = { ...r, pending: false };
+        localChanged = true;
+      } else if (l && r) {
+        if (r.updatedAt > l.updatedAt || (r.updatedAt === l.updatedAt && r.deleted && !l.deleted)) {
+          if (!opsSemanticallyEqual(l, r) || l.pending) localChanged = true;
+          mergedMap[id] = { ...r, pending: false };
+        } else if (l.updatedAt > r.updatedAt || (l.updatedAt === r.updatedAt && l.deleted && !r.deleted)) {
+          mergedMap[id] = { ...l };
+          remoteChanged = true;
+        } else {
+          if (l.pending) localChanged = true;
+          mergedMap[id] = { ...r, pending: false };
+        }
+      }
+    }
+
+    return { mergedMap, remoteChanged, localChanged };
+  }
+
+  async function syncPaymentsWithGitHub(opts = {}) {
+    const manual = !!opts.manual;
+    const silent = !!opts.silent;
+    const cfg = resolvePayGhConfig(opts.customCfg);
+
+    if (!cfg.enabled || !cfg.repo || !cfg.token) {
+      if (manual) toast('Включите синхронизацию оплат и укажите токен GitHub в ⚙️');
+      updateDebtSyncBar();
+      return false;
+    }
+    if (!isAuthenticatedSession) {
+      if (manual) toast('Сначала войдите в профиль');
+      return false;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      debtPayMeta.lastSyncError = 'Нет интернета';
+      await dbSet('debtPayMeta', debtPayMeta);
+      updateDebtSyncBar();
+      if (manual) toast('Нет интернета — оплаты сохранены локально');
+      return false;
+    }
+
+    if (paySyncInFlight) {
+      paySyncQueued = true;
+      return false;
+    }
+
+    paySyncInFlight = true;
+    paySyncLastAttemptAt = Date.now();
+    updateDebtSyncBar();
+
+    const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+    const baseApiUrl = `https://api.github.com/repos/${cfg.repo}/contents/${encodedPath}`;
+    let ok = false;
+    let finalLocalChanged = false;
+    let pushedChanges = false;
+    let errMsg = '';
+
+    try {
+      const maxAttempts = 4;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        // 1. Fetch fresh remote payments.json + SHA
+        const getResp = await fetchWithTimeout(`${baseApiUrl}?ref=${encodeURIComponent(cfg.branch)}`, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json'
+          }
+        }, 12000);
+
+        let remoteSha = '';
+        let remoteOps = [];
+        let fileExists = false;
+
+        if (getResp.status === 404) {
+          fileExists = false;
+        } else if (getResp.status === 401 || getResp.status === 403) {
+          throw new Error('Нет доступа к файлу оплат (проверьте токен)');
+        } else if (!getResp.ok) {
+          throw new Error(`Ошибка чтения оплат (${getResp.status})`);
+        } else {
+          fileExists = true;
+          const metaJson = await getResp.json();
+          remoteSha = String(metaJson.sha || '');
+          let rawText = '';
+          if (metaJson.content) {
+            rawText = decodeBase64Utf8(metaJson.content);
+          } else if (remoteSha) {
+            const blobResp = await fetchWithTimeout(`https://api.github.com/repos/${cfg.repo}/git/blobs/${remoteSha}`, {
+              method: 'GET',
+              cache: 'no-store',
+              headers: {
+                'Authorization': 'Bearer ' + cfg.token,
+                'Accept': 'application/vnd.github+json'
+              }
+            }, 12000);
+            if (!blobResp.ok) throw new Error(`Ошибка чтения blob (${blobResp.status})`);
+            const blobJson = await blobResp.json();
+            rawText = decodeBase64Utf8(blobJson.content || '');
+          }
+          if (rawText.trim()) {
+            const parsed = JSON.parse(rawText);
+            if (Array.isArray(parsed)) remoteOps = parsed;
+            else if (parsed && Array.isArray(parsed.ops)) remoteOps = parsed.ops;
+          }
+        }
+
+        // 2. Merge remote + local ops (CRDT LWW by id + updatedAt + deleted tombstones)
+        const { mergedMap, remoteChanged, localChanged } = mergePayOps(debtPayOps, remoteOps);
+        if (localChanged) finalLocalChanged = true;
+
+        debtPayOps = mergedMap;
+        rebuildDebtPaymentsSummary();
+
+        const shouldPush = remoteChanged || (!fileExists && Object.keys(debtPayOps).length > 0);
+        if (!shouldPush) {
+          debtPayMeta = {
+            sha: remoteSha,
+            repo: cfg.repo,
+            path: cfg.path,
+            branch: cfg.branch,
+            lastSyncAt: Date.now(),
+            lastSyncError: '',
+            dirty: false
+          };
+          ok = true;
+          break;
+        }
+
+        // 3. Push merged payments.json to GitHub
+        const sortedOps = Object.values(debtPayOps)
+          .map(stripOpLocalFields)
+          .sort((a, b) => (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)));
+        const payload = {
+          format: 'orders-1c-pwa-payments',
+          version: 1,
+          updatedAt: Date.now(),
+          ops: sortedOps
+        };
+        const contentB64 = encodeUtf8Base64(JSON.stringify(payload, null, 2));
+        const bodyObj = {
+          message: `Оплаты PWA (${getCurrentAuthorName()}) ${new Date().toLocaleString('ru-RU')}`,
+          content: contentB64,
+          branch: cfg.branch
+        };
+        if (remoteSha) bodyObj.sha = remoteSha;
+
+        const putResp = await fetchWithTimeout(baseApiUrl, {
+          method: 'PUT',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(bodyObj)
+        }, 15000);
+
+        if (putResp.status === 409 || putResp.status === 422) {
+          if (attempt < maxAttempts) {
+            await new Promise(r => setTimeout(r, 250 * attempt));
+            continue;
+          }
+          throw new Error('Конфликт при одновременной записи (попробуйте ещё раз)');
+        }
+        if (putResp.status === 401 || putResp.status === 403) {
+          throw new Error('Нет права записи (нужен токен Contents: Read and write)');
+        }
+        if (!putResp.ok) {
+          throw new Error(`Ошибка записи оплат (${putResp.status})`);
+        }
+
+        const putJson = await putResp.json().catch(() => ({}));
+        const newSha = String(putJson?.content?.sha || '');
+
+        // Clear pending flags on ops included in sortedOps (keeping any brand-new op created mid-flight!)
+        const pushedSet = new Map(sortedOps.map(x => [x.id, x.updatedAt]));
+        let stillDirty = false;
+        for (const [id, op] of Object.entries(debtPayOps)) {
+          const pushedAt = pushedSet.get(id);
+          if (pushedAt !== undefined && op.updatedAt <= pushedAt) {
+            op.pending = false;
+          } else if (op.pending) {
+            stillDirty = true;
+          }
+        }
+
+        debtPayMeta = {
+          sha: newSha,
+          repo: cfg.repo,
+          path: cfg.path,
+          branch: cfg.branch,
+          lastSyncAt: Date.now(),
+          lastSyncError: '',
+          dirty: stillDirty
+        };
+        pushedChanges = true;
+        ok = true;
+        break;
+      }
+    } catch (err) {
+      errMsg = err?.name === 'AbortError' ? 'Таймаут сети' : (err?.message || 'Ошибка синхронизации');
+      debtPayMeta.lastSyncError = errMsg;
+    } finally {
+      paySyncInFlight = false;
+      rebuildDebtPaymentsSummary();
+      await dbSet('debtPayOps', debtPayOps).catch(() => {});
+      await dbSet('debtPayMeta', debtPayMeta).catch(() => {});
+      await dbSet('debtPayments', debtPayments).catch(() => {});
+      updateDebtSyncBar();
+      if (finalLocalChanged || pushedChanges) {
+        if (!$('tabDebts')?.classList.contains('hidden')) renderDebts();
+        if (!$('tabHistory')?.classList.contains('hidden')) renderHistoryDailySummary();
+      }
+    }
+
+    if (manual) {
+      if (ok) {
+        toast(pushedChanges ? 'Оплаты синхронизированы и отправлены' : (finalLocalChanged ? 'Получены свежие оплаты' : 'Оплаты актуальны'));
+      } else if (!silent) {
+        toast(errMsg || 'Не удалось синхронизировать оплаты');
+      }
+    }
+
+    if (paySyncQueued) {
+      paySyncQueued = false;
+      setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 150);
+    }
+    return ok;
   }
 
   // === Index base ===
@@ -5826,7 +6475,6 @@
             let closedCount = 0;
             let partialCount = 0;
             let appliedTotal = 0;
-            const nowStr = new Date().toLocaleString('ru-RU');
 
             for (const doc of entry.docs) {
               if (left <= 0) break;
@@ -5840,15 +6488,7 @@
               const add = Math.round(Math.min(docRemain, left) * 100) / 100;
               const newPaid = Math.round((alreadyPaid + add) * 100) / 100;
               const isFullNow = newPaid >= doc.debt - 0.009;
-              debtPayments[key] = {
-                client: entry.client,
-                doc: doc.title,
-                debt: doc.debt,
-                paid: newPaid,
-                full: isFullNow,
-                note: existing?.note || 'Автораспределение',
-                at: nowStr
-              };
+              addPaymentOp(entry.client, doc.title, doc.debt, add, 'Автораспределение');
               left = Math.round((left - add) * 100) / 100;
               appliedTotal = Math.round((appliedTotal + add) * 100) / 100;
               if (isFullNow) closedCount++;
@@ -5891,17 +6531,12 @@
           if (!isBaseClosed) {
             chk.onchange = async () => {
               if (chk.checked) {
-                debtPayments[key] = {
-                  client: entry.client,
-                  doc: doc.title,
-                  debt: doc.debt,
-                  paid: doc.debt,
-                  full: true,
-                  note: pay?.note || '',
-                  at: new Date().toLocaleString('ru-RU')
-                };
+                const needAmt = Math.round(Math.max(0, doc.debt - paidAmt) * 100) / 100;
+                if (needAmt > 0.009) {
+                  addPaymentOp(entry.client, doc.title, doc.debt, needAmt, '');
+                }
               } else {
-                delete debtPayments[key];
+                softDeleteAllPayOpsForKey(key);
               }
               await saveDebtPayments();
               renderDebts();
@@ -5912,18 +6547,21 @@
           info.className = 'debt-doc-info clickable';
           info.title = 'Нажмите, чтобы посмотреть состав накладной';
           const pays1CHtml = renderDocPaysHtml(doc.pays);
-          const localPayDate = pay?.at ? extractShortDateRu(pay.at) : '';
+          const syncOn = hasPaymentsSyncConfig();
+          const localOps = (!isBaseClosed && pay?.ops) ? pay.ops : [];
+          const archivedPay = isBaseClosed ? debtPayments[key] : null;
+          const localOpsHtml = renderLocalPayOpsHtml(localOps, localOps.length > 1 || isLocalPart, syncOn);
           info.onclick = () => {
             const docItems = (doc.items && doc.items.length) ? doc.items : findInvoiceItemsByTitle(entry.client, doc.title);
             openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt, isBaseClosed ? 0 : doc.debt, doc.pays);
           };
           info.innerHTML = `
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
-            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CHtml}` : ''}
+            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CHtml}${archivedPay ? `<div class="debt-archived-note">☑️ Отметка скрыта (уже закрыто в 1С): ${fmtMoney(archivedPay.paid)}${archivedPay.by ? ` · ${escapeHtml(archivedPay.by)}` : ''}</div>` : ''}` : ''}
             ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>${pays1CHtml}` : ''}
             ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>${pays1CHtml}` : ''}
-            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date"><div class="debt-doc-pay-line">📅 ${escapeHtml(localPayDate)}</div></div>` : ''}` : ''}
-            ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}${pay?.note ? ` · ${escapeHtml(pay.note)}` : ''}</div>${localPayDate ? `<div class="debt-doc-pay-date"><div class="debt-doc-pay-line">📅 ${escapeHtml(localPayDate)}</div></div>` : ''}` : ''}
+            ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})</div>${localOpsHtml}` : ''}
+            ${isLocalPart ? `<div class="debt-doc-paid-tag">🔸 Принято: ${fmtMoney(paidAmt)} · Остаток: ${fmtMoney(remain)}</div>${localOpsHtml}` : ''}
           `;
 
           const actions = document.createElement('div');
@@ -5937,6 +6575,17 @@
             origEl.className = 'debt-doc-orig';
             origEl.textContent = `из ${fmtMoney(doc.docSum)}`;
             actions.appendChild(origEl);
+          } else if (!isBaseClosed && perms.canEditPay) {
+            const payBtn = document.createElement('button');
+            payBtn.type = 'button';
+            payBtn.className = 'debt-pay-edit-btn';
+            payBtn.title = 'Частичная оплата / список платежей / комментарий';
+            payBtn.textContent = '💰';
+            payBtn.onclick = (e) => {
+              e.stopPropagation();
+              openDebtPayModal(entry.client, doc);
+            };
+            actions.appendChild(payBtn);
           }
 
           row.appendChild(chk);
@@ -5952,6 +6601,7 @@
 
     $('debtTotalVal').textContent = fmtMoney(grandRemaining);
     $('debtTotalSub').textContent = `Клиентов: ${visible.length}` + (grandPaid > 0 ? ` · Принято: ${fmtMoney(grandPaid)}` : '');
+    updateDebtSyncBar();
   }
 
   $('debtSearchInput').addEventListener('input', (e) => {
@@ -6248,10 +6898,18 @@
     if (typeof settings === 'object' && settings) {
       if (repo) settings.ghRepo = repo;
       if (branch) settings.ghBranch = branch;
-      if (file) settings.ghFile = file;
+      if (file) { settings.ghFile = file; settings.ghPath = file; }
       if (token && !settings.ghToken) settings.ghToken = token;
       if (apiKey) settings.aiApiKey = apiKey;
       if (model) settings.aiModel = model;
+      const pCfg = userObj?.payments || cfg.payments;
+      if (pCfg && typeof pCfg === 'object') {
+        if (pCfg.enabled !== undefined) settings.paySyncEnabled = !!pCfg.enabled;
+        if (pCfg.repo) settings.payGhRepo = pCfg.repo;
+        if (pCfg.branch) settings.payGhBranch = pCfg.branch;
+        if (pCfg.file || pCfg.path) settings.payGhPath = pCfg.file || pCfg.path;
+        if (pCfg.token && !settings.payGhToken) settings.payGhToken = pCfg.token;
+      }
       dbSet('settings', settings).catch(() => {});
     }
   }
@@ -6269,6 +6927,12 @@
     if (adminFields) adminFields.classList.toggle('hidden', !isAdmin);
     const tokenWrap = $('cloudTokenFieldWrap');
     if (tokenWrap) tokenWrap.classList.toggle('hidden', !canEditSettings);
+    const payBlock = $('paySettingsBlock');
+    if (payBlock) payBlock.classList.toggle('hidden', !canEditSettings);
+    const payAdminFields = $('payAdminOnlyFields');
+    if (payAdminFields) payAdminFields.classList.toggle('hidden', !isAdmin);
+    const payTokenWrap = $('payTokenFieldWrap');
+    if (payTokenWrap) payTokenWrap.classList.toggle('hidden', !canEditSettings);
     const saveBtn = $('btnSaveSettings');
     if (saveBtn) saveBtn.classList.toggle('hidden', !canEditSettings && !canPP);
   }
@@ -6319,6 +6983,7 @@
     showAuthGate(false);
     toast(`Добро пожаловать, ${authState.login}.`);
     setTimeout(() => checkForUpdates({ silent: true, force: true }), 500);
+    if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 900);
   };
   $('gatePassInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') $('btnGateLogin').click();
@@ -6335,10 +7000,17 @@
       },
       debtPresets: debtPresets || [],
       cloud: {
-        repo: srcCloud.repo || settings?.ghRepo || $('ghRepo')?.value || '',
-        branch: srcCloud.branch || settings?.ghBranch || $('ghBranch')?.value || 'main',
-        file: srcCloud.file || settings?.ghFile || $('ghFile')?.value || 'base.json',
-        token: ''
+        repo: srcCloud.repo || settings?.ghRepo || $('settingGhRepo')?.value || '',
+        branch: srcCloud.branch || settings?.ghBranch || $('settingGhBranch')?.value || 'main',
+        file: srcCloud.file || settings?.ghPath || settings?.ghFile || $('settingGhPath')?.value || 'base.json',
+        token: '',
+        payments: {
+          enabled: !!settings?.paySyncEnabled,
+          repo: srcCloud.payments?.repo || settings?.payGhRepo || '',
+          branch: srcCloud.payments?.branch || settings?.payGhBranch || 'main',
+          file: srcCloud.payments?.file || settings?.payGhPath || 'payments.json',
+          token: ''
+        }
       }
     };
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
@@ -6396,6 +7068,7 @@
     cloudSyncUnlocked = false;
     await dbSet('authState', authState);
     $('authModal').classList.remove('open');
+    stopPayPollTimer();
     applyRolePermissions();
     showAuthGate(true);
     toast('Вы вышли из аккаунта');
@@ -6436,6 +7109,7 @@
       renderDebts();
       toast('Вход выполнен: Админ');
       setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 500);
+      if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 900);
       return;
     }
     const user = (authState.users || []).find(u => u.login.toLowerCase() === login.toLowerCase() && u.passHash === hash);
@@ -6447,6 +7121,7 @@
     $('authModal').classList.remove('open');
     renderDebts();
     toast(`Вход выполнен: ${user.login}`);
+    if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 700);
   };
   $('btnRepSave').onclick = async () => {
     const login = $('repLoginInput').value.trim();
@@ -6588,27 +7263,78 @@
   // === Partial Payment Modal ===
   let editingPayCtx = null;
 
+  function renderDebtPayModalOps() {
+    if (!editingPayCtx) return;
+    const { clientName, doc } = editingPayCtx;
+    const key = getDebtKey(clientName, doc.title);
+    const ops = getActivePayOpsForKey(key);
+    const paidSum = Math.round(ops.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
+    const remain = Math.round(Math.max(0, doc.debt - paidSum) * 100) / 100;
+
+    $('debtPayDoc').textContent = `${doc.title} · Долг: ${fmtMoney(doc.debt)}` + (paidSum > 0 ? ` · Принято: ${fmtMoney(paidSum)} · Остаток: ${fmtMoney(remain)}` : '');
+
+    const box = $('debtPayOpsList');
+    box.innerHTML = '';
+    if (!ops.length) {
+      box.classList.add('hidden');
+      $('btnDebtPayReset').classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    $('btnDebtPayReset').classList.remove('hidden');
+    const syncOn = hasPaymentsSyncConfig();
+    ops.forEach(op => {
+      const row = document.createElement('div');
+      row.className = 'debt-pay-op-row';
+      const info = document.createElement('div');
+      info.className = 'debt-pay-op-info';
+      info.textContent = `📅 ${formatPayOpLine(op, true, syncOn)}`;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'debt-pay-op-del';
+      del.title = 'Отменить эту оплату';
+      del.textContent = '×';
+      del.onclick = async () => {
+        if (softDeletePayOp(op.id)) {
+          await saveDebtPayments();
+          renderDebtPayModalOps();
+          renderDebts();
+          toast('Оплата отменена');
+        }
+      };
+      row.appendChild(info);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
   function openDebtPayModal(clientName, doc) {
     editingPayCtx = { clientName, doc };
-    const key = getDebtKey(clientName, doc.title);
-    const existing = debtPayments[key];
     $('debtPayClient').textContent = clientName;
-    $('debtPayDoc').textContent = `${doc.title} · Долг: ${fmtMoney(doc.debt)}`;
-    $('debtPayAmount').value = existing ? existing.paid : '';
-    $('debtPayNote').value = existing ? (existing.note || '') : '';
+    $('debtPayAmount').value = '';
+    $('debtPayNote').value = '';
+    renderDebtPayModalOps();
     $('debtPayModal').classList.add('open');
   }
 
   $('btnDebtPayFull').onclick = () => {
-    if (editingPayCtx) $('debtPayAmount').value = editingPayCtx.doc.debt;
+    if (!editingPayCtx) return;
+    const key = getDebtKey(editingPayCtx.clientName, editingPayCtx.doc.title);
+    const paidSum = getActivePayOpsForKey(key).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const remain = Math.round(Math.max(0, editingPayCtx.doc.debt - paidSum) * 100) / 100;
+    $('debtPayAmount').value = remain > 0 ? remain : editingPayCtx.doc.debt;
   };
   $('btnDebtPayReset').onclick = async () => {
     if (!editingPayCtx) return;
-    delete debtPayments[getDebtKey(editingPayCtx.clientName, editingPayCtx.doc.title)];
+    const key = getDebtKey(editingPayCtx.clientName, editingPayCtx.doc.title);
+    const ops = getActivePayOpsForKey(key);
+    if (!ops.length) return;
+    if (ops.length > 1 && !confirm(`Отменить все оплаты (${ops.length} шт.) по этой накладной?`)) return;
+    softDeleteAllPayOpsForKey(key);
     await saveDebtPayments();
     $('debtPayModal').classList.remove('open');
     renderDebts();
-    toast('Отметка оплаты сброшена');
+    toast('Отметки оплат сброшены');
   };
   $('btnDebtPayCancel').onclick = () => $('debtPayModal').classList.remove('open');
   $('debtPayModal').addEventListener('click', (e) => {
@@ -6616,30 +7342,31 @@
   });
   $('btnDebtPaySave').onclick = async () => {
     if (!editingPayCtx) return;
-    const amt = Number(String($('debtPayAmount').value).replace(',', '.')) || 0;
-    const key = getDebtKey(editingPayCtx.clientName, editingPayCtx.doc.title);
-    if (amt <= 0) {
-      delete debtPayments[key];
-    } else {
-      debtPayments[key] = {
-        client: editingPayCtx.clientName,
-        doc: editingPayCtx.doc.title,
-        debt: editingPayCtx.doc.debt,
-        paid: amt,
-        full: amt >= editingPayCtx.doc.debt,
-        note: $('debtPayNote').value.trim(),
-        at: new Date().toLocaleString('ru-RU')
-      };
-    }
+    const amt = Number(String($('debtPayAmount').value).replace(/\s+/g, '').replace(',', '.')) || 0;
+    if (amt <= 0.009) return toast('Введите сумму оплаты больше 0');
+    const note = $('debtPayNote').value.trim();
+    addPaymentOp(editingPayCtx.clientName, editingPayCtx.doc.title, editingPayCtx.doc.debt, amt, note);
     await saveDebtPayments();
     $('debtPayModal').classList.remove('open');
     renderDebts();
-    toast('Оплата сохранена');
+    toast(`Добавлена оплата: ${fmtMoney(amt)}`);
   };
 
   // === Payments Report Modal ===
+  function getVisibleActivePaymentEntries() {
+    const closedSet = getClosedIn1CKeysSet();
+    const allowSet = getRepAllowedClientsSet();
+    return Object.values(debtPayments).filter(p => {
+      if (!p || !(Number(p.paid) > 0.009)) return false;
+      const key = getDebtKey(p.client, p.doc);
+      if (closedSet.has(key)) return false;
+      if (allowSet && !allowSet.has(p.client)) return false;
+      return true;
+    });
+  }
+
   function buildPaymentsReportText() {
-    const entries = Object.values(debtPayments).filter(p => Number(p.paid) > 0);
+    const entries = getVisibleActivePaymentEntries();
     if (!entries.length) return '';
     const byClient = new Map();
     let total = 0;
@@ -6654,7 +7381,8 @@
       lines.push(`\n${client} — ${fmtMoney(cSum)}`);
       list.forEach(p => {
         const tag = p.full ? 'полностью' : `частично из ${fmtMoney(p.debt)}`;
-        lines.push(`• ${p.doc}: ${fmtMoney(p.paid)} (${tag})${p.note ? ` [${p.note}]` : ''}`);
+        const authors = Array.isArray(p.authors) && p.authors.length ? ` · ${p.authors.join(', ')}` : '';
+        lines.push(`• ${p.doc}: ${fmtMoney(p.paid)} (${tag}${authors})${p.note ? ` [${p.note}]` : ''}`);
       });
     }
     lines.push(`\nИтого принято: ${fmtMoney(total)}`);
@@ -6662,10 +7390,10 @@
   }
 
   $('btnDebtReport').onclick = () => {
+    const entries = getVisibleActivePaymentEntries();
     const txt = buildPaymentsReportText();
-    if (!txt) return toast('Нет отмеченных оплат');
-    const count = Object.values(debtPayments).filter(p => Number(p.paid) > 0).length;
-    $('debtReportSub').textContent = `Отмечено документов: ${count}`;
+    if (!txt) return toast('Нет открытых отмеченных оплат');
+    $('debtReportSub').textContent = `Отмечено документов: ${entries.length} (уже закрытые в 1С не включены)`;
     $('debtReportText').value = txt;
     $('debtReportModal').classList.add('open');
   };
@@ -6687,8 +7415,13 @@
     try { await navigator.clipboard.writeText(text); toast('Скопировано в буфер'); } catch {}
   };
   $('btnDebtReportClear').onclick = async () => {
-    if (!confirm('Очистить все локальные отметки об оплатах?')) return;
-    debtPayments = {};
+    const entries = getVisibleActivePaymentEntries();
+    if (!entries.length) return toast('Нет отметок для очистки');
+    const syncHint = hasPaymentsSyncConfig() ? ' (отмена также отправится на другие телефоны)' : '';
+    if (!confirm(`Очистить отмеченные оплаты (${entries.length} док.)${syncHint}?`)) return;
+    for (const p of entries) {
+      softDeleteAllPayOpsForKey(getDebtKey(p.client, p.doc));
+    }
     await saveDebtPayments();
     $('debtReportModal').classList.remove('open');
     renderDebts();
@@ -6785,28 +7518,30 @@
         todayQty += (h.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
       }
     }
+    const closedSet = getClosedIn1CKeysSet();
+    const allowSet = getRepAllowedClientsSet();
     let paidSum = 0;
-    if (typeof debtPayments === 'object' && debtPayments) {
-      for (const k of Object.keys(debtPayments)) {
-        const p = debtPayments[k];
-        if (!p || !p.paid) continue;
-        if (p.updatedAt || p.at) {
-          const pd = new Date(p.updatedAt || p.at);
-          if (pd.getFullYear() === todayY && pd.getMonth() === todayM && pd.getDate() === todayD) {
-            paidSum += Number(p.paid || 0);
-          }
-        } else {
-          paidSum += Number(p.paid || 0);
-        }
+    let pendingToday = 0;
+    for (const op of Object.values(debtPayOps || {})) {
+      if (!op || op.deleted || !(Number(op.amount) > 0.009)) continue;
+      if (closedSet.has(op.key)) continue;
+      if (allowSet && !allowSet.has(op.client)) continue;
+      const ms = parseAnyRuDateMs(op.ts || op.at || op.updatedAt);
+      if (!ms) continue;
+      const pd = new Date(ms);
+      if (pd.getFullYear() === todayY && pd.getMonth() === todayM && pd.getDate() === todayD) {
+        paidSum += Number(op.amount) || 0;
+        if (op.pending) pendingToday++;
       }
     }
     const fmtSum = Math.round(paidSum).toLocaleString('ru-RU');
+    const syncHint = (hasPaymentsSyncConfig() && pendingToday > 0) ? ` <span style="opacity:0.75;">(⏳ ${pendingToday})</span>` : '';
     box.innerHTML = `
       <div class="history-summary-row">
         <span>📊 <b>Сегодня:</b> ${todayOrders} заяв. (${todayPos} поз. / ${todayQty} шт.)</span>
       </div>
       <div class="history-summary-row" style="opacity:0.85;">
-        <span>💰 Оплаты по долгам: <b>${fmtSum} ₽</b></span>
+        <span>💰 Оплаты по долгам: <b>${fmtSum} ₽</b>${syncHint}</span>
       </div>
     `;
   }
@@ -7234,12 +7969,35 @@
     await dbSet('theme', next);
   };
 
+  function startPayPollTimer() {
+    if (payPollTimer) return;
+    payPollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible' && !$('tabDebts')?.classList.contains('hidden') && hasPaymentsSyncConfig()) {
+        syncPaymentsWithGitHub({ silent: true });
+      }
+    }, 45000);
+  }
+  function stopPayPollTimer() {
+    if (payPollTimer) {
+      clearInterval(payPollTimer);
+      payPollTimer = null;
+    }
+  }
+
   function switchTab(tabId) {
     ['tabCatalog', 'tabOrder', 'tabReady', 'tabDebts', 'tabHistory'].forEach(id => $(id).classList.toggle('hidden', id !== tabId));
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
     if (tabId === 'tabOrder') renderOrder();
     if (tabId === 'tabReady') renderReady();
-    if (tabId === 'tabDebts') renderDebts();
+    if (tabId === 'tabDebts') {
+      renderDebts();
+      if (hasPaymentsSyncConfig() && (debtPayMeta.dirty || Date.now() - paySyncLastAttemptAt > 15000)) {
+        syncPaymentsWithGitHub({ silent: true });
+      }
+      startPayPollTimer();
+    } else {
+      stopPayPollTimer();
+    }
     if (tabId === 'tabHistory') renderHistory();
     scheduleScrollTopUpdate();
     setTimeout(scheduleScrollTopUpdate, 80);
@@ -7402,6 +8160,11 @@
     $('settingGhPath').value = settings.ghPath || cloudBundleConfig?.file || 'base.json';
     $('settingGhBranch').value = settings.ghBranch || cloudBundleConfig?.branch || 'main';
     $('settingGhToken').value = settings.ghToken || '';
+    if ($('settingPaySyncEnabled')) $('settingPaySyncEnabled').checked = !!settings.paySyncEnabled;
+    if ($('settingPayGhRepo')) $('settingPayGhRepo').value = settings.payGhRepo || cloudBundleConfig?.payments?.repo || '';
+    if ($('settingPayGhPath')) $('settingPayGhPath').value = settings.payGhPath || cloudBundleConfig?.payments?.file || 'payments.json';
+    if ($('settingPayGhBranch')) $('settingPayGhBranch').value = settings.payGhBranch || cloudBundleConfig?.payments?.branch || 'main';
+    if ($('settingPayGhToken')) $('settingPayGhToken').value = settings.payGhToken || '';
     const ppWrap = $('purchasePriceSettingWrap');
     const canPP = canUserSeePurchasePrice();
     if (ppWrap) ppWrap.classList.toggle('hidden', !canPP);
@@ -7441,6 +8204,34 @@
   $('btnToggleGhToken').onclick = () => {
     $('settingGhToken').classList.toggle('masked-input');
   };
+  if ($('btnTogglePayGhToken')) {
+    $('btnTogglePayGhToken').onclick = () => {
+      $('settingPayGhToken').classList.toggle('masked-input');
+    };
+  }
+  if ($('btnSyncPayFromSettings')) {
+    $('btnSyncPayFromSettings').onclick = async () => {
+      const ok = await syncPaymentsWithGitHub({
+        manual: true,
+        customCfg: {
+          paySyncEnabled: true,
+          ghRepo: $('settingGhRepo').value,
+          ghBranch: $('settingGhBranch').value,
+          ghToken: $('settingGhToken').value,
+          payGhRepo: $('settingPayGhRepo').value,
+          payGhPath: $('settingPayGhPath').value,
+          payGhBranch: $('settingPayGhBranch').value,
+          payGhToken: $('settingPayGhToken').value
+        }
+      });
+      if (ok && $('settingPaySyncEnabled')) {
+        $('settingPaySyncEnabled').checked = true;
+      }
+    };
+  }
+  if ($('btnSyncPaymentsNow')) {
+    $('btnSyncPaymentsNow').onclick = () => syncPaymentsWithGitHub({ manual: true });
+  }
 
   $('btnSaveSettings').onclick = async () => {
     settings = {
@@ -7453,13 +8244,21 @@
       ghBranch: $('settingGhBranch').value.trim() || 'main',
       ghToken: $('settingGhToken').value.trim(),
       showPurchasePrice: canUserSeePurchasePrice() ? $('settingShowPurchasePrice').checked : !!settings.showPurchasePrice,
-      checkUpdatesOnStart: $('settingCheckUpdatesOnStart') ? $('settingCheckUpdatesOnStart').checked : (settings.checkUpdatesOnStart !== false)
+      checkUpdatesOnStart: $('settingCheckUpdatesOnStart') ? $('settingCheckUpdatesOnStart').checked : (settings.checkUpdatesOnStart !== false),
+      paySyncEnabled: $('settingPaySyncEnabled') ? $('settingPaySyncEnabled').checked : !!settings.paySyncEnabled,
+      payGhRepo: ($('settingPayGhRepo')?.value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, ''),
+      payGhPath: ($('settingPayGhPath')?.value || '').trim().replace(/^\/+/, '') || 'payments.json',
+      payGhBranch: ($('settingPayGhBranch')?.value || '').trim() || 'main',
+      payGhToken: ($('settingPayGhToken')?.value || '').trim()
     };
     await dbSet('settings', settings);
     updateVoiceModeUI();
     renderCatalog();
     renderOrder();
+    renderDebts();
+    updateDebtSyncBar();
     $('settingsModal').classList.remove('open');
+    if (hasPaymentsSyncConfig()) syncPaymentsWithGitHub({ silent: true });
     toast('Настройки сохранены');
   };
 
@@ -7905,7 +8704,10 @@
     $('btnCheckUpdatesNow').onclick = () => checkForUpdates({ manual: true, force: true });
   }
 
-  $('btnSyncCloud').onclick = () => syncBaseFromGitHub();
+  $('btnSyncCloud').onclick = async () => {
+    await syncBaseFromGitHub();
+    if (hasPaymentsSyncConfig()) await syncPaymentsWithGitHub({ silent: true });
+  };
   $('btnSyncCloudFromSettings').onclick = async () => {
     const ok = await syncBaseFromGitHub({
       ghRepo: $('settingGhRepo').value,
@@ -8531,7 +9333,52 @@
     history = (await dbGet('history')) || [];
     const savedDebtFilter = await dbGet('debtFilter');
     if (savedDebtFilter) debtFilter = savedDebtFilter;
-    debtPayments = (await dbGet('debtPayments')) || {};
+    const legacyDebtPayments = (await dbGet('debtPayments')) || {};
+    const savedOps = await dbGet('debtPayOps');
+    const savedPayMeta = await dbGet('debtPayMeta');
+    if (savedPayMeta && typeof savedPayMeta === 'object') {
+      debtPayMeta = { ...debtPayMeta, ...savedPayMeta };
+    }
+    if (savedOps && typeof savedOps === 'object') {
+      debtPayOps = {};
+      for (const [id, raw] of Object.entries(savedOps)) {
+        const norm = normalizeSinglePayOp({ ...raw, id: raw?.id || id });
+        if (norm) debtPayOps[norm.id] = norm;
+      }
+    } else {
+      debtPayOps = {};
+      const legacyEntries = Object.values(legacyDebtPayments || {}).filter(p => p && Number(p.paid) > 0.009);
+      if (legacyEntries.length) {
+        legacyEntries.forEach((p, idx) => {
+          const ts = parseAnyRuDateMs(p.updatedAt || p.at) || Date.now();
+          const client = String(p.client || '').trim();
+          const doc = String(p.doc || '').trim();
+          if (!client || !doc) return;
+          const id = 'mig_' + ts.toString(36) + '_' + idx;
+          const op = normalizeSinglePayOp({
+            id,
+            key: getDebtKey(client, doc),
+            client,
+            doc,
+            debt: Number(p.debt) || Number(p.paid) || 0,
+            amount: Number(p.paid) || 0,
+            note: String(p.note || '').trim(),
+            by: String(p.by || 'Локально').trim(),
+            at: String(p.at || new Date(ts).toLocaleString('ru-RU')),
+            ts,
+            updatedAt: ts,
+            deleted: false,
+            pending: true
+          });
+          if (op) debtPayOps[op.id] = op;
+        });
+        debtPayMeta.dirty = true;
+        await dbSet('debtPayOps', debtPayOps);
+        await dbSet('debtPayMeta', debtPayMeta);
+      }
+    }
+    rebuildDebtPaymentsSummary();
+    await dbSet('debtPayments', debtPayments);
     debtPresets = (await dbGet('debtPresets')) || [];
     const savedAuth = await dbGet('authState');
     if (savedAuth) {
@@ -8568,10 +9415,22 @@
     renderCatalog();
     initBackGuard();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    updateDebtSyncBar();
     setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 800);
+    if (isAuthenticatedSession && hasPaymentsSyncConfig()) {
+      setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 1200);
+    }
+    window.addEventListener('online', () => {
+      if (isAuthenticatedSession && hasPaymentsSyncConfig()) {
+        syncPaymentsWithGitHub({ silent: true });
+      }
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         setTimeout(() => checkForUpdates({ silent: true, onlyIfNoModal: true }), 700);
+        if (isAuthenticatedSession && hasPaymentsSyncConfig() && (debtPayMeta.dirty || Date.now() - paySyncLastAttemptAt > 30000)) {
+          setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 1100);
+        }
       }
     });
   })();
