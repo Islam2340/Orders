@@ -1244,13 +1244,122 @@
       font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0;
     }
 
+  
+    .debt-view-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      padding: 4px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .debt-view-tab {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      border-radius: 7px; padding: 7px 8px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .debt-view-tab.active {
+      background: var(--surface); color: var(--text);
+      border-color: var(--border);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+    [data-theme="dark"] .debt-view-tab.active {
+      background: #2f332c; color: #f1efe9; border-color: #495044;
+    }
+    .debt-dates-summary {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      padding: 2px 2px 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .debt-dates-hint {
+      font-size: 11px; color: var(--muted); opacity: 0.85;
+      padding: 0 2px 4px; line-height: 1.3;
+    }
+    .debt-date-card {
+      border-radius: 10px; overflow: hidden;
+      background: rgba(60, 145, 75, 0.12);
+      border: 1px solid rgba(62, 142, 76, 0.55);
+    }
+    [data-theme="dark"] .debt-date-card {
+      background: rgba(88, 175, 105, 0.16);
+      border-color: rgba(88, 175, 105, 0.5);
+    }
+    .debt-date-card.is-phone {
+      background: rgba(200, 140, 40, 0.12);
+      border-color: rgba(184, 124, 30, 0.6);
+      border-style: dashed;
+    }
+    [data-theme="dark"] .debt-date-card.is-phone {
+      background: rgba(224, 159, 62, 0.14);
+      border-color: rgba(224, 159, 62, 0.55);
+    }
+    .debt-date-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 10px; cursor: pointer;
+    }
+    .debt-date-head:active { opacity: 0.78; }
+    .debt-date-left {
+      display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    }
+    .debt-date-title {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .debt-date-meta {
+      font-size: 11px; color: var(--muted); font-weight: 500;
+    }
+    .debt-date-right {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .debt-date-sum-col {
+      text-align: right; line-height: 1.2;
+    }
+    .debt-date-sum {
+      font-size: 14px; font-weight: 800; color: #2b7338;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    [data-theme="dark"] .debt-date-sum { color: #7ee08f; }
+    .debt-date-card.is-phone .debt-date-sum { color: #945f0a; }
+    [data-theme="dark"] .debt-date-card.is-phone .debt-date-sum { color: #f0b85a; }
+    .debt-date-type {
+      font-size: 11px; font-weight: 600; color: #2b7338; opacity: 0.9;
+    }
+    [data-theme="dark"] .debt-date-type { color: #7ee08f; }
+    .debt-date-card.is-phone .debt-date-type { color: #945f0a; }
+    [data-theme="dark"] .debt-date-card.is-phone .debt-date-type { color: #f0b85a; }
+    .debt-date-caret {
+      font-size: 11px; color: var(--muted); flex-shrink: 0;
+    }
+    .debt-date-breakdown {
+      border-top: 1px solid rgba(62, 142, 76, 0.28);
+      padding: 7px 10px 9px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .debt-date-card.is-phone .debt-date-breakdown {
+      border-top-color: rgba(184, 124, 30, 0.3);
+    }
+    .debt-date-bd-head {
+      font-size: 11.5px; color: var(--muted); margin-bottom: 1px; font-weight: 500;
+    }
+    .debt-date-item {
+      font-size: 12px; color: var(--text); line-height: 1.3;
+      padding: 2px 4px; border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .debt-date-item.clickable { cursor: pointer; }
+    .debt-date-item.clickable:active { background: rgba(128, 128, 128, 0.18); }
+    .debt-date-item-status {
+      color: var(--muted); font-size: 11px;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v60</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v61</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1617,7 +1726,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v60</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v61</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1700,7 +1809,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v60</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v61</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2010,7 +2119,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v60';
+  const APP_VERSION = 'v61';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2026,6 +2135,9 @@
   let payPollTimer = null;
   let debtSearchQuery = '';
   let expandedDebtClients = new Set();
+  let debtClientViewMode = new Map();
+  let expandedDebtPayDates = new Set();
+  let autoExpandedPayDateClients = new Set();
   let currentFolderId = 0;
   let searchQuery = '';
   let searchTimer = null;
@@ -6351,6 +6463,183 @@
     }).sort((a, b) => a.client.localeCompare(b.client, 'ru', { sensitivity: 'base' }));
   }
 
+  function shortDebtDocLabel(title) {
+    const raw = String(title || '').trim();
+    if (!raw) return 'Аванс / без накладной';
+    const mReal = raw.match(/^Реализация\s+товаров\s+и\s+услуг\s+([^\s]+)(?:\s+от\s+(\d{2}\.\d{2}\.\d{4}))?/i);
+    if (mReal) return mReal[1];
+    const mOrd = raw.match(/^Заказ\s+клиента\s+([^\s]+)/i);
+    if (mOrd) return `Заказ ${mOrd[1]}`;
+    return raw;
+  }
+
+  function getClientPaymentsByDate(entry) {
+    const docMap = new Map();
+    const closedIn1CSet = new Set();
+    for (const doc of (entry.docs || [])) {
+      docMap.set(doc.title, doc);
+      if (doc.closedIn1C || (doc.debt <= 0.009 && doc.docSum > 0)) {
+        closedIn1CSet.add(getDebtKey(entry.client, doc.title));
+      }
+    }
+
+    const basePayExistsGlobal = !!(base?.pay && typeof base.pay === 'object');
+    const rawBasePay = (basePayExistsGlobal && Array.isArray(base.pay[entry.client]))
+      ? base.pay[entry.client]
+      : null;
+
+    const groupsMap = new Map();
+    const covered1CKeys = new Set();
+
+    const getDocStatusLabel = (docTitle) => {
+      if (!docTitle) return 'аванс';
+      const d = docMap.get(docTitle);
+      if (!d) return 'оплачено';
+      if (d.closedIn1C || (d.debt <= 0.009 && d.docSum > 0)) return 'оплачено';
+      if (d.docSum > 0 && d.docSum - d.debt > 0.009) return 'частично';
+      return '';
+    };
+
+    const push1CDoc = (group, docTitle, amount) => {
+      const cleanAmt = Math.round((Number(amount) || 0) * 100) / 100;
+      if (cleanAmt <= 0.009) return;
+      const existing = group.docs.find(x => x.docTitle === docTitle);
+      if (existing) {
+        existing.amount = Math.round((existing.amount + cleanAmt) * 100) / 100;
+      } else {
+        group.docs.push({
+          docTitle,
+          label: shortDebtDocLabel(docTitle),
+          amount: cleanAmt,
+          status: getDocStatusLabel(docTitle),
+          by: '',
+          note: '',
+          pending: false
+        });
+      }
+    };
+
+    // 1. Authoritative 1C payment history from base.pay (360 days, incl. older closed invoices & advances)
+    if (rawBasePay) {
+      for (const item of rawBasePay) {
+        const dt = Array.isArray(item) ? String(item[0] || '').trim() : String(item?.date || '').trim();
+        const tot = Array.isArray(item) ? (Number(item[1]) || 0) : (Number(item?.sum) || 0);
+        const tp = Array.isArray(item) ? String(item[2] || '').trim() : String(item?.type || '').trim();
+        const docRows = Array.isArray(item) ? (Array.isArray(item[3]) ? item[3] : []) : (Array.isArray(item?.docs) ? item.docs : []);
+        if (!dt || tot <= 0.009) continue;
+
+        const gKey = `1c|${dt}|${tp}`;
+        covered1CKeys.add(`${dt}|${tp}`);
+        let grp = groupsMap.get(gKey);
+        if (!grp) {
+          grp = {
+            key: gKey,
+            date: dt,
+            ts: parseAnyRuDateMs(dt),
+            type: tp,
+            source: '1c',
+            total: 0,
+            docs: [],
+            pending: false,
+            authors: []
+          };
+          groupsMap.set(gKey, grp);
+        }
+        grp.total = Math.round((grp.total + tot) * 100) / 100;
+        for (const dr of docRows) {
+          const dTitle = Array.isArray(dr) ? String(dr[0] || '').trim() : String(dr?.doc || '').trim();
+          const dSum = Array.isArray(dr) ? (Number(dr[1]) || 0) : (Number(dr?.sum) || 0);
+          push1CDoc(grp, dTitle, dSum);
+        }
+      }
+    }
+
+    // 2. Fallback to doc.pays (for older v45 base.json without base.pay, or >355d payments on visible invoices)
+    const cutoff355 = Date.now() - 355 * 86400 * 1000;
+    for (const doc of (entry.docs || [])) {
+      for (const p of (doc.pays || [])) {
+        if (!p || !p.date || !(Number(p.sum) > 0.009)) continue;
+        const pType = String(p.type || '').trim();
+        if (basePayExistsGlobal) {
+          if (pType === 'зачет') continue;
+          if (covered1CKeys.has(`${p.date}|${pType}`)) continue;
+          const pMs = parseAnyRuDateMs(p.date);
+          if (pMs >= cutoff355) continue;
+        }
+        const gKey = `1c|${p.date}|${pType}`;
+        let grp = groupsMap.get(gKey);
+        if (!grp) {
+          grp = {
+            key: gKey,
+            date: p.date,
+            ts: parseAnyRuDateMs(p.date),
+            type: pType,
+            source: '1c',
+            total: 0,
+            docs: [],
+            pending: false,
+            authors: []
+          };
+          groupsMap.set(gKey, grp);
+        }
+        grp.total = Math.round((grp.total + Number(p.sum)) * 100) / 100;
+        push1CDoc(grp, doc.title, p.sum);
+      }
+    }
+
+    // 3. Phone-side / GitHub-synced ops (not yet closed in 1C)
+    for (const op of Object.values(debtPayOps || {})) {
+      if (!op || op.deleted || op.client !== entry.client || !(Number(op.amount) > 0.009)) continue;
+      if (closedIn1CSet.has(op.key)) continue;
+      const dt = extractShortDateRu(op.at) || (op.ts ? extractShortDateRu(new Date(op.ts).toLocaleDateString('ru-RU')) : '');
+      if (!dt) continue;
+      const gKey = `phone|${dt}`;
+      let grp = groupsMap.get(gKey);
+      if (!grp) {
+        grp = {
+          key: gKey,
+          date: dt,
+          ts: parseAnyRuDateMs(dt) || op.ts || 0,
+          type: 'с телефона',
+          source: 'phone',
+          total: 0,
+          docs: [],
+          pending: false,
+          authors: []
+        };
+        groupsMap.set(gKey, grp);
+      }
+      grp.total = Math.round((grp.total + Number(op.amount)) * 100) / 100;
+      if (op.pending) grp.pending = true;
+      if (op.by && !grp.authors.includes(op.by)) grp.authors.push(op.by);
+      grp.docs.push({
+        docTitle: op.doc,
+        label: shortDebtDocLabel(op.doc),
+        amount: Math.round(Number(op.amount) * 100) / 100,
+        status: '',
+        by: op.by || '',
+        note: op.note || '',
+        pending: !!op.pending
+      });
+    }
+
+    const groups = Array.from(groupsMap.values()).sort((a, b) => {
+      if (b.ts !== a.ts) return b.ts - a.ts;
+      if (a.source !== b.source) return a.source === 'phone' ? -1 : 1;
+      return String(a.type || '').localeCompare(String(b.type || ''), 'ru');
+    });
+
+    const totalAll = Math.round(groups.reduce((s, g) => s + g.total, 0) * 100) / 100;
+    const uniqueDatesCount = new Set(groups.map(g => g.date)).size;
+
+    return {
+      groups,
+      totalAll,
+      uniqueDatesCount,
+      hasBasePay: !!rawBasePay || basePayExistsGlobal
+    };
+  }
+
   function renderDebts() {
     const list = $('debtsList');
     const allDebts = getNormalizedDebts();
@@ -6506,6 +6795,174 @@
           autoBar.appendChild(autoBtn);
           docsBox.appendChild(autoBar);
         }
+        const payByDateInfo = getClientPaymentsByDate(entry);
+        const curViewMode = debtClientViewMode.get(entry.client) === 'dates' ? 'dates' : 'docs';
+
+        const tabsRow = document.createElement('div');
+        tabsRow.className = 'debt-view-tabs';
+
+        const btnModeDocs = document.createElement('button');
+        btnModeDocs.type = 'button';
+        btnModeDocs.className = 'debt-view-tab' + (curViewMode === 'docs' ? ' active' : '');
+        btnModeDocs.textContent = `По накладным (${entry.docs.length})`;
+        btnModeDocs.onclick = (e) => {
+          e.stopPropagation();
+          if (curViewMode !== 'docs') {
+            debtClientViewMode.set(entry.client, 'docs');
+            renderDebts();
+          }
+        };
+
+        const btnModeDates = document.createElement('button');
+        btnModeDates.type = 'button';
+        btnModeDates.className = 'debt-view-tab' + (curViewMode === 'dates' ? ' active' : '');
+        btnModeDates.textContent = `📅 По датам (${payByDateInfo.groups.length})`;
+        btnModeDates.onclick = (e) => {
+          e.stopPropagation();
+          if (curViewMode !== 'dates') {
+            debtClientViewMode.set(entry.client, 'dates');
+            if (!autoExpandedPayDateClients.has(entry.client) && payByDateInfo.groups.length > 0) {
+              autoExpandedPayDateClients.add(entry.client);
+              expandedDebtPayDates.add(`${entry.client}||${payByDateInfo.groups[0].key}`);
+            }
+            renderDebts();
+          }
+        };
+
+        tabsRow.appendChild(btnModeDocs);
+        tabsRow.appendChild(btnModeDates);
+        docsBox.appendChild(tabsRow);
+
+        if (curViewMode === 'dates') {
+          if (!payByDateInfo.groups.length) {
+            const emptyDates = document.createElement('div');
+            emptyDates.className = 'empty';
+            emptyDates.style.padding = '12px 8px';
+            emptyDates.textContent = 'Оплат по этому клиенту пока нет';
+            docsBox.appendChild(emptyDates);
+          } else {
+            const sumLine = document.createElement('div');
+            sumLine.className = 'debt-dates-summary';
+            const dWord = ruPlural(payByDateInfo.uniqueDatesCount, 'дата', 'даты', 'дат');
+            sumLine.textContent = `Всего оплат: ${fmtMoney(payByDateInfo.totalAll)} (${payByDateInfo.uniqueDatesCount} ${dWord})`;
+            docsBox.appendChild(sumLine);
+
+            if (!payByDateInfo.hasBasePay) {
+              const hintEl = document.createElement('div');
+              hintEl.className = 'debt-dates-hint';
+              hintEl.textContent = 'Показаны оплаты из списка накладных (для полной истории и авансов обновите 1С до v46).';
+              docsBox.appendChild(hintEl);
+            }
+
+            const docLookup = new Map(entry.docs.map(d => [d.title, d]));
+            const invLookup = new Map();
+            for (const inv of getClientInvoices(entry.client)) {
+              const t = Array.isArray(inv) ? String(inv[0] || '') : String(inv?.title || '');
+              if (t && !invLookup.has(t)) invLookup.set(t, inv);
+            }
+
+            payByDateInfo.groups.forEach(grp => {
+              const expKey = `${entry.client}||${grp.key}`;
+              const isGrpOpen = expandedDebtPayDates.has(expKey);
+              const isPhone = grp.source === 'phone';
+              const gCard = document.createElement('div');
+              gCard.className = 'debt-date-card' + (isPhone ? ' is-phone' : '');
+
+              const typeLabel = isPhone
+                ? `(${grp.authors.length ? grp.authors.join(', ') : 'с телефона'}${grp.pending ? ' ⏳' : ''})`
+                : (grp.type ? `(${grp.type})` : '');
+
+              const uniqueDocCount = grp.docs.length;
+              const metaSub = uniqueDocCount > 1
+                ? `${uniqueDocCount} ${ruPlural(uniqueDocCount, 'накладная', 'накладные', 'накладных')}`
+                : (uniqueDocCount === 1 && !grp.docs[0].docTitle ? 'аванс' : '');
+
+              const gHead = document.createElement('div');
+              gHead.className = 'debt-date-head';
+              gHead.innerHTML = `
+                <div class="debt-date-left">
+                  <div class="debt-date-title">📅 ${escapeHtml(grp.date)}</div>
+                  ${metaSub ? `<div class="debt-date-meta">${escapeHtml(metaSub)}</div>` : ''}
+                </div>
+                <div class="debt-date-right">
+                  <div class="debt-date-sum-col">
+                    <div class="debt-date-sum">${fmtMoney(grp.total)}</div>
+                    ${typeLabel ? `<div class="debt-date-type">${escapeHtml(typeLabel)}</div>` : ''}
+                  </div>
+                  <span class="debt-date-caret">${isGrpOpen ? '▲' : '▼'}</span>
+                </div>
+              `;
+              gHead.onclick = (e) => {
+                e.stopPropagation();
+                if (expandedDebtPayDates.has(expKey)) expandedDebtPayDates.delete(expKey);
+                else expandedDebtPayDates.add(expKey);
+                renderDebts();
+              };
+              gCard.appendChild(gHead);
+
+              if (isGrpOpen && grp.docs.length > 0) {
+                const bd = document.createElement('div');
+                bd.className = 'debt-date-breakdown';
+                if (grp.docs.length > 1) {
+                  const bdHead = document.createElement('div');
+                  bdHead.className = 'debt-date-bd-head';
+                  bdHead.textContent = `Распределено на ${grp.docs.length} ${ruPlural(grp.docs.length, 'накладную', 'накладные', 'накладных')}:`;
+                  bd.appendChild(bdHead);
+                }
+                grp.docs.forEach(dr => {
+                  const rowEl = document.createElement('div');
+                  const matchedDoc = dr.docTitle ? docLookup.get(dr.docTitle) : null;
+                  const matchedInv = (!matchedDoc && dr.docTitle) ? invLookup.get(dr.docTitle) : null;
+                  const canOpen = !!(matchedDoc || matchedInv);
+                  rowEl.className = 'debt-date-item' + (canOpen ? ' clickable' : '');
+                  if (dr.docTitle) rowEl.title = dr.docTitle;
+
+                  const extras = [];
+                  if (dr.status) extras.push(dr.status);
+                  if (dr.by) extras.push(dr.by);
+                  if (dr.note) extras.push(dr.note);
+                  const statusSuffix = extras.length
+                    ? ` <span class="debt-date-item-status">(${escapeHtml(extras.join(' · '))}${dr.pending ? ' ⏳' : ''})</span>`
+                    : (dr.pending ? ' <span class="debt-date-item-status">⏳</span>' : '');
+
+                  rowEl.innerHTML = `• <b>${escapeHtml(dr.label)}</b>: ${fmtMoney(dr.amount)}${statusSuffix}`;
+                  if (canOpen) {
+                    rowEl.onclick = (e) => {
+                      e.stopPropagation();
+                      if (matchedDoc) {
+                        const docItems = (matchedDoc.items && matchedDoc.items.length)
+                          ? matchedDoc.items
+                          : findInvoiceItemsByTitle(entry.client, matchedDoc.title);
+                        const isClosed = !!matchedDoc.closedIn1C || (matchedDoc.debt <= 0.009 && matchedDoc.docSum > 0);
+                        openInvoiceViewModal(entry.client, matchedDoc.title, docItems, matchedDoc.docSum || matchedDoc.debt, isClosed ? 0 : matchedDoc.debt, matchedDoc.pays);
+                      } else if (matchedInv) {
+                        const invTitle = Array.isArray(matchedInv) ? String(matchedInv[0] || '') : String(matchedInv.title || '');
+                        const invSum = Array.isArray(matchedInv) ? Number(matchedInv[2] || 0) : Number(matchedInv.sum || 0);
+                        const invItems = Array.isArray(matchedInv) ? (matchedInv[3] || []) : (matchedInv.items || []);
+                        const invDebt = Array.isArray(matchedInv) ? (matchedInv.length > 4 ? Number(matchedInv[4]) : null) : (matchedInv.debt !== undefined ? Number(matchedInv.debt) : null);
+                        const invPays = Array.isArray(matchedInv) ? (matchedInv[5] || []) : (matchedInv.pays || []);
+                        openInvoiceViewModal(entry.client, invTitle, invItems, invSum, invDebt, invPays);
+                      }
+                    };
+                  } else if (dr.docTitle) {
+                    rowEl.onclick = (e) => {
+                      e.stopPropagation();
+                      toast('Состав этой старой накладной не выгружен из 1С');
+                    };
+                  }
+                  bd.appendChild(rowEl);
+                });
+                gCard.appendChild(bd);
+              }
+              docsBox.appendChild(gCard);
+            });
+          }
+
+          card.appendChild(docsBox);
+          list.appendChild(card);
+          return;
+        }
+
         entry.docs.forEach(doc => {
           const key = getDebtKey(entry.client, doc.title);
           const isBaseClosed = !!doc.closedIn1C || (doc.debt <= 0.009 && doc.docSum > 0);
