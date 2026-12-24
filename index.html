@@ -1508,13 +1508,133 @@
       font-variant-numeric: tabular-nums;
     }
 
+  
+    /* === PWA badge & 1C/PWA payment comment layout === */
+    .pay-pwa-badge {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 1px 5px; border-radius: 5px;
+      font-size: 9.5px; font-weight: 800; line-height: 1.3;
+      letter-spacing: 0.2px; vertical-align: middle; white-space: nowrap;
+      background: rgba(184, 124, 30, 0.2); color: #8c5600;
+      border: 1px solid rgba(184, 124, 30, 0.45);
+    }
+    [data-theme="dark"] .pay-pwa-badge {
+      background: rgba(224, 159, 62, 0.22); color: #f6c46d;
+      border-color: rgba(224, 159, 62, 0.5);
+    }
+    .pay-pwa-badge.is-muted {
+      opacity: 0.72;
+    }
+    .debt-pay-note-inline {
+      color: var(--text); opacity: 0.92; font-weight: 600;
+      word-break: break-word;
+    }
+    .debt-doc-pay-comment {
+      color: var(--text); opacity: 0.9; font-weight: 500;
+    }
+    .debt-date-head {
+      flex-direction: column; align-items: stretch; gap: 4px;
+    }
+    .debt-date-head-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      width: 100%;
+    }
+    .debt-date-comment {
+      width: 100%;
+      font-size: 11.5px; font-weight: 500; line-height: 1.32;
+      color: var(--text);
+      padding: 4px 7px; border-radius: 7px;
+      background: rgba(128, 128, 128, 0.1);
+      word-break: break-word;
+    }
+    [data-theme="dark"] .debt-date-comment {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .debt-date-pwa-meta {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 4px; flex-wrap: wrap; margin-top: 2px;
+      font-size: 10.5px; font-weight: 600; color: #945f0a;
+    }
+    [data-theme="dark"] .debt-date-pwa-meta { color: #f0b85a; }
+    .debt-pay-op-note {
+      margin-top: 2px; font-size: 11.5px; color: var(--text); opacity: 0.92;
+      word-break: break-word;
+    }
+    .rep-pay-comment {
+      font-size: 11.5px; font-weight: 500; color: var(--text); opacity: 0.93;
+      margin-top: 2px; line-height: 1.3; word-break: break-word;
+    }
+
+  
+    /* === edit/delete payment ops & batch undo === */
+    .debt-pay-op-btns {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .debt-pay-op-edit {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; width: 25px; height: 25px; line-height: 1;
+      font-size: 12px; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    .debt-pay-op-edit:active { opacity: 0.65; }
+    .debt-pay-op-del {
+      width: 25px; height: 25px;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    .debt-pay-op-del:active { opacity: 0.65; }
+    .debt-date-item-row {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
+    }
+    .debt-date-item-row .debt-date-item {
+      flex: 1; min-width: 0;
+    }
+    .debt-date-item-actions {
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding-top: 1px;
+    }
+    .debt-batch-undo-btn {
+      width: 100%; margin-top: 4px;
+      padding: 6px 8px; border-radius: 8px;
+      border: 1px dashed rgba(185, 28, 28, 0.55);
+      background: rgba(185, 28, 28, 0.08);
+      color: var(--danger);
+      font-size: 11.5px; font-weight: 700; line-height: 1.25;
+      cursor: pointer; text-align: center;
+    }
+    .debt-batch-undo-btn:active { opacity: 0.72; }
+    [data-theme="dark"] .debt-batch-undo-btn {
+      background: rgba(224, 90, 79, 0.14);
+      border-color: rgba(224, 90, 79, 0.55);
+    }
+    .rep-pay-right-top {
+      display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+    }
+    .rep-pay-actions {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+    }
+    .rep-batch-strip {
+      padding: 6px 11px;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+      background: rgba(185, 28, 28, 0.05);
+    }
+    .rep-batch-strip .debt-batch-undo-btn { margin-top: 0; }
+    .edit-op-meta {
+      font-size: 12px; color: var(--muted); line-height: 1.35;
+      margin-bottom: 10px; word-break: break-word;
+    }
+    .edit-op-warn {
+      font-size: 11.5px; color: var(--warn); font-weight: 600;
+      margin-top: 5px;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v62</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v64</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1860,7 +1980,7 @@
         <button type="button" class="pay-type-chip" data-paytype="б/н">Б/н</button>
         <button type="button" class="pay-type-chip" data-paytype="карта">Карта</button>
       </div>
-      <input type="text" id="debtPayNote" placeholder="Комментарий (необязательно)" style="margin-top:8px;" />
+      <input type="text" id="debtPayNote" placeholder="Комментарий (будет виден в оплатах)" style="margin-top:8px;" />
       <div class="btn-row" style="margin-top:10px;">
         <button class="btn btn-sec" id="btnDebtPayFull" type="button" style="padding:9px; font-size:12px;">Весь остаток</button>
         <button class="btn btn-danger" id="btnDebtPayReset" type="button" style="padding:9px; font-size:12px;">Сбросить все</button>
@@ -1888,12 +2008,42 @@
         <button type="button" class="pay-type-chip" data-autopaytype="б/н">Б/н</button>
         <button type="button" class="pay-type-chip" data-autopaytype="карта">Карта</button>
       </div>
-      <input type="text" id="debtAutoPayNote" placeholder="Комментарий (напр. Автораспределение)" style="margin-top:8px;" />
+      <input type="text" id="debtAutoPayNote" placeholder="Комментарий (будет виден в оплатах)" style="margin-top:8px;" />
       <div class="btn-row" style="margin-top:10px;">
         <button class="btn btn-sec" id="btnDebtAutoPayFull" type="button" style="padding:9px; font-size:12px;">Весь долг</button>
         <button class="btn btn-sec" id="btnDebtAutoPayCancel" type="button" style="padding:9px; font-size:12px;">Отмена</button>
       </div>
       <button class="btn" id="btnDebtAutoPaySave" type="button" style="margin-top:8px;">Распределить оплату</button>
+    </div>
+  </div>
+
+
+  <!-- MODAL: РЕДАКТИРОВАНИЕ ОТДЕЛЬНОЙ ОПЛАТЫ PWA -->
+  <div class="modal-backdrop" id="debtPayEditOpModal" style="z-index: 95; align-items: center;">
+    <div class="sheet" style="border-radius: 16px; max-width: 440px; width: 100%;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+        <h3 class="sheet-title" style="margin:0; font-size:16px;">Изменить оплату</h3>
+        <button class="icon-btn" id="btnEditOpClose" type="button" style="height:30px; min-width:30px; font-size:13px;">✕</button>
+      </div>
+      <div class="edit-op-meta" id="editOpMeta"></div>
+      <input type="number" id="editOpAmount" inputmode="decimal" step="any" min="0" placeholder="Сумма оплаты (₽)" />
+      <div class="edit-op-warn hidden" id="editOpWarn"></div>
+      <div class="pay-date-row">
+        <label for="editOpDate">Дата оплаты:</label>
+        <input type="date" id="editOpDate" />
+      </div>
+      <div class="pay-type-chips" id="editOpTypeChips">
+        <button type="button" class="pay-type-chip" data-editoptype="нал">Нал</button>
+        <button type="button" class="pay-type-chip" data-editoptype="б/н">Б/н</button>
+        <button type="button" class="pay-type-chip" data-editoptype="карта">Карта</button>
+      </div>
+      <input type="text" id="editOpNote" placeholder="Комментарий (будет виден в оплатах)" style="margin-top:8px;" />
+      <button type="button" class="debt-batch-undo-btn hidden" id="btnEditOpUndoBatch" style="margin-top:10px;"></button>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-danger" id="btnEditOpDelete" type="button" style="padding:9px; font-size:12.5px;">🗑 Удалить</button>
+        <button class="btn btn-sec" id="btnEditOpCancel" type="button" style="padding:9px; font-size:12.5px;">Отмена</button>
+      </div>
+      <button class="btn" id="btnEditOpSave" type="button" style="margin-top:8px;">Сохранить изменения</button>
     </div>
   </div>
 
@@ -1913,8 +2063,8 @@
         <button type="button" class="pay-type-chip" id="btnRepScopeFilter">По отбору</button>
       </div>
       <div class="pay-report-filters" id="debtReportSrcRow">
-        <button type="button" class="pay-type-chip active" data-repsrc="all">Все (тел + 1С)</button>
-        <button type="button" class="pay-type-chip" data-repsrc="phone">С телефона</button>
+        <button type="button" class="pay-type-chip active" data-repsrc="all">Все (PWA + 1С)</button>
+        <button type="button" class="pay-type-chip" data-repsrc="phone">📱 PWA</button>
         <button type="button" class="pay-type-chip" data-repsrc="1c">Из 1С</button>
       </div>
       <div class="rep-totals-banner" id="debtReportSub"></div>
@@ -1936,7 +2086,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v62</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v64</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2019,7 +2169,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v62</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v64</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2329,7 +2479,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v62';
+  const APP_VERSION = 'v64';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -4344,13 +4494,16 @@
       at: String(raw.at || new Date(ts).toLocaleString('ru-RU')),
       ts,
       updatedAt,
+      batchId: String(raw.batchId || '').trim(),
+      editedBy: String(raw.editedBy || '').trim(),
+      editedAt: Number(raw.editedAt) > 0 ? Number(raw.editedAt) : 0,
       deleted: !!raw.deleted,
       pending: !!raw.pending
     };
   }
 
   function stripOpLocalFields(op) {
-    return {
+    const out = {
       id: op.id,
       key: op.key,
       client: op.client,
@@ -4364,6 +4517,10 @@
       updatedAt: op.updatedAt,
       deleted: !!op.deleted
     };
+    if (op.batchId) out.batchId = op.batchId;
+    if (op.editedBy) out.editedBy = op.editedBy;
+    if (op.editedAt > 0) out.editedAt = op.editedAt;
+    return out;
   }
 
   function rebuildDebtPaymentsSummary() {
@@ -4471,13 +4628,19 @@
     if (!box || !inputEl) return;
     const low = String(inputEl.value || '').toLowerCase();
     box.querySelectorAll('.pay-type-chip').forEach(btn => {
-      const tw = (btn.dataset.paytype || btn.dataset.autopaytype || '').toLowerCase();
+      const tw = (btn.dataset.paytype || btn.dataset.autopaytype || btn.dataset.editoptype || '').toLowerCase();
       const matched = tw && new RegExp(`(^|[,;\\s])${tw.replace('/', '\\/')}([,;\\s]|$)`, 'i').test(low);
       btn.classList.toggle('active', !!matched);
     });
   }
 
-  function addPaymentOp(client, docTitle, debtAmount, amount, note, customDateStr) {
+  function tsToDateInputVal(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    if (isNaN(d.getTime())) return getTodayDateInputVal();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function addPaymentOp(client, docTitle, debtAmount, amount, note, customDateStr, batchId) {
     const cleanAmt = Math.round((Number(amount) || 0) * 100) / 100;
     if (cleanAmt <= 0.009) return null;
     const now = Date.now();
@@ -4494,6 +4657,7 @@
       at: new Date(payTs).toLocaleString('ru-RU'),
       ts: payTs,
       updatedAt: now,
+      batchId: batchId ? String(batchId).trim() : '',
       deleted: false,
       pending: true
     });
@@ -4502,6 +4666,64 @@
       debtPayMeta.dirty = true;
     }
     return op;
+  }
+
+  function updatePaymentOp(opId, changes) {
+    const op = debtPayOps[opId];
+    if (!op || op.deleted) return false;
+    const cleanAmt = Math.round((Number(changes?.amount) || 0) * 100) / 100;
+    if (cleanAmt <= 0.009) return false;
+    const now = Math.max(Date.now(), (Number(op.updatedAt) || 0) + 1);
+    const oldTs = Number(op.ts) || parseAnyRuDateMs(op.at) || now;
+    const oldDateVal = tsToDateInputVal(oldTs);
+    const newDateVal = String(changes?.customDateStr || '').trim();
+    const dateChanged = !!(newDateVal && /^\d{4}-\d{2}-\d{2}$/.test(newDateVal) && newDateVal !== oldDateVal);
+    const nextTs = dateChanged ? buildTsFromDateInput(newDateVal) : oldTs;
+    const nextAt = dateChanged ? new Date(nextTs).toLocaleString('ru-RU') : String(op.at || new Date(oldTs).toLocaleString('ru-RU'));
+    const nextNote = String(changes?.note !== undefined ? changes.note : (op.note || '')).trim();
+    debtPayOps[opId] = {
+      ...op,
+      amount: cleanAmt,
+      ts: nextTs,
+      at: nextAt,
+      note: nextNote,
+      updatedAt: now,
+      editedBy: getCurrentAuthorName(),
+      editedAt: now,
+      pending: true
+    };
+    debtPayMeta.dirty = true;
+    return true;
+  }
+
+  function getActivePayOpsForBatch(batchId, closedSetOverride) {
+    if (!batchId) return [];
+    const closedSet = closedSetOverride || null;
+    return Object.values(debtPayOps || {})
+      .filter(op => op && !op.deleted && op.batchId === batchId && Number(op.amount) > 0.009 && (!closedSet || !closedSet.has(op.key)))
+      .sort((a, b) => (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)));
+  }
+
+  function softDeleteBatchPayOps(batchId, closedSetOverride) {
+    if (!batchId) return { deletedCount: 0, deletedSum: 0, skippedClosedCount: 0 };
+    const closedSet = closedSetOverride || getClosedIn1CKeysSet();
+    const allBatch = getActivePayOpsForBatch(batchId, null);
+    let deletedCount = 0;
+    let deletedSum = 0;
+    let skippedClosedCount = 0;
+    const baseNow = Date.now();
+    for (const op of allBatch) {
+      if (closedSet.has(op.key)) {
+        skippedClosedCount++;
+        continue;
+      }
+      const nextTs = Math.max(baseNow, (Number(op.updatedAt) || 0) + 1);
+      debtPayOps[op.id] = { ...op, deleted: true, updatedAt: nextTs, pending: true };
+      deletedCount++;
+      deletedSum = Math.round((deletedSum + (Number(op.amount) || 0)) * 100) / 100;
+    }
+    if (deletedCount > 0) debtPayMeta.dirty = true;
+    return { deletedCount, deletedSum, skippedClosedCount };
   }
 
   function softDeletePayOp(opId) {
@@ -4544,14 +4766,24 @@
       head = head ? `${head}: ${fmtMoney(op.amount)}` : fmtMoney(op.amount);
     }
     if (op.by) head += (head ? ` (${op.by})` : op.by);
-    if (op.note) head += ` · ${op.note}`;
+    if (op.note) head += ` · 💬 ${op.note}`;
     if (syncOn && op.pending) head += ' ⏳';
-    return head;
+    return `PWA · ${head}`;
   }
 
   function renderLocalPayOpsHtml(ops, showAmount, syncOn) {
     if (!Array.isArray(ops) || !ops.length) return '';
-    return `<div class="debt-doc-pay-date">${ops.map(op => `<div class="debt-doc-pay-line">📅 ${escapeHtml(formatPayOpLine(op, showAmount, syncOn))}</div>`).join('')}</div>`;
+    return `<div class="debt-doc-pay-date">${ops.map(op => {
+      const dt = extractShortDateRu(op.at) || (op.ts ? extractShortDateRu(new Date(op.ts).toLocaleDateString('ru-RU')) : '');
+      let head = dt;
+      if (showAmount && Number(op.amount) > 0) {
+        head = head ? `${head}: ${fmtMoney(op.amount)}` : fmtMoney(op.amount);
+      }
+      if (op.by) head += (head ? ` (${op.by})` : op.by);
+      const noteHtml = op.note ? ` <span class="debt-pay-note-inline">· 💬 ${escapeHtml(op.note)}</span>` : '';
+      const pendHtml = (syncOn && op.pending) ? ' ⏳' : '';
+      return `<div class="debt-doc-pay-line"><span class="pay-pwa-badge">📱 PWA</span> ${escapeHtml(head)}${noteHtml}${pendHtml}</div>`;
+    }).join('')}</div>`;
   }
 
   async function saveDebtPayments() {
@@ -4636,7 +4868,10 @@
       && a.updatedAt === b.updatedAt
       && !!a.deleted === !!b.deleted
       && Number(a.amount) === Number(b.amount)
-      && String(a.note || '') === String(b.note || '');
+      && Number(a.ts || 0) === Number(b.ts || 0)
+      && String(a.at || '') === String(b.at || '')
+      && String(a.note || '') === String(b.note || '')
+      && String(a.batchId || '') === String(b.batchId || '');
   }
 
   function compactOldPayOps(opsMap, closedSet, hasDebtsLoaded, nowMs) {
@@ -4915,6 +5150,8 @@
       updateDebtSyncBar();
       if (finalLocalChanged || pushedChanges) {
         if (!$('tabDebts')?.classList.contains('hidden')) renderDebts();
+        if ($('debtPayModal')?.classList.contains('open')) renderDebtPayModalOps();
+        if ($('debtReportModal')?.classList.contains('open')) renderDebtReportModalContent();
         if (!$('tabHistory')?.classList.contains('hidden')) renderHistoryDailySummary();
       }
     }
@@ -6745,10 +6982,30 @@
     return formatDocPaysLines(rawPays).join('\n');
   }
 
+  const SHORT_1C_PAY_TYPES = new Set([
+    'нал', 'б/н', 'безнал', 'наличные', 'карта',
+    'возвр.', 'возврат', 'корр.', 'корректировка', 'зачет', 'зачёт'
+  ]);
+
+  function isShort1CPayType(label) {
+    const s = String(label || '').trim().toLowerCase();
+    return !!s && SHORT_1C_PAY_TYPES.has(s);
+  }
+
   function renderDocPaysHtml(rawPays) {
-    const lines = formatDocPaysLines(rawPays);
-    if (!lines.length) return '';
-    return `<div class="debt-doc-pay-date">${lines.map(ln => `<div class="debt-doc-pay-line">📅 ${escapeHtml(ln)}</div>`).join('')}</div>`;
+    const list = normalizeDocPays(rawPays);
+    if (!list.length) return '';
+    const showSum = list.length > 1;
+    return `<div class="debt-doc-pay-date">${list.map(p => {
+      const baseStr = (showSum && p.sum > 0) ? `${p.date}: ${fmtMoney(p.sum)}` : p.date;
+      if (!p.type) {
+        return `<div class="debt-doc-pay-line">📅 ${escapeHtml(baseStr)}</div>`;
+      }
+      if (isShort1CPayType(p.type)) {
+        return `<div class="debt-doc-pay-line">📅 ${escapeHtml(baseStr)} (${escapeHtml(p.type)})</div>`;
+      }
+      return `<div class="debt-doc-pay-line">📅 ${escapeHtml(baseStr)} <span class="debt-doc-pay-comment">· 💬 ${escapeHtml(p.type)}</span></div>`;
+    }).join('')}</div>`;
   }
 
   function parseDocTitleTs(title) {
@@ -6887,8 +7144,8 @@
         const docRows = Array.isArray(item) ? (Array.isArray(item[3]) ? item[3] : []) : (Array.isArray(item?.docs) ? item.docs : []);
         if (!dt || tot <= 0.009) continue;
 
-        const gKey = `1c|${dt}|${tp}`;
-        covered1CKeys.add(`${dt}|${tp}`);
+        const gKey = `1c|${dt}|${tp.toLowerCase()}`;
+        covered1CKeys.add(`${dt}|${tp.toLowerCase()}`);
         let grp = groupsMap.get(gKey);
         if (!grp) {
           grp = {
@@ -6921,11 +7178,11 @@
         const pType = String(p.type || '').trim();
         if (basePayExistsGlobal) {
           if (pType === 'зачет') continue;
-          if (covered1CKeys.has(`${p.date}|${pType}`)) continue;
+          if (covered1CKeys.has(`${p.date}|${pType.toLowerCase()}`)) continue;
           const pMs = parseAnyRuDateMs(p.date);
           if (pMs >= cutoff355) continue;
         }
-        const gKey = `1c|${p.date}|${pType}`;
+        const gKey = `1c|${p.date}|${pType.toLowerCase()}`;
         let grp = groupsMap.get(gKey);
         if (!grp) {
           grp = {
@@ -6959,19 +7216,23 @@
           key: gKey,
           date: dt,
           ts: parseAnyRuDateMs(dt) || op.ts || 0,
-          type: 'с телефона',
+          type: 'PWA',
           source: 'phone',
           total: 0,
           docs: [],
           pending: false,
-          authors: []
+          authors: [],
+          notes: []
         };
         groupsMap.set(gKey, grp);
       }
       grp.total = Math.round((grp.total + Number(op.amount)) * 100) / 100;
       if (op.pending) grp.pending = true;
       if (op.by && !grp.authors.includes(op.by)) grp.authors.push(op.by);
+      if (op.note && !grp.notes.includes(op.note)) grp.notes.push(op.note);
       grp.docs.push({
+        opId: op.id,
+        batchId: op.batchId || '',
         docTitle: op.doc,
         label: shortDebtDocLabel(op.doc),
         amount: Math.round(Number(op.amount) * 100) / 100,
@@ -7171,7 +7432,12 @@
             if (!payByDateInfo.hasBasePay) {
               const hintEl = document.createElement('div');
               hintEl.className = 'debt-dates-hint';
-              hintEl.textContent = 'Показаны оплаты из списка накладных (для полной истории и авансов обновите 1С до v46).';
+              hintEl.textContent = 'Показаны оплаты из списка накладных (для полной истории, авансов и комментариев обновите 1С до v47).';
+              docsBox.appendChild(hintEl);
+            } else if (Number(base?.exp || 0) < 47) {
+              const hintEl = document.createElement('div');
+              hintEl.className = 'debt-dates-hint';
+              hintEl.textContent = 'Для отображения комментариев из документов 1С обновите обработку до v47.';
               docsBox.appendChild(hintEl);
             }
 
@@ -7189,29 +7455,41 @@
               const gCard = document.createElement('div');
               gCard.className = 'debt-date-card' + (isPhone ? ' is-phone' : '');
 
-              const typeLabel = isPhone
-                ? `(${grp.authors.length ? grp.authors.join(', ') : 'с телефона'}${grp.pending ? ' ⏳' : ''})`
-                : (grp.type ? `(${grp.type})` : '');
+              const is1CComment = !isPhone && !!grp.type && !isShort1CPayType(grp.type);
+              const shortTypeLabel = (!isPhone && grp.type && !is1CComment) ? `(${grp.type})` : '';
+              const pwaAuthorsText = isPhone
+                ? `${grp.authors.length ? grp.authors.join(', ') : ''}${grp.pending ? ' ⏳' : ''}`.trim()
+                : '';
+              const headerComment = isPhone
+                ? ((Array.isArray(grp.notes) && grp.notes.length) ? grp.notes.join('; ') : '')
+                : (is1CComment ? grp.type : '');
 
               const uniqueDocCount = grp.docs.length;
               const metaSub = uniqueDocCount > 1
                 ? `${uniqueDocCount} ${ruPlural(uniqueDocCount, 'накладная', 'накладные', 'накладных')}`
                 : (uniqueDocCount === 1 && !grp.docs[0].docTitle ? 'аванс' : '');
 
+              const rightSubHtml = isPhone
+                ? `<div class="debt-date-pwa-meta"><span class="pay-pwa-badge">📱 PWA</span>${pwaAuthorsText ? `<span>${escapeHtml(pwaAuthorsText)}</span>` : ''}</div>`
+                : (shortTypeLabel ? `<div class="debt-date-type">${escapeHtml(shortTypeLabel)}</div>` : '');
+
               const gHead = document.createElement('div');
               gHead.className = 'debt-date-head';
               gHead.innerHTML = `
-                <div class="debt-date-left">
-                  <div class="debt-date-title">📅 ${escapeHtml(grp.date)}</div>
-                  ${metaSub ? `<div class="debt-date-meta">${escapeHtml(metaSub)}</div>` : ''}
-                </div>
-                <div class="debt-date-right">
-                  <div class="debt-date-sum-col">
-                    <div class="debt-date-sum">${fmtMoney(grp.total)}</div>
-                    ${typeLabel ? `<div class="debt-date-type">${escapeHtml(typeLabel)}</div>` : ''}
+                <div class="debt-date-head-top">
+                  <div class="debt-date-left">
+                    <div class="debt-date-title">📅 ${escapeHtml(grp.date)}</div>
+                    ${metaSub ? `<div class="debt-date-meta">${escapeHtml(metaSub)}</div>` : ''}
                   </div>
-                  <span class="debt-date-caret">${isGrpOpen ? '▲' : '▼'}</span>
+                  <div class="debt-date-right">
+                    <div class="debt-date-sum-col">
+                      <div class="debt-date-sum">${fmtMoney(grp.total)}</div>
+                      ${rightSubHtml}
+                    </div>
+                    <span class="debt-date-caret">${isGrpOpen ? '▲' : '▼'}</span>
+                  </div>
                 </div>
+                ${headerComment ? `<div class="debt-date-comment">💬 ${escapeHtml(headerComment)}</div>` : ''}
               `;
               gHead.onclick = (e) => {
                 e.stopPropagation();
@@ -7224,11 +7502,33 @@
               if (isGrpOpen && grp.docs.length > 0) {
                 const bd = document.createElement('div');
                 bd.className = 'debt-date-breakdown';
+                const closedSetDates = isPhone ? getClosedIn1CKeysSet() : null;
                 if (grp.docs.length > 1) {
                   const bdHead = document.createElement('div');
                   bdHead.className = 'debt-date-bd-head';
                   bdHead.textContent = `Распределено на ${grp.docs.length} ${ruPlural(grp.docs.length, 'накладную', 'накладные', 'накладных')}:`;
                   bd.appendChild(bdHead);
+                }
+                if (isPhone && perms.canEditPay) {
+                  const seenBatches = new Set();
+                  grp.docs.forEach(dr => {
+                    if (!dr.batchId || seenBatches.has(dr.batchId)) return;
+                    seenBatches.add(dr.batchId);
+                    const bOps = getActivePayOpsForBatch(dr.batchId, closedSetDates);
+                    if (bOps.length >= 2) {
+                      const bSum = Math.round(bOps.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
+                      const bBtn = document.createElement('button');
+                      bBtn.type = 'button';
+                      bBtn.className = 'debt-batch-undo-btn';
+                      bBtn.style.marginBottom = '4px';
+                      bBtn.textContent = `↩ Отменить всё распределение (${bOps.length} накл. · ${fmtMoney(bSum)})`;
+                      bBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        confirmAndUndoBatch(dr.batchId);
+                      };
+                      bd.appendChild(bBtn);
+                    }
+                  });
                 }
                 grp.docs.forEach(dr => {
                   const rowEl = document.createElement('div');
@@ -7241,7 +7541,7 @@
                   const extras = [];
                   if (dr.status) extras.push(dr.status);
                   if (dr.by) extras.push(dr.by);
-                  if (dr.note) extras.push(dr.note);
+                  if (dr.note) extras.push(`💬 ${dr.note}`);
                   const statusSuffix = extras.length
                     ? ` <span class="debt-date-item-status">(${escapeHtml(extras.join(' · '))}${dr.pending ? ' ⏳' : ''})</span>`
                     : (dr.pending ? ' <span class="debt-date-item-status">⏳</span>' : '');
@@ -7271,7 +7571,40 @@
                       toast('Состав этой старой накладной не выгружен из 1С');
                     };
                   }
-                  bd.appendChild(rowEl);
+                  if (isPhone && dr.opId && perms.canEditPay) {
+                    const rowWrap = document.createElement('div');
+                    rowWrap.className = 'debt-date-item-row';
+                    const acts = document.createElement('div');
+                    acts.className = 'debt-date-item-actions';
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'debt-pay-op-edit';
+                    editBtn.title = 'Изменить сумму, дату или комментарий';
+                    editBtn.textContent = '✏️';
+                    editBtn.onclick = (e) => {
+                      e.stopPropagation();
+                      openDebtPayEditOpModal(dr.opId);
+                    };
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'debt-pay-op-del';
+                    delBtn.title = 'Удалить эту оплату';
+                    delBtn.textContent = '×';
+                    delBtn.onclick = (e) => {
+                      e.stopPropagation();
+                      confirmAndDeleteSingleOp(dr.opId);
+                    };
+
+                    acts.appendChild(editBtn);
+                    acts.appendChild(delBtn);
+                    rowWrap.appendChild(rowEl);
+                    rowWrap.appendChild(acts);
+                    bd.appendChild(rowWrap);
+                  } else {
+                    bd.appendChild(rowEl);
+                  }
                 });
                 gCard.appendChild(bd);
               }
@@ -7335,7 +7668,7 @@
           };
           info.innerHTML = `
             <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
-            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CHtml}${archivedPay ? `<div class="debt-archived-note">☑️ Отметка скрыта (уже закрыто в 1С): ${fmtMoney(archivedPay.paid)}${archivedPay.by ? ` · ${escapeHtml(archivedPay.by)}` : ''}</div>` : ''}` : ''}
+            ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CHtml}${archivedPay ? `<div class="debt-archived-note">☑️ Отметка <span class="pay-pwa-badge is-muted">📱 PWA</span> скрыта (закрыто в 1С): ${fmtMoney(archivedPay.paid)}${archivedPay.by ? ` · ${escapeHtml(archivedPay.by)}` : ''}${archivedPay.note ? ` · 💬 ${escapeHtml(archivedPay.note)}` : ''}</div>` : ''}` : ''}
             ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>${pays1CHtml}` : ''}
             ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>${pays1CHtml}` : ''}
             ${isLocalFull ? `<div class="debt-doc-paid-tag">✅ Оплачено полностью (${fmtMoney(paidAmt)})</div>${localOpsHtml}` : ''}
@@ -7735,7 +8068,8 @@
     debtReportScope = 'all';
     debtSearchQuery = '';
     if ($('debtSearchInput')) $('debtSearchInput').value = '';
-    ['debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
+    editingOpId = null;
+    ['debtPayEditOpModal', 'debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
       const el = $(mid);
       if (el) el.classList.remove('open');
     });
@@ -8061,23 +8395,48 @@
       row.className = 'debt-pay-op-row';
       const info = document.createElement('div');
       info.className = 'debt-pay-op-info';
-      info.textContent = `📅 ${formatPayOpLine(op, true, syncOn)}`;
+      const opDt = extractShortDateRu(op.at) || formatDateRuFromTs(op.ts);
+      const opHead = `${opDt ? opDt + ': ' : ''}${fmtMoney(op.amount)}${op.by ? ` (${op.by})` : ''}`;
+      info.innerHTML = `<span class="pay-pwa-badge">📱 PWA</span> ${escapeHtml(opHead)}${syncOn && op.pending ? ' ⏳' : ''}${op.note ? `<div class="debt-pay-op-note">💬 ${escapeHtml(op.note)}</div>` : ''}`;
+      const btns = document.createElement('div');
+      btns.className = 'debt-pay-op-btns';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'debt-pay-op-edit';
+      editBtn.title = 'Изменить сумму, дату или комментарий';
+      editBtn.textContent = '✏️';
+      editBtn.onclick = () => openDebtPayEditOpModal(op.id);
+
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'debt-pay-op-del';
       del.title = 'Отменить эту оплату';
       del.textContent = '×';
-      del.onclick = async () => {
-        if (softDeletePayOp(op.id)) {
-          await saveDebtPayments();
-          renderDebtPayModalOps();
-          renderDebts();
-          toast('Оплата отменена');
-        }
-      };
+      del.onclick = () => confirmAndDeleteSingleOp(op.id);
+
+      btns.appendChild(editBtn);
+      btns.appendChild(del);
       row.appendChild(info);
-      row.appendChild(del);
+      row.appendChild(btns);
       box.appendChild(row);
+    });
+
+    const closedSetNow = getClosedIn1CKeysSet();
+    const seenBatches = new Set();
+    ops.forEach(op => {
+      if (!op.batchId || seenBatches.has(op.batchId)) return;
+      seenBatches.add(op.batchId);
+      const bOps = getActivePayOpsForBatch(op.batchId, closedSetNow);
+      if (bOps.length >= 2) {
+        const bSum = Math.round(bOps.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
+        const bBtn = document.createElement('button');
+        bBtn.type = 'button';
+        bBtn.className = 'debt-batch-undo-btn';
+        bBtn.textContent = `↩ Отменить всё распределение (${bOps.length} накл. · ${fmtMoney(bSum)})`;
+        bBtn.onclick = () => confirmAndUndoBatch(op.batchId);
+        box.appendChild(bBtn);
+      }
     });
   }
 
@@ -8136,6 +8495,196 @@
     toast(`Добавлена оплата: ${fmtMoney(amt)}`);
   };
 
+  // === Edit / Delete Single Op & Batch Undo ===
+  let editingOpId = null;
+
+  function refreshOpenPaymentViews() {
+    renderDebts();
+    if ($('debtPayModal')?.classList.contains('open')) {
+      renderDebtPayModalOps();
+    }
+    if ($('debtReportModal')?.classList.contains('open')) {
+      renderDebtReportModalContent();
+    }
+    if (!$('tabHistory')?.classList.contains('hidden')) {
+      renderHistoryDailySummary();
+    }
+  }
+
+  async function confirmAndDeleteSingleOp(opId) {
+    const op = debtPayOps[opId];
+    if (!op || op.deleted) return false;
+    const perms = getCurrentUserPermissions();
+    if (!perms.canEditPay) {
+      toast('Нет права изменять оплаты');
+      return false;
+    }
+    const closedSet = getClosedIn1CKeysSet();
+    if (closedSet.has(op.key)) {
+      toast('Накладная уже закрыта в 1С — удаление недоступно');
+      return false;
+    }
+    const dt = extractShortDateRu(op.at) || formatDateRuFromTs(op.ts);
+    const shortDoc = shortDebtDocLabel(op.doc);
+    let msg = `Удалить оплату ${fmtMoney(op.amount)}`;
+    if (dt) msg += ` от ${dt}`;
+    msg += `\n${op.client} · ${shortDoc}`;
+    if (op.note) msg += `\nКомментарий: ${op.note}`;
+    if (op.batchId && getActivePayOpsForBatch(op.batchId, closedSet).length >= 2) {
+      msg += `\n\n(Будет удалена только эта строка автораспределения.)`;
+    }
+    if (!confirm(msg + '?')) return false;
+    if (softDeletePayOp(opId)) {
+      await saveDebtPayments();
+      if (editingOpId === opId) {
+        editingOpId = null;
+        $('debtPayEditOpModal').classList.remove('open');
+      }
+      refreshOpenPaymentViews();
+      toast('Оплата удалена');
+      return true;
+    }
+    return false;
+  }
+
+  async function confirmAndUndoBatch(batchId) {
+    const perms = getCurrentUserPermissions();
+    if (!perms.canEditPay) {
+      toast('Нет права изменять оплаты');
+      return false;
+    }
+    const closedSet = getClosedIn1CKeysSet();
+    const allOps = getActivePayOpsForBatch(batchId, null);
+    const openOps = allOps.filter(op => !closedSet.has(op.key));
+    const closedCount = allOps.length - openOps.length;
+    if (!openOps.length) {
+      toast('Все накладные из этого распределения уже закрыты в 1С');
+      return false;
+    }
+    const totalSum = Math.round(openOps.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
+    const clientName = openOps[0].client || '';
+    const dt = extractShortDateRu(openOps[0].at) || formatDateRuFromTs(openOps[0].ts);
+    let msg = `Отменить всё автораспределение${dt ? ` от ${dt}` : ''}?\n${clientName}: ${openOps.length} ${ruPlural(openOps.length, 'накладная', 'накладные', 'накладных')} на ${fmtMoney(totalSum)}`;
+    if (closedCount > 0) {
+      msg += `\n\n(Ещё ${closedCount} накл. уже закрыты в 1С — они не будут затронуты.)`;
+    }
+    if (!confirm(msg)) return false;
+
+    const res = softDeleteBatchPayOps(batchId, closedSet);
+    if (res.deletedCount > 0) {
+      await saveDebtPayments();
+      if (editingOpId && debtPayOps[editingOpId]?.deleted) {
+        editingOpId = null;
+        $('debtPayEditOpModal').classList.remove('open');
+      }
+      refreshOpenPaymentViews();
+      toast(`Отменено распределение: ${res.deletedCount} накл. (${fmtMoney(res.deletedSum)})`);
+      return true;
+    }
+    return false;
+  }
+
+  function updateEditOpOverWarn() {
+    const warn = $('editOpWarn');
+    if (!warn || !editingOpId) return;
+    const op = debtPayOps[editingOpId];
+    if (!op) { warn.classList.add('hidden'); return; }
+    const val = Number(String($('editOpAmount').value).replace(/\s+/g, '').replace(',', '.')) || 0;
+    const debt = Number(op.debt) || 0;
+    if (debt > 0 && val > debt + 0.009) {
+      warn.textContent = `Внимание: сумма больше долга по накладной (${fmtMoney(debt)})`;
+      warn.classList.remove('hidden');
+    } else {
+      warn.classList.add('hidden');
+    }
+  }
+
+  function openDebtPayEditOpModal(opId) {
+    const perms = getCurrentUserPermissions();
+    if (!perms.canEditPay) {
+      return toast('Нет права изменять оплаты');
+    }
+    const op = debtPayOps[opId];
+    if (!op || op.deleted) {
+      return toast('Эта оплата уже удалена');
+    }
+    const closedSet = getClosedIn1CKeysSet();
+    if (closedSet.has(op.key)) {
+      return toast('Накладная уже закрыта в 1С — редактирование недоступно');
+    }
+    const allowSet = getRepAllowedClientsSet();
+    if (allowSet && !allowSet.has(op.client)) {
+      return toast('Нет доступа к этому клиенту');
+    }
+
+    editingOpId = opId;
+    const metaParts = [op.client, shortDebtDocLabel(op.doc)];
+    if (op.debt > 0) metaParts.push(`долг ${fmtMoney(op.debt)}`);
+    let metaHtml = `<span class="pay-pwa-badge">📱 PWA</span> ${escapeHtml(metaParts.join(' · '))}`;
+    if (op.by) metaHtml += `<br>Принял: <b>${escapeHtml(op.by)}</b>`;
+    if (op.editedBy) {
+      const edDt = op.editedAt ? formatDateRuFromTs(op.editedAt) : '';
+      metaHtml += ` · изм.: ${escapeHtml(op.editedBy)}${edDt ? ` (${edDt})` : ''}`;
+    }
+    $('editOpMeta').innerHTML = metaHtml;
+
+    $('editOpAmount').value = String(op.amount);
+    const opMs = Number(op.ts) || parseAnyRuDateMs(op.at) || Date.now();
+    $('editOpDate').value = tsToDateInputVal(opMs);
+    $('editOpNote').value = op.note || '';
+    syncQuickPayChipHighlights('editOpTypeChips', $('editOpNote'));
+    updateEditOpOverWarn();
+
+    const batchBtn = $('btnEditOpUndoBatch');
+    const bOps = op.batchId ? getActivePayOpsForBatch(op.batchId, closedSet) : [];
+    if (bOps.length >= 2) {
+      const bSum = Math.round(bOps.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
+      batchBtn.textContent = `↩ Отменить всё распределение (${bOps.length} накл. · ${fmtMoney(bSum)})`;
+      batchBtn.classList.remove('hidden');
+      batchBtn.onclick = () => confirmAndUndoBatch(op.batchId);
+    } else {
+      batchBtn.classList.add('hidden');
+    }
+
+    $('debtPayEditOpModal').classList.add('open');
+  }
+
+  $('editOpTypeChips').querySelectorAll('.pay-type-chip').forEach(btn => {
+    btn.onclick = () => {
+      applyQuickPayTypeChip($('editOpNote'), btn.dataset.editoptype);
+      syncQuickPayChipHighlights('editOpTypeChips', $('editOpNote'));
+    };
+  });
+  $('editOpNote').addEventListener('input', () => syncQuickPayChipHighlights('editOpTypeChips', $('editOpNote')));
+  $('editOpAmount').addEventListener('input', updateEditOpOverWarn);
+
+  const closeEditOpModal = () => {
+    editingOpId = null;
+    $('debtPayEditOpModal').classList.remove('open');
+  };
+  $('btnEditOpClose').onclick = closeEditOpModal;
+  $('btnEditOpCancel').onclick = closeEditOpModal;
+  $('debtPayEditOpModal').addEventListener('click', (e) => {
+    if (e.target === $('debtPayEditOpModal')) closeEditOpModal();
+  });
+  $('btnEditOpDelete').onclick = () => {
+    if (editingOpId) confirmAndDeleteSingleOp(editingOpId);
+  };
+  $('btnEditOpSave').onclick = async () => {
+    if (!editingOpId) return;
+    const amt = Number(String($('editOpAmount').value).replace(/\s+/g, '').replace(',', '.')) || 0;
+    if (amt <= 0.009) return toast('Введите сумму оплаты больше 0');
+    const customDate = $('editOpDate').value || getTodayDateInputVal();
+    const note = $('editOpNote').value.trim();
+    if (!updatePaymentOp(editingOpId, { amount: amt, customDateStr: customDate, note })) {
+      return toast('Не удалось сохранить изменения');
+    }
+    await saveDebtPayments();
+    closeEditOpModal();
+    refreshOpenPaymentViews();
+    toast(`Оплата обновлена: ${fmtMoney(amt)}`);
+  };
+
   // === Auto-distribute Payment Modal (with date & payment type chips) ===
   let autoPayCtx = null;
 
@@ -8180,6 +8729,7 @@
     let closedCount = 0;
     let partialCount = 0;
     let appliedTotal = 0;
+    const plan = [];
 
     for (const doc of entry.docs) {
       if (left <= 0) break;
@@ -8193,11 +8743,18 @@
       const add = Math.round(Math.min(docRemain, left) * 100) / 100;
       const newPaid = Math.round((alreadyPaid + add) * 100) / 100;
       const isFullNow = newPaid >= doc.debt - 0.009;
-      addPaymentOp(entry.client, doc.title, doc.debt, add, note, customDate);
+      plan.push({ doc, add });
       left = Math.round((left - add) * 100) / 100;
       appliedTotal = Math.round((appliedTotal + add) * 100) / 100;
       if (isFullNow) closedCount++;
       else partialCount++;
+    }
+
+    const batchId = plan.length >= 2
+      ? ('b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6))
+      : '';
+    for (const step of plan) {
+      addPaymentOp(entry.client, step.doc.title, step.doc.debt, step.add, note, customDate, batchId);
     }
 
     await saveDebtPayments();
@@ -8283,6 +8840,8 @@
           day.authorsMap.set(author, Math.round(((day.authorsMap.get(author) || 0) + amt) * 100) / 100);
         }
         day.rows.push({
+          opId: op.id,
+          batchId: op.batchId || '',
           source: 'phone',
           isArchived: isClosed1C,
           client: op.client,
@@ -8357,25 +8916,27 @@
     for (const day of data.days) {
       const dayTotal = Math.round((day.sumPhone + day.sum1C) * 100) / 100;
       const headParts = [];
-      if (day.sumPhone > 0) headParts.push(`тел: ${fmtMoney(day.sumPhone)}`);
+      if (day.sumPhone > 0) headParts.push(`PWA: ${fmtMoney(day.sumPhone)}`);
       if (day.sum1C > 0) headParts.push(`1С: ${fmtMoney(day.sum1C)}`);
       lines.push(`\n${getDayLabelRu(day.date)} — ${fmtMoney(dayTotal)}${headParts.length > 1 ? ` (${headParts.join(', ')})` : ''}`);
       if (day.authorsMap.size > 0) {
         const authList = Array.from(day.authorsMap.entries()).map(([n, s]) => `${n}: ${fmtMoney(s)}`).join(', ');
-        lines.push(`  Приняли: ${authList}`);
+        lines.push(`  Приняли (PWA): ${authList}`);
       }
       day.rows.forEach(r => {
         if (r.isArchived) {
-          lines.push(`  • [в 1С] ${r.client}: ${fmtMoney(r.amount)} (${r.author}, ${r.docLabel})`);
+          lines.push(`  • [PWA → в 1С] ${r.client}: ${fmtMoney(r.amount)} (${r.author}, ${r.docLabel})${r.note ? ` · 💬 ${r.note}` : ''}`);
         } else if (r.source === 'phone') {
-          lines.push(`  • ${r.client}: ${fmtMoney(r.amount)} — ${r.author}${r.note ? ` [${r.note}]` : ''} (${r.docLabel})`);
+          lines.push(`  • [PWA] ${r.client}: ${fmtMoney(r.amount)} — ${r.author} (${r.docLabel})${r.note ? ` · 💬 ${r.note}` : ''}`);
+        } else if (r.type && !isShort1CPayType(r.type)) {
+          lines.push(`  • [1С] ${r.client}: ${fmtMoney(r.amount)} · 💬 ${r.type}`);
         } else {
           lines.push(`  • [1С] ${r.client}: ${fmtMoney(r.amount)}${r.type ? ` (${r.type})` : ''}`);
         }
       });
     }
     const grand = Math.round((data.totalPhoneActive + data.total1C) * 100) / 100;
-    lines.push(`\nИтого: ${fmtMoney(grand)}` + (data.totalPhoneActive > 0 && data.total1C > 0 ? ` (тел: ${fmtMoney(data.totalPhoneActive)}, 1С: ${fmtMoney(data.total1C)})` : ''));
+    lines.push(`\nИтого: ${fmtMoney(grand)}` + (data.totalPhoneActive > 0 && data.total1C > 0 ? ` (PWA: ${fmtMoney(data.totalPhoneActive)}, 1С: ${fmtMoney(data.total1C)})` : ''));
     return lines.join('\n');
   }
 
@@ -8397,7 +8958,7 @@
 
     const data = collectReportPaymentsByDay();
     const parts = [];
-    if (debtReportSrc !== '1c') parts.push(`С телефона: <b>${fmtMoney(data.totalPhoneActive)}</b>`);
+    if (debtReportSrc !== '1c') parts.push(`📱 PWA: <b>${fmtMoney(data.totalPhoneActive)}</b>`);
     if (debtReportSrc !== 'phone') parts.push(`Из 1С: <b>${fmtMoney(data.total1C)}</b>`);
     if (data.archivedPhoneOpsCount > 0 && debtReportSrc !== '1c') {
       parts.push(`закрыто в 1С: ${data.archivedPhoneOpsCount}`);
@@ -8410,7 +8971,7 @@
     listEl.innerHTML = '';
     if (!data.days.length) {
       const hint = debtReportSrc === '1c' && !(base?.pay && Object.keys(base.pay).length)
-        ? 'В базе нет сводных оплат из 1С (выгрузите базу через v46).'
+        ? 'В базе нет сводных оплат из 1С (выгрузите базу через v47).'
         : 'Оплат по выбранным фильтрам пока нет.';
       listEl.innerHTML = `<div class="empty">${hint}</div>`;
       return;
@@ -8452,30 +9013,63 @@
       if (isOpen) {
         const rowsBox = document.createElement('div');
         rowsBox.className = 'rep-day-rows';
+        const permsRep = getCurrentUserPermissions();
+        const closedSetRep = permsRep.canEditPay ? getClosedIn1CKeysSet() : null;
+        if (permsRep.canEditPay) {
+          const seenDayBatches = new Set();
+          day.rows.forEach(r => {
+            if (r.source !== 'phone' || r.isArchived || !r.batchId || seenDayBatches.has(r.batchId)) return;
+            seenDayBatches.add(r.batchId);
+            const bOps = getActivePayOpsForBatch(r.batchId, closedSetRep);
+            if (bOps.length >= 2) {
+              const bSum = Math.round(bOps.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
+              const strip = document.createElement('div');
+              strip.className = 'rep-batch-strip';
+              const bBtn = document.createElement('button');
+              bBtn.type = 'button';
+              bBtn.className = 'debt-batch-undo-btn';
+              bBtn.textContent = `↩ Отменить распределение «${r.client}» (${bOps.length} накл. · ${fmtMoney(bSum)})`;
+              bBtn.onclick = () => confirmAndUndoBatch(r.batchId);
+              strip.appendChild(bBtn);
+              rowsBox.appendChild(strip);
+            }
+          });
+        }
         day.rows.forEach(r => {
           const rowEl = document.createElement('div');
           rowEl.className = 'rep-pay-row' + (r.isArchived ? ' is-archived' : '');
           const metaParts = [];
+          let commentText = '';
           if (r.source === 'phone') {
             metaParts.push(`👤 ${r.author}`);
             if (r.docLabel) metaParts.push(r.docLabel);
-            if (r.note) metaParts.push(r.note);
             if (r.isArchived) metaParts.push('✓ уже в 1С');
             if (r.pending) metaParts.push('⏳');
+            if (r.note) commentText = r.note;
           } else {
-            if (r.type) metaParts.push(r.type);
+            if (r.type && isShort1CPayType(r.type)) metaParts.push(r.type);
+            else if (r.type) commentText = r.type;
             if (r.docLabel) metaParts.push(r.docLabel);
           }
+          const canMutateRow = r.source === 'phone' && !r.isArchived && !!r.opId && permsRep.canEditPay;
           rowEl.innerHTML = `
             <div class="rep-pay-left">
               <div class="rep-pay-client">${escapeHtml(r.client)}</div>
-              <div class="rep-pay-meta">${escapeHtml(metaParts.join(' · '))}</div>
+              ${metaParts.length ? `<div class="rep-pay-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
+              ${commentText ? `<div class="rep-pay-comment">💬 ${escapeHtml(commentText)}</div>` : ''}
             </div>
             <div class="rep-pay-right">
               <div class="rep-pay-amt">${fmtMoney(r.amount)}</div>
-              <span class="rep-pay-src ${r.source === 'phone' ? 'is-phone' : ''}">${r.source === 'phone' ? 'тел' : '1С'}</span>
+              <div class="rep-pay-right-top">
+                <span class="rep-pay-src ${r.source === 'phone' ? 'is-phone' : ''}">${r.source === 'phone' ? '📱 PWA' : '1С'}</span>
+              </div>
+              ${canMutateRow ? `<div class="rep-pay-actions"><button type="button" class="debt-pay-op-edit btn-rep-op-edit" title="Изменить сумму, дату или комментарий">✏️</button><button type="button" class="debt-pay-op-del btn-rep-op-del" title="Удалить эту оплату">×</button></div>` : ''}
             </div>
           `;
+          if (canMutateRow) {
+            rowEl.querySelector('.btn-rep-op-edit').onclick = () => openDebtPayEditOpModal(r.opId);
+            rowEl.querySelector('.btn-rep-op-del').onclick = () => confirmAndDeleteSingleOp(r.opId);
+          }
           rowsBox.appendChild(rowEl);
         });
         card.appendChild(rowsBox);
@@ -8659,7 +9253,7 @@
         <span>📊 <b>Сегодня:</b> ${todayOrders} заяв. (${todayPos} поз. / ${todayQty} шт.)</span>
       </div>
       <div class="history-summary-row" style="opacity:0.85;">
-        <span>💰 Оплаты по долгам: <b>${fmtSum} ₽</b>${syncHint}</span>
+        <span>💰 Оплаты по долгам (PWA): <b>${fmtSum} ₽</b>${syncHint}</span>
       </div>
     `;
   }
@@ -10449,6 +11043,7 @@
       if (top.id === 'voiceModal' && typeof stopVoiceRecording === 'function') {
         try { stopVoiceRecording(); } catch {}
       }
+      if (top.id === 'debtPayEditOpModal') editingOpId = null;
       top.classList.remove('open');
       try { window.history.pushState({ appMain: true }, ''); } catch {}
       return;
