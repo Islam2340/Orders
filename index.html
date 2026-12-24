@@ -1353,13 +1353,168 @@
       color: var(--muted); font-size: 11px;
     }
 
+  
+    /* === order summary, stock shortage, pay date/chips, payments-by-day modal === */
+    .order-summary-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; margin-top: 10px;
+      border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+    .order-summary-left {
+      font-size: 12.5px; color: var(--muted); font-weight: 600;
+      min-width: 0; line-height: 1.3;
+    }
+    .order-summary-sum {
+      font-size: 15.5px; font-weight: 800; color: var(--text);
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .order-summary-miss {
+      display: block; font-size: 11px; color: var(--warn); font-weight: 600; margin-top: 1px;
+    }
+    .order-sum-inline {
+      font-weight: 700; color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .json-order-warn-summary {
+      margin-top: 5px; padding: 5px 8px; border-radius: 8px;
+      font-size: 11.5px; font-weight: 700;
+      background: var(--warn-bg); color: var(--warn);
+      border: 1px solid rgba(180, 83, 9, 0.35);
+    }
+    .json-order-row.is-short {
+      background: rgba(200, 140, 40, 0.13);
+      border-color: rgba(184, 124, 30, 0.65);
+    }
+    .json-order-row.is-missing {
+      background: rgba(185, 28, 28, 0.1);
+      border-color: rgba(185, 28, 28, 0.55);
+      border-style: dashed;
+    }
+    [data-theme="dark"] .json-order-row.is-short {
+      background: rgba(224, 159, 62, 0.16);
+      border-color: rgba(224, 159, 62, 0.6);
+    }
+    [data-theme="dark"] .json-order-row.is-missing {
+      background: rgba(224, 90, 79, 0.16);
+      border-color: rgba(224, 90, 79, 0.6);
+    }
+    .stock-short-tag {
+      display: inline-block; margin-top: 3px;
+      padding: 1px 6px; border-radius: 6px;
+      font-size: 11px; font-weight: 700;
+      background: var(--warn-bg); color: var(--warn);
+    }
+    .stock-miss-tag {
+      display: inline-block; margin-top: 3px;
+      padding: 1px 6px; border-radius: 6px;
+      font-size: 11px; font-weight: 700;
+      background: rgba(185, 28, 28, 0.14); color: var(--danger);
+    }
+    .ready-view-row.is-short {
+      background: rgba(200, 140, 40, 0.12);
+      border-radius: 8px; padding: 6px 6px; margin: 0 -6px;
+    }
+    .ready-view-row.is-missing {
+      background: rgba(185, 28, 28, 0.1);
+      border-radius: 8px; padding: 6px 6px; margin: 0 -6px;
+    }
+    .pay-date-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 8px;
+    }
+    .pay-date-row label {
+      font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+    .pay-date-row input[type="date"] {
+      flex: 1; min-width: 0;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-size: 14px; font-family: inherit;
+    }
+    .pay-type-chips {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .pay-type-chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      cursor: pointer;
+    }
+    .pay-type-chip.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .pay-report-sheet {
+      max-height: 88vh; display: flex; flex-direction: column;
+    }
+    .pay-report-filters {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px;
+    }
+    .pay-report-days-list {
+      display: flex; flex-direction: column; gap: 8px;
+      overflow-y: auto; max-height: 50vh; padding-right: 1px;
+      margin-bottom: 8px;
+    }
+    .rep-day-card {
+      border-radius: 12px; overflow: hidden;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .rep-day-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; cursor: pointer;
+    }
+    .rep-day-head:active { opacity: 0.78; }
+    .rep-day-title {
+      font-size: 13.5px; font-weight: 700; color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .rep-day-authors {
+      font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3;
+      word-break: break-word;
+    }
+    .rep-day-sum {
+      font-size: 14px; font-weight: 800; color: #2b7338;
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    [data-theme="dark"] .rep-day-sum { color: #7ee08f; }
+    .rep-day-caret { font-size: 10.5px; color: var(--muted); margin-left: 4px; }
+    .rep-day-rows {
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column;
+    }
+    .rep-pay-row {
+      padding: 7px 11px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+      font-size: 12px; line-height: 1.3;
+    }
+    .rep-pay-row:last-child { border-bottom: none; }
+    .rep-pay-row.is-archived { opacity: 0.62; }
+    .rep-pay-left { min-width: 0; flex: 1; }
+    .rep-pay-client { font-weight: 700; color: var(--text); word-break: break-word; }
+    .rep-pay-meta { font-size: 11px; color: var(--muted); margin-top: 1px; word-break: break-word; }
+    .rep-pay-right { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .rep-pay-amt { font-weight: 700; color: var(--text); white-space: nowrap; }
+    .rep-pay-src {
+      display: inline-block; margin-top: 2px; font-size: 10px; font-weight: 700;
+      padding: 1px 5px; border-radius: 5px;
+      background: rgba(62, 142, 76, 0.15); color: #2b7338;
+    }
+    [data-theme="dark"] .rep-pay-src { color: #7ee08f; }
+    .rep-pay-src.is-phone {
+      background: rgba(184, 124, 30, 0.18); color: #945f0a;
+    }
+    [data-theme="dark"] .rep-pay-src.is-phone { color: #f0b85a; }
+    .rep-totals-banner {
+      font-size: 12px; color: var(--muted); margin-bottom: 6px; line-height: 1.35;
+      font-variant-numeric: tabular-nums;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v61</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v62</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -1412,6 +1567,10 @@
     </div>
     <input type="file" id="orderJsonFileInput" accept=".json,application/json,text/plain" multiple class="hidden" />
     <div id="orderItemsList" class="list"></div>
+    <div id="orderSummaryBar" class="order-summary-bar hidden">
+      <div class="order-summary-left" id="orderSummaryLeft"></div>
+      <div class="order-summary-sum" id="orderSummarySum"></div>
+    </div>
 
     <div class="card" style="margin-top: 12px; cursor: default;">
       <label style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">Комментарий к заявке</label>
@@ -1692,7 +1851,16 @@
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;" id="debtPayDoc"></div>
       <div id="debtPayOpsList" class="debt-pay-ops-list hidden"></div>
       <input type="number" id="debtPayAmount" inputmode="decimal" step="any" min="0" placeholder="Добавить сумму оплаты (₽)" />
-      <input type="text" id="debtPayNote" placeholder="Комментарий (нал / перевод / дата...)" style="margin-top:8px;" />
+      <div class="pay-date-row">
+        <label for="debtPayDate">Дата оплаты:</label>
+        <input type="date" id="debtPayDate" />
+      </div>
+      <div class="pay-type-chips" id="debtPayTypeChips">
+        <button type="button" class="pay-type-chip" data-paytype="нал">Нал</button>
+        <button type="button" class="pay-type-chip" data-paytype="б/н">Б/н</button>
+        <button type="button" class="pay-type-chip" data-paytype="карта">Карта</button>
+      </div>
+      <input type="text" id="debtPayNote" placeholder="Комментарий (необязательно)" style="margin-top:8px;" />
       <div class="btn-row" style="margin-top:10px;">
         <button class="btn btn-sec" id="btnDebtPayFull" type="button" style="padding:9px; font-size:12px;">Весь остаток</button>
         <button class="btn btn-danger" id="btnDebtPayReset" type="button" style="padding:9px; font-size:12px;">Сбросить все</button>
@@ -1704,17 +1872,59 @@
     </div>
   </div>
 
+  
+  <!-- MODAL: АВТОРАСПРЕДЕЛЕНИЕ ОПЛАТЫ С ВЫБОРОМ ДАТЫ -->
+  <div class="modal-backdrop" id="debtAutoPayModal">
+    <div class="sheet">
+      <h3 class="sheet-title" id="debtAutoPayClient" style="margin-bottom:2px;">Внести сумму</h3>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;" id="debtAutoPaySub"></div>
+      <input type="number" id="debtAutoPayAmount" inputmode="decimal" step="any" min="0" placeholder="Сумма оплаты (₽)" />
+      <div class="pay-date-row">
+        <label for="debtAutoPayDate">Дата оплаты:</label>
+        <input type="date" id="debtAutoPayDate" />
+      </div>
+      <div class="pay-type-chips" id="debtAutoPayTypeChips">
+        <button type="button" class="pay-type-chip" data-autopaytype="нал">Нал</button>
+        <button type="button" class="pay-type-chip" data-autopaytype="б/н">Б/н</button>
+        <button type="button" class="pay-type-chip" data-autopaytype="карта">Карта</button>
+      </div>
+      <input type="text" id="debtAutoPayNote" placeholder="Комментарий (напр. Автораспределение)" style="margin-top:8px;" />
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-sec" id="btnDebtAutoPayFull" type="button" style="padding:9px; font-size:12px;">Весь долг</button>
+        <button class="btn btn-sec" id="btnDebtAutoPayCancel" type="button" style="padding:9px; font-size:12px;">Отмена</button>
+      </div>
+      <button class="btn" id="btnDebtAutoPaySave" type="button" style="margin-top:8px;">Распределить оплату</button>
+    </div>
+  </div>
+
   <!-- MODAL: ОТЧЁТ ПО ПРИНЯТЫМ ОПЛАТАМ -->
   <div class="modal-backdrop" id="debtReportModal">
-    <div class="sheet">
-      <h3 class="sheet-title" style="margin-bottom:4px;">Принятые оплаты</h3>
-      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;" id="debtReportSub"></div>
-      <textarea id="debtReportText" rows="8" readonly style="font-size:12px;"></textarea>
-      <div class="btn-row" style="margin-top:10px;">
+    <div class="sheet pay-report-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <h3 class="sheet-title" style="margin:0;">Принятые оплаты</h3>
+        <button class="icon-btn" id="btnDebtReportCloseTop" type="button" style="height:30px; min-width:30px; font-size:13px;">✕</button>
+      </div>
+      <div class="debt-view-tabs" style="margin-bottom:6px;">
+        <button type="button" class="debt-view-tab active" id="btnRepTabDays">📅 По дням</button>
+        <button type="button" class="debt-view-tab" id="btnRepTabText">📄 Текст</button>
+      </div>
+      <div class="pay-report-filters" id="debtReportScopeRow">
+        <button type="button" class="pay-type-chip active" id="btnRepScopeAll">Все клиенты</button>
+        <button type="button" class="pay-type-chip" id="btnRepScopeFilter">По отбору</button>
+      </div>
+      <div class="pay-report-filters" id="debtReportSrcRow">
+        <button type="button" class="pay-type-chip active" data-repsrc="all">Все (тел + 1С)</button>
+        <button type="button" class="pay-type-chip" data-repsrc="phone">С телефона</button>
+        <button type="button" class="pay-type-chip" data-repsrc="1c">Из 1С</button>
+      </div>
+      <div class="rep-totals-banner" id="debtReportSub"></div>
+      <div id="debtReportDaysList" class="pay-report-days-list"></div>
+      <textarea id="debtReportText" class="hidden" rows="8" readonly style="font-size:12px; flex:1; min-height:150px;"></textarea>
+      <div class="btn-row" style="margin-top:8px;">
         <button class="btn" id="btnDebtReportShare" type="button">📤 Поделиться</button>
         <button class="btn btn-sec" id="btnDebtReportCopy" type="button">📋 Копировать</button>
       </div>
-      <div class="btn-row" style="margin-top:8px;">
+      <div class="btn-row" style="margin-top:6px;">
         <button class="btn btn-danger" id="btnDebtReportClear" type="button" style="padding:9px; font-size:12px;">🗑 Очистить отметки</button>
         <button class="btn btn-sec" id="btnDebtReportClose" type="button" style="padding:9px; font-size:12px;">Закрыть</button>
       </div>
@@ -1726,7 +1936,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v61</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v62</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -1809,7 +2019,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v61</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v62</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2119,7 +2329,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v61';
+  const APP_VERSION = 'v62';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -2128,7 +2338,7 @@
   };
   let debtPayments = {};
   let debtPayOps = {};
-  let debtPayMeta = { sha: '', repo: '', path: 'payments.json', branch: 'main', lastSyncAt: 0, lastSyncError: '', dirty: false };
+  let debtPayMeta = { sha: '', repo: '', path: 'payments.json', branch: 'main', lastSyncAt: 0, lastSyncError: '', dirty: false, compactedBefore: 0 };
   let paySyncInFlight = false;
   let paySyncQueued = false;
   let paySyncLastAttemptAt = 0;
@@ -2138,6 +2348,10 @@
   let debtClientViewMode = new Map();
   let expandedDebtPayDates = new Set();
   let autoExpandedPayDateClients = new Set();
+  let debtReportTab = 'days';
+  let debtReportScope = 'all';
+  let debtReportSrc = 'all';
+  let expandedReportDays = new Set();
   let currentFolderId = 0;
   let searchQuery = '';
   let searchTimer = null;
@@ -2968,27 +3182,56 @@
 
     const box = $('jsonOrderItems');
     box.innerHTML = '';
+    let shortCount = 0;
+    let missingCount = 0;
     order.items.forEach((it, idx) => {
-      const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(it.name) : 0;
-      const lineSum = (Number(it.price || 0) > 0) ? (Number(it.price) * Number(it.qty || 0)) : 0;
+      const stockInfo = resolveLiveProductStock(it);
+      const qtyNum = Number(it.qty || 0) || 0;
+      const isMissing = stockInfo.hasBase && !stockInfo.found;
+      const isShort = stockInfo.hasBase && stockInfo.found && qtyNum > stockInfo.stock;
+      const shortage = isShort ? Math.round((qtyNum - Math.max(0, stockInfo.stock)) * 1000) / 1000 : 0;
+      if (isMissing) missingCount++;
+      else if (isShort) shortCount++;
+
+      const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(stockInfo.prod || it.name) : 0;
+      const lineSum = (Number(it.price || 0) > 0) ? (Number(it.price) * qtyNum) : 0;
       const row = document.createElement('div');
-      row.className = 'json-order-row';
+      row.className = 'json-order-row' + (isMissing ? ' is-missing' : (isShort ? ' is-short' : ''));
+      let stockBadgeHtml = '';
+      if (isMissing) {
+        stockBadgeHtml = `<div class="stock-miss-tag">⚠️ Нет в текущей базе (ост. 0)</div>`;
+      } else if (isShort) {
+        stockBadgeHtml = `<div class="stock-short-tag">⚠️ Ост: ${fmtShortQty(stockInfo.stock)} · не хватает ${fmtShortQty(shortage)}</div>`;
+      } else if (stockInfo.hasBase && stockInfo.found) {
+        stockBadgeHtml = `<div class="json-order-sub">Ост: ${fmtShortQty(stockInfo.stock)}</div>`;
+      }
       row.innerHTML = `
         <div class="json-order-num">${idx + 1}.</div>
         <div style="flex:1; min-width:0;">
           <div class="json-order-name">${escapeHtml(it.name)}</div>
           <div class="json-order-sub">
-            ${it.qty} шт.${it.price > 0 ? ` × ${fmtMoney(it.price)} = <b>${fmtMoney(lineSum)}</b>` : ''}
+            ${qtyNum} шт.${it.price > 0 ? ` × ${fmtMoney(it.price)} = <b>${fmtMoney(lineSum)}</b>` : ''}
             ${it.comment ? ` · 💬 ${escapeHtml(it.comment)}` : ''}
           </div>
+          ${stockBadgeHtml}
         </div>
         <div style="text-align:right; flex-shrink:0;">
-          <div class="json-order-qty">${it.qty} шт.</div>
+          <div class="json-order-qty">${qtyNum} шт.</div>
           ${pp > 0 ? `<div class="json-order-purch">Зак: ${fmtMoney(pp)}</div>` : ''}
         </div>
       `;
       box.appendChild(row);
     });
+
+    if (shortCount > 0 || missingCount > 0) {
+      const warnParts = [];
+      if (shortCount > 0) warnParts.push(`Не хватает на складе: ${shortCount} поз.`);
+      if (missingCount > 0) warnParts.push(`Нет в базе: ${missingCount} поз.`);
+      const warnDiv = document.createElement('div');
+      warnDiv.className = 'json-order-warn-summary';
+      warnDiv.textContent = '⚠️ ' + warnParts.join(' · ');
+      $('jsonOrderMeta').appendChild(warnDiv);
+    }
 
     $('jsonOrderItems').scrollTop = 0;
     $('jsonOrderViewModal').classList.add('open');
@@ -4180,10 +4423,65 @@
       .sort((a, b) => (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)));
   }
 
-  function addPaymentOp(client, docTitle, debtAmount, amount, note) {
+  const PAY_COMPACT_DAYS = 90;
+
+  function getTodayDateInputVal() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function buildTsFromDateInput(dateInputStr) {
+    const now = Date.now();
+    const m = String(dateInputStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return now;
+    const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+    const today = new Date(now);
+    if (y === today.getFullYear() && mo === today.getMonth() + 1 && da === today.getDate()) {
+      return now;
+    }
+    return new Date(y, mo - 1, da, 12, 0, 0).getTime();
+  }
+
+  function formatDateRuFromTs(ts) {
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+  }
+
+  function applyQuickPayTypeChip(inputEl, typeWord) {
+    if (!inputEl) return;
+    const cur = String(inputEl.value || '').trim();
+    const words = ['нал', 'б/н', 'карта'];
+    const lowCur = cur.toLowerCase();
+    const foundSame = new RegExp(`(^|[,;\\s])${typeWord.replace('/', '\\/')}([,;\\s]|$)`, 'i').test(lowCur);
+    if (foundSame) {
+      inputEl.value = cur.replace(new RegExp(`(^|[,;\\s]+)${typeWord.replace('/', '\\/')}(?=[,;\\s]|$)`, 'ig'), '').replace(/^[,;\s]+|[,;\s]+$/g, '');
+      return;
+    }
+    let cleaned = cur;
+    for (const w of words) {
+      cleaned = cleaned.replace(new RegExp(`(^|[,;\\s]+)${w.replace('/', '\\/')}(?=[,;\\s]|$)`, 'ig'), '');
+    }
+    cleaned = cleaned.replace(/^[,;\s]+|[,;\s]+$/g, '');
+    inputEl.value = cleaned ? `${typeWord}, ${cleaned}` : typeWord;
+  }
+
+  function syncQuickPayChipHighlights(chipsContainerId, inputEl) {
+    const box = $(chipsContainerId);
+    if (!box || !inputEl) return;
+    const low = String(inputEl.value || '').toLowerCase();
+    box.querySelectorAll('.pay-type-chip').forEach(btn => {
+      const tw = (btn.dataset.paytype || btn.dataset.autopaytype || '').toLowerCase();
+      const matched = tw && new RegExp(`(^|[,;\\s])${tw.replace('/', '\\/')}([,;\\s]|$)`, 'i').test(low);
+      btn.classList.toggle('active', !!matched);
+    });
+  }
+
+  function addPaymentOp(client, docTitle, debtAmount, amount, note, customDateStr) {
     const cleanAmt = Math.round((Number(amount) || 0) * 100) / 100;
     if (cleanAmt <= 0.009) return null;
     const now = Date.now();
+    const payTs = customDateStr ? buildTsFromDateInput(customDateStr) : now;
     const op = normalizeSinglePayOp({
       id: 'p_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 7),
       key: getDebtKey(client, docTitle),
@@ -4193,8 +4491,8 @@
       amount: cleanAmt,
       note: String(note || '').trim(),
       by: getCurrentAuthorName(),
-      at: new Date(now).toLocaleString('ru-RU'),
-      ts: now,
+      at: new Date(payTs).toLocaleString('ru-RU'),
+      ts: payTs,
       updatedAt: now,
       deleted: false,
       pending: true
@@ -4341,7 +4639,22 @@
       && String(a.note || '') === String(b.note || '');
   }
 
-  function mergePayOps(localMap, remoteList) {
+  function compactOldPayOps(opsMap, closedSet, hasDebtsLoaded, nowMs) {
+    const cutoff = nowMs - PAY_COMPACT_DAYS * 86400 * 1000;
+    const prunedIds = [];
+    for (const [id, op] of Object.entries(opsMap || {})) {
+      if (!op || op.pending) continue;
+      const refTs = Math.max(Number(op.updatedAt) || 0, Number(op.ts) || 0);
+      if (!refTs || refTs >= cutoff) continue;
+      if (op.deleted || (hasDebtsLoaded && closedSet.has(op.key))) {
+        delete opsMap[id];
+        prunedIds.push(id);
+      }
+    }
+    return { prunedCount: prunedIds.length, cutoff };
+  }
+
+  function mergePayOps(localMap, remoteList, remoteCompactedBefore = 0) {
     const remoteMap = {};
     for (const raw of (remoteList || [])) {
       const norm = normalizeSinglePayOp(raw);
@@ -4357,12 +4670,18 @@
     const allIds = new Set([...Object.keys(localMap || {}), ...Object.keys(remoteMap)]);
     let remoteChanged = false;
     let localChanged = false;
+    const cmpBefore = Number(remoteCompactedBefore) || 0;
 
     for (const id of allIds) {
       const l = localMap ? localMap[id] : null;
       const r = remoteMap[id] || null;
 
       if (l && !r) {
+        const refTs = Math.max(Number(l.updatedAt) || 0, Number(l.ts) || 0);
+        if (!l.pending && cmpBefore > 0 && refTs > 0 && refTs < cmpBefore) {
+          localChanged = true;
+          continue;
+        }
         mergedMap[id] = { ...l };
         remoteChanged = true;
       } else if (!l && r) {
@@ -4438,6 +4757,7 @@
 
         let remoteSha = '';
         let remoteOps = [];
+        let remoteCompactedBefore = 0;
         let fileExists = false;
 
         if (getResp.status === 404) {
@@ -4469,18 +4789,33 @@
           if (rawText.trim()) {
             const parsed = JSON.parse(rawText);
             if (Array.isArray(parsed)) remoteOps = parsed;
-            else if (parsed && Array.isArray(parsed.ops)) remoteOps = parsed.ops;
+            else if (parsed && typeof parsed === 'object') {
+              if (Array.isArray(parsed.ops)) remoteOps = parsed.ops;
+              if (Number(parsed.compactedBefore) > 0) remoteCompactedBefore = Number(parsed.compactedBefore);
+            }
           }
         }
 
-        // 2. Merge remote + local ops (CRDT LWW by id + updatedAt + deleted tombstones)
-        const { mergedMap, remoteChanged, localChanged } = mergePayOps(debtPayOps, remoteOps);
+        // 2. Merge remote + local ops (CRDT LWW by id + updatedAt + deleted tombstones + compaction guard)
+        const effectiveCmpBefore = Math.max(remoteCompactedBefore, Number(debtPayMeta.compactedBefore) || 0);
+        const { mergedMap, remoteChanged, localChanged } = mergePayOps(debtPayOps, remoteOps, remoteCompactedBefore);
         if (localChanged) finalLocalChanged = true;
 
         debtPayOps = mergedMap;
+        const nowCompactMs = Date.now();
+        const hasDebtsLoaded = !!(base && Array.isArray(base.debts) && base.debts.length > 0);
+        const closedSetForCompact = hasDebtsLoaded ? getClosedIn1CKeysSet() : new Set();
+        const compactRes = fileExists
+          ? compactOldPayOps(debtPayOps, closedSetForCompact, hasDebtsLoaded, nowCompactMs)
+          : { prunedCount: 0, cutoff: 0 };
+        const nextCompactedBefore = compactRes.prunedCount > 0
+          ? Math.max(effectiveCmpBefore, compactRes.cutoff)
+          : effectiveCmpBefore;
+        if (compactRes.prunedCount > 0) finalLocalChanged = true;
+
         rebuildDebtPaymentsSummary();
 
-        const shouldPush = remoteChanged || (!fileExists && Object.keys(debtPayOps).length > 0);
+        const shouldPush = remoteChanged || compactRes.prunedCount > 0 || (!fileExists && Object.keys(debtPayOps).length > 0);
         if (!shouldPush) {
           debtPayMeta = {
             sha: remoteSha,
@@ -4489,7 +4824,8 @@
             branch: cfg.branch,
             lastSyncAt: Date.now(),
             lastSyncError: '',
-            dirty: false
+            dirty: false,
+            compactedBefore: nextCompactedBefore
           };
           ok = true;
           break;
@@ -4503,6 +4839,7 @@
           format: 'orders-1c-pwa-payments',
           version: 1,
           updatedAt: Date.now(),
+          compactedBefore: nextCompactedBefore || 0,
           ops: sortedOps
         };
         const contentB64 = encodeUtf8Base64(JSON.stringify(payload, null, 2));
@@ -4559,7 +4896,8 @@
           branch: cfg.branch,
           lastSyncAt: Date.now(),
           lastSyncError: '',
-          dirty: stillDirty
+          dirty: stillDirty,
+          compactedBefore: nextCompactedBefore
         };
         pushedChanges = true;
         ok = true;
@@ -4667,8 +5005,8 @@
     const d = getActiveDraft();
     $('headerClientName').textContent = d.client || 'Без клиента';
     $('baseDateInfo').textContent = base ? `База: ${base.d || 'загружена'} (${productsIndexed.length})` : 'База не загружена';
-    const totalQty = d.items.reduce((s, i) => s + Number(i.qty || 0), 0);
-    $('draftStatsInfo').textContent = `Позиций: ${d.items.length} · Шт: ${totalQty}`;
+    const totals = calcOrderTotals(d);
+    $('draftStatsInfo').textContent = `Позиций: ${totals.count} · Шт: ${totals.totalQty}` + (totals.totalSum > 0 ? ` · ${fmtMoney(totals.totalSum)}` : '');
     $('navOrderLabel').textContent = `Заявка (${d.items.length})`;
     if ($('navReadyLabel')) $('navReadyLabel').textContent = `Готовые (${readyOrders.length})`;
   }
@@ -5470,20 +5808,25 @@
 
         const card = document.createElement('div');
         card.className = 'card swipe-fg';
-        const over = item.stock !== undefined && item.qty > item.stock;
+        const stockInfo = resolveLiveProductStock(item);
+        const curStock = stockInfo.found ? stockInfo.stock : (stockInfo.hasBase ? 0 : item.stock);
+        const over = curStock !== null && curStock !== undefined && Number(item.qty) > Number(curStock);
+        const isMissingInBase = stockInfo.hasBase && !stockInfo.found;
+        const diffQty = over ? Math.round((Number(item.qty) - Math.max(0, Number(curStock))) * 1000) / 1000 : 0;
         card.innerHTML = `
           <div class="prod-top">
             <div class="prod-name">${escapeHtml(item.name)}</div>
             <span class="badge ${over ? 'badge-warn' : ''}">${item.qty} шт.</span>
           </div>
           ${(() => {
-            const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(item.name) : 0;
+            const pp = shouldShowPurchasePrice() ? getProductPurchasePrice(stockInfo.prod || item.name) : 0;
             if (!(item.price > 0) && !(pp > 0)) return '';
             return `<div class="prod-sub prod-sub-row">
               <span class="prod-sub-left">${item.price > 0 ? `<span class="price-tag">${fmtMoney(item.price)}</span> × ${item.qty} = <b>${fmtMoney(item.price * item.qty)}</b>` : ''}</span>
               ${pp > 0 ? `<span class="purch-price-tag">${fmtMoney(pp)}</span>` : ''}
             </div>`;
           })()}
+          ${isMissingInBase ? `<div class="stock-miss-tag">⚠️ Нет в базе (ост. 0)</div>` : (over ? `<div class="stock-short-tag">⚠️ Ост: ${fmtShortQty(curStock)} · не хватает ${fmtShortQty(diffQty)}</div>` : '')}
           ${item.comment ? `<div class="prod-sub">💬 ${escapeHtml(item.comment)}</div>` : ''}
         `;
 
@@ -5539,6 +5882,20 @@
       });
     }
 
+    const sumBar = $('orderSummaryBar');
+    if (sumBar) {
+      if (!draft.items.length) {
+        sumBar.classList.add('hidden');
+      } else {
+        const totals = calcOrderTotals(draft);
+        sumBar.classList.remove('hidden');
+        const missHtml = (totals.totalSum > 0 && totals.missingPriceCount > 0)
+          ? `<span class="order-summary-miss">Без цены: ${totals.missingPriceCount} поз.</span>`
+          : '';
+        $('orderSummaryLeft').innerHTML = `Итого: ${totals.count} поз. / ${totals.totalQty} шт.${missHtml}`;
+        $('orderSummarySum').textContent = totals.totalSum > 0 ? fmtMoney(totals.totalSum) : '—';
+      }
+    }
     $('orderComment').value = draft.comment || '';
     renderOrderPhotos();
   }
@@ -5597,20 +5954,6 @@
   $('btnAddPhoto').onclick = () => $('photoInput').click();
   $('cameraPhotoInput').addEventListener('change', handlePhotoFiles);
   $('photoInput').addEventListener('change', handlePhotoFiles);
-  if (false) $('photoInput').addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    const draft = getActiveDraft();
-    draft.photos = draft.photos || [];
-    for (const file of files) {
-      const compressed = await compressImage(file, 1200, 0.75);
-      draft.photos.push(compressed);
-    }
-    e.target.value = '';
-    await saveDrafts();
-    renderOrderPhotos();
-    toast(`Добавлено фото: ${files.length}`);
-  });
 
   function compressImage(file, maxSide, quality) {
     return new Promise((res, rej) => {
@@ -6186,27 +6529,43 @@
     const r = readyOrders[idx];
     if (!r) return;
     viewingReadyIdx = idx;
-    const totalQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+    const totals = calcOrderTotals(r);
 
     $('readyViewClient').textContent = r.client || 'Без клиента';
-    $('readyViewBadge').textContent = `${r.items.length} поз. / ${totalQty} шт.`;
-    $('readyViewMeta').textContent = `✅ Завершена: ${r.completedAt || ''}`;
+    $('readyViewBadge').textContent = `${totals.count} поз. / ${totals.totalQty} шт.`;
+    let rvShort = 0;
+    let rvMiss = 0;
 
     const itemsBox = $('readyViewItems');
     itemsBox.innerHTML = '';
     r.items.forEach((item, i) => {
+      const stockInfo = resolveLiveProductStock(item);
+      const isMissing = stockInfo.hasBase && !stockInfo.found;
+      const isShort = stockInfo.hasBase && stockInfo.found && Number(item.qty) > stockInfo.stock;
+      const diff = isShort ? Math.round((Number(item.qty) - Math.max(0, stockInfo.stock)) * 1000) / 1000 : 0;
+      if (isMissing) rvMiss++;
+      else if (isShort) rvShort++;
+      const lineSum = Number(item.price || 0) > 0 ? Math.round(Number(item.price) * Number(item.qty || 0) * 100) / 100 : 0;
+
       const row = document.createElement('div');
-      row.className = 'ready-view-row';
+      row.className = 'ready-view-row' + (isMissing ? ' is-missing' : (isShort ? ' is-short' : ''));
       row.innerHTML = `
         <div class="ready-view-num">${i + 1}.</div>
         <div class="ready-view-info">
           <div class="ready-view-name">${escapeHtml(item.name)}</div>
+          ${lineSum > 0 ? `<div class="ready-view-note">${fmtMoney(item.price)} × ${item.qty} = <b>${fmtMoney(lineSum)}</b></div>` : ''}
+          ${isMissing ? `<div class="stock-miss-tag">⚠️ Нет в базе (ост. 0)</div>` : (isShort ? `<div class="stock-short-tag">⚠️ Ост: ${fmtShortQty(stockInfo.stock)} · не хв. ${fmtShortQty(diff)}</div>` : '')}
           ${item.comment ? `<div class="ready-view-note">💬 ${escapeHtml(item.comment)}</div>` : ''}
         </div>
         <div class="ready-view-qty">${item.qty} шт.</div>
       `;
       itemsBox.appendChild(row);
     });
+    const rvMetaParts = [`✅ Завершена: ${r.completedAt || ''}`];
+    if (totals.totalSum > 0) rvMetaParts.push(`Сумма: ${fmtMoney(totals.totalSum)}`);
+    if (rvShort > 0) rvMetaParts.push(`⚠️ не хватает: ${rvShort}`);
+    if (rvMiss > 0) rvMetaParts.push(`нет в базе: ${rvMiss}`);
+    $('readyViewMeta').textContent = rvMetaParts.join(' · ');
 
     $('readyViewCommentInput').value = r.comment || '';
 
@@ -6263,15 +6622,15 @@
       const card = document.createElement('div');
       card.className = 'card';
       card.style.cursor = 'default';
-      const totalQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const rTotals = calcOrderTotals(r);
 
       card.innerHTML = `
         <div class="ready-card-head">
           <div class="prod-top">
             <div class="prod-name">${escapeHtml(r.client)}</div>
-            <span class="badge">${r.items.length} поз. / ${totalQty} шт.</span>
+            <span class="badge">${rTotals.count} поз. / ${rTotals.totalQty} шт.</span>
           </div>
-          <div class="prod-sub">✅ ${escapeHtml(r.completedAt || '')}${r.photos?.length ? ` · 📷 ${r.photos.length}` : ''}</div>
+          <div class="prod-sub">✅ ${escapeHtml(r.completedAt || '')}${rTotals.totalSum > 0 ? ` · <span class="order-sum-inline">${fmtMoney(rTotals.totalSum)}</span>` : ''}${r.photos?.length ? ` · 📷 ${r.photos.length}` : ''}</div>
           ${r.comment ? `<div class="prod-sub">💬 ${escapeHtml(r.comment)}</div>` : ''}
         </div>
         <div class="btn-row-3" style="margin-top:8px;">
@@ -6753,45 +7112,7 @@
           autoBtn.className = 'btn btn-sec';
           autoBtn.style.cssText = 'width:100%; padding:8px 10px; font-size:13px;';
           autoBtn.textContent = `💰 Внести сумму (авто от старых к новым)`;
-          autoBtn.onclick = async () => {
-            const raw = prompt(`Введите сумму оплаты для «${entry.client}» (остаток долга: ${fmtMoney(clientRemain)}):`, '');
-            if (raw === null) return;
-            const amount = Number(String(raw).replace(/\s+/g, '').replace(',', '.'));
-            if (!amount || amount <= 0 || isNaN(amount)) {
-              return toast('Введите корректную сумму больше 0');
-            }
-            let left = amount;
-            let closedCount = 0;
-            let partialCount = 0;
-            let appliedTotal = 0;
-
-            for (const doc of entry.docs) {
-              if (left <= 0) break;
-              if (doc.closedIn1C || doc.debt <= 0.009) continue;
-              const key = getDebtKey(entry.client, doc.title);
-              const existing = debtPayments[key];
-              const alreadyPaid = existing ? Math.min(doc.debt, Number(existing.paid) || 0) : 0;
-              const docRemain = Math.round(Math.max(0, doc.debt - alreadyPaid) * 100) / 100;
-              if (docRemain <= 0.009) continue;
-
-              const add = Math.round(Math.min(docRemain, left) * 100) / 100;
-              const newPaid = Math.round((alreadyPaid + add) * 100) / 100;
-              const isFullNow = newPaid >= doc.debt - 0.009;
-              addPaymentOp(entry.client, doc.title, doc.debt, add, 'Автораспределение');
-              left = Math.round((left - add) * 100) / 100;
-              appliedTotal = Math.round((appliedTotal + add) * 100) / 100;
-              if (isFullNow) closedCount++;
-              else partialCount++;
-            }
-
-            await saveDebtPayments();
-            renderDebts();
-            let msg = `Распределено ${fmtMoney(appliedTotal)} (закрыто: ${closedCount}`;
-            if (partialCount) msg += `, частично: ${partialCount}`;
-            msg += ')';
-            if (left > 0) msg += ` · Остаток сверх долга: ${fmtMoney(left)}`;
-            toast(msg);
-          };
+          autoBtn.onclick = () => openDebtAutoPayModal(entry, clientRemain);
           autoBar.appendChild(autoBtn);
           docsBox.appendChild(autoBar);
         }
@@ -7350,15 +7671,15 @@
     setVal('settingGhBranch', branch);
     setVal('settingGhPath', file);
     setVal('settingGhToken', token);
-    setVal('aiApiKey', apiKey);
-    setVal('aiModel', model);
+    setVal('settingAiKey', apiKey);
+    setVal('settingAiModel', model);
     if (typeof settings === 'object' && settings) {
       if (repo) settings.ghRepo = repo;
       if (branch) settings.ghBranch = branch;
       if (file) { settings.ghFile = file; settings.ghPath = file; }
       if (token && !settings.ghToken) settings.ghToken = token;
-      if (apiKey) settings.aiApiKey = apiKey;
-      if (model) settings.aiModel = model;
+      if (apiKey && !settings.aiKey) settings.aiKey = apiKey;
+      if (model && !settings.aiModel) settings.aiModel = model;
       const pCfg = userObj?.payments || cfg.payments;
       if (pCfg && typeof pCfg === 'object') {
         if (pCfg.enabled !== undefined) settings.paySyncEnabled = !!pCfg.enabled;
@@ -7405,8 +7726,24 @@
     }
   }
 
+  function resetSessionViewState() {
+    expandedDebtClients.clear();
+    debtClientViewMode.clear();
+    autoExpandedPayDateClients.clear();
+    expandedDebtPayDates.clear();
+    expandedReportDays.clear();
+    debtReportScope = 'all';
+    debtSearchQuery = '';
+    if ($('debtSearchInput')) $('debtSearchInput').value = '';
+    ['debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
+      const el = $(mid);
+      if (el) el.classList.remove('open');
+    });
+  }
+
   async function performLogin(login, pass) {
     const cleanLogin = String(login || '').trim();
+    if (!cleanLogin || !pass) return { ok: false, msg: 'Введите логин и пароль' };
     const hash = await sha256Hex(pass);
     if (cleanLogin.toLowerCase() === 'admin') {
       if (hash !== authState.adminPassHash) return { ok: false, msg: 'Неверный пароль админа' };
@@ -7417,12 +7754,8 @@
       if (!user) return { ok: false, msg: 'Неверный логин или пароль' };
       authState.role = 'rep';
       authState.login = user.login;
-      const perms = getCurrentUserPermissions();
-      if (Array.isArray(perms.allowedClients) && perms.allowedClients.length > 0) {
-        debtFilter = { mode: 'selected', clients: perms.allowedClients.slice() };
-        await saveDebtFilter();
-      }
     }
+    resetSessionViewState();
     isAuthenticatedSession = true;
     cloudSyncUnlocked = true;
     authState.isLoggedIn = true;
@@ -7430,7 +7763,10 @@
     applyCloudConfigForCurrentUser();
     applyRolePermissions();
     hideSensitiveSettingsForRep();
+    renderCatalog();
+    renderOrder();
     renderDebts();
+    updateDebtSyncBar();
     return { ok: true };
   }
 
@@ -7526,6 +7862,7 @@
     await dbSet('authState', authState);
     $('authModal').classList.remove('open');
     stopPayPollTimer();
+    resetSessionViewState();
     applyRolePermissions();
     showAuthGate(true);
     toast('Вы вышли из аккаунта');
@@ -7552,33 +7889,12 @@
     renderRepClientsChecklist();
   };
   $('btnAuthLogin').onclick = async () => {
-    const login = $('authLoginInput').value.trim();
-    const pass = $('authPassInput').value;
-    if (!login || !pass) return toast('Введите логин и пароль');
-    const hash = await sha256Hex(pass);
-    if (login.toLowerCase() === 'admin') {
-      if (hash !== authState.adminPassHash) return toast('Неверный пароль админа');
-      authState.role = 'admin';
-      authState.login = 'admin';
-      await dbSet('authState', authState);
-      applyRolePermissions();
-      $('authModal').classList.remove('open');
-      renderDebts();
-      toast('Вход выполнен: Админ');
-      setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 500);
-      if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 900);
-      return;
-    }
-    const user = (authState.users || []).find(u => u.login.toLowerCase() === login.toLowerCase() && u.passHash === hash);
-    if (!user) return toast('Неверный логин или пароль');
-    authState.role = 'rep';
-    authState.login = user.login;
-    await dbSet('authState', authState);
-    applyRolePermissions();
+    const res = await performLogin($('authLoginInput').value, $('authPassInput').value);
+    if (!res.ok) return toast(res.msg);
     $('authModal').classList.remove('open');
-    renderDebts();
-    toast(`Вход выполнен: ${user.login}`);
-    if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 700);
+    toast(authState.role === 'admin' ? 'Вход выполнен: Админ' : `Вход выполнен: ${authState.login}`);
+    setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 500);
+    if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 800);
   };
   $('btnRepSave').onclick = async () => {
     const login = $('repLoginInput').value.trim();
@@ -7769,10 +8085,20 @@
     editingPayCtx = { clientName, doc };
     $('debtPayClient').textContent = clientName;
     $('debtPayAmount').value = '';
+    $('debtPayDate').value = getTodayDateInputVal();
     $('debtPayNote').value = '';
+    syncQuickPayChipHighlights('debtPayTypeChips', $('debtPayNote'));
     renderDebtPayModalOps();
     $('debtPayModal').classList.add('open');
   }
+
+  $('debtPayTypeChips').querySelectorAll('.pay-type-chip').forEach(btn => {
+    btn.onclick = () => {
+      applyQuickPayTypeChip($('debtPayNote'), btn.dataset.paytype);
+      syncQuickPayChipHighlights('debtPayTypeChips', $('debtPayNote'));
+    };
+  });
+  $('debtPayNote').addEventListener('input', () => syncQuickPayChipHighlights('debtPayTypeChips', $('debtPayNote')));
 
   $('btnDebtPayFull').onclick = () => {
     if (!editingPayCtx) return;
@@ -7801,71 +8127,401 @@
     if (!editingPayCtx) return;
     const amt = Number(String($('debtPayAmount').value).replace(/\s+/g, '').replace(',', '.')) || 0;
     if (amt <= 0.009) return toast('Введите сумму оплаты больше 0');
+    const customDate = $('debtPayDate').value || getTodayDateInputVal();
     const note = $('debtPayNote').value.trim();
-    addPaymentOp(editingPayCtx.clientName, editingPayCtx.doc.title, editingPayCtx.doc.debt, amt, note);
+    addPaymentOp(editingPayCtx.clientName, editingPayCtx.doc.title, editingPayCtx.doc.debt, amt, note, customDate);
     await saveDebtPayments();
     $('debtPayModal').classList.remove('open');
     renderDebts();
     toast(`Добавлена оплата: ${fmtMoney(amt)}`);
   };
 
-  // === Payments Report Modal ===
-  function getVisibleActivePaymentEntries() {
+  // === Auto-distribute Payment Modal (with date & payment type chips) ===
+  let autoPayCtx = null;
+
+  function openDebtAutoPayModal(entry, clientRemain) {
+    autoPayCtx = { entry, clientRemain };
+    $('debtAutoPayClient').textContent = entry.client;
+    $('debtAutoPaySub').textContent = `Остаток долга: ${fmtMoney(clientRemain)} · распределяется от старых накладных к новым`;
+    $('debtAutoPayAmount').value = '';
+    $('debtAutoPayDate').value = getTodayDateInputVal();
+    $('debtAutoPayNote').value = '';
+    syncQuickPayChipHighlights('debtAutoPayTypeChips', $('debtAutoPayNote'));
+    $('debtAutoPayModal').classList.add('open');
+    setTimeout(() => $('debtAutoPayAmount').focus(), 60);
+  }
+
+  $('debtAutoPayTypeChips').querySelectorAll('.pay-type-chip').forEach(btn => {
+    btn.onclick = () => {
+      applyQuickPayTypeChip($('debtAutoPayNote'), btn.dataset.autopaytype);
+      syncQuickPayChipHighlights('debtAutoPayTypeChips', $('debtAutoPayNote'));
+    };
+  });
+  $('debtAutoPayNote').addEventListener('input', () => syncQuickPayChipHighlights('debtAutoPayTypeChips', $('debtAutoPayNote')));
+  $('btnDebtAutoPayFull').onclick = () => {
+    if (autoPayCtx) $('debtAutoPayAmount').value = autoPayCtx.clientRemain;
+  };
+  $('btnDebtAutoPayCancel').onclick = () => $('debtAutoPayModal').classList.remove('open');
+  $('debtAutoPayModal').addEventListener('click', (e) => {
+    if (e.target === $('debtAutoPayModal')) $('debtAutoPayModal').classList.remove('open');
+  });
+  $('btnDebtAutoPaySave').onclick = async () => {
+    if (!autoPayCtx) return;
+    const { entry } = autoPayCtx;
+    const amount = Number(String($('debtAutoPayAmount').value).replace(/\s+/g, '').replace(',', '.'));
+    if (!amount || amount <= 0.009 || isNaN(amount)) {
+      return toast('Введите корректную сумму больше 0');
+    }
+    const customDate = $('debtAutoPayDate').value || getTodayDateInputVal();
+    const userNote = $('debtAutoPayNote').value.trim();
+    const note = userNote ? userNote : 'Автораспределение';
+
+    let left = amount;
+    let closedCount = 0;
+    let partialCount = 0;
+    let appliedTotal = 0;
+
+    for (const doc of entry.docs) {
+      if (left <= 0) break;
+      if (doc.closedIn1C || doc.debt <= 0.009) continue;
+      const key = getDebtKey(entry.client, doc.title);
+      const existing = debtPayments[key];
+      const alreadyPaid = existing ? Math.min(doc.debt, Number(existing.paid) || 0) : 0;
+      const docRemain = Math.round(Math.max(0, doc.debt - alreadyPaid) * 100) / 100;
+      if (docRemain <= 0.009) continue;
+
+      const add = Math.round(Math.min(docRemain, left) * 100) / 100;
+      const newPaid = Math.round((alreadyPaid + add) * 100) / 100;
+      const isFullNow = newPaid >= doc.debt - 0.009;
+      addPaymentOp(entry.client, doc.title, doc.debt, add, note, customDate);
+      left = Math.round((left - add) * 100) / 100;
+      appliedTotal = Math.round((appliedTotal + add) * 100) / 100;
+      if (isFullNow) closedCount++;
+      else partialCount++;
+    }
+
+    await saveDebtPayments();
+    $('debtAutoPayModal').classList.remove('open');
+    renderDebts();
+    let msg = `Распределено ${fmtMoney(appliedTotal)} (закрыто: ${closedCount}`;
+    if (partialCount) msg += `, частично: ${partialCount}`;
+    msg += ')';
+    if (left > 0) msg += ` · Остаток сверх долга: ${fmtMoney(left)}`;
+    toast(msg);
+  };
+
+  // === Payments Report Modal (ALL clients by day + who accepted) ===
+  function getReportAllowedClientFilterSet() {
+    const allowSet = getRepAllowedClientsSet();
+    if (allowSet) return allowSet;
+    if (debtReportScope === 'filter' && debtFilter.mode === 'selected') {
+      return new Set(debtFilter.clients || []);
+    }
+    return null;
+  }
+
+  function getVisibleActivePaymentEntries(scopeOverride) {
     const closedSet = getClosedIn1CKeysSet();
     const allowSet = getRepAllowedClientsSet();
+    const useFilterSet = allowSet
+      ? allowSet
+      : ((scopeOverride === 'filter' || (scopeOverride === undefined && debtReportScope === 'filter')) && debtFilter.mode === 'selected'
+          ? new Set(debtFilter.clients || [])
+          : null);
     return Object.values(debtPayments).filter(p => {
       if (!p || !(Number(p.paid) > 0.009)) return false;
       const key = getDebtKey(p.client, p.doc);
       if (closedSet.has(key)) return false;
-      if (allowSet && !allowSet.has(p.client)) return false;
+      if (useFilterSet && !useFilterSet.has(p.client)) return false;
       return true;
     });
   }
 
-  function buildPaymentsReportText() {
-    const entries = getVisibleActivePaymentEntries();
-    if (!entries.length) return '';
-    const byClient = new Map();
-    let total = 0;
-    entries.forEach(p => {
-      total += Number(p.paid) || 0;
-      if (!byClient.has(p.client)) byClient.set(p.client, []);
-      byClient.get(p.client).push(p);
+  function getDayLabelRu(dateStr) {
+    const todayStr = formatDateRuFromTs(Date.now());
+    const yestStr = formatDateRuFromTs(Date.now() - 86400000);
+    if (dateStr === todayStr) return `Сегодня, ${dateStr}`;
+    if (dateStr === yestStr) return `Вчера, ${dateStr}`;
+    return dateStr;
+  }
+
+  function collectReportPaymentsByDay() {
+    const closedSet = getClosedIn1CKeysSet();
+    const scopeSet = getReportAllowedClientFilterSet();
+    const daysMap = new Map();
+    let totalPhoneActive = 0;
+    let total1C = 0;
+    let openPhoneOpsCount = 0;
+    let archivedPhoneOpsCount = 0;
+
+    const ensureDay = (dateStr, ts) => {
+      let g = daysMap.get(dateStr);
+      if (!g) {
+        g = { date: dateStr, ts: ts || parseAnyRuDateMs(dateStr) || 0, sumPhone: 0, sum1C: 0, authorsMap: new Map(), rows: [] };
+        daysMap.set(dateStr, g);
+      }
+      return g;
+    };
+
+    // 1. Phone / GitHub-synced payments (with author who accepted)
+    if (debtReportSrc === 'all' || debtReportSrc === 'phone') {
+      for (const op of Object.values(debtPayOps || {})) {
+        if (!op || op.deleted || !(Number(op.amount) > 0.009)) continue;
+        if (scopeSet && !scopeSet.has(op.client)) continue;
+        const dt = extractShortDateRu(op.at) || formatDateRuFromTs(op.ts);
+        if (!dt) continue;
+        const isClosed1C = closedSet.has(op.key);
+        const day = ensureDay(dt, op.ts);
+        const amt = Math.round(Number(op.amount) * 100) / 100;
+        const author = op.by || 'Не указан';
+        if (isClosed1C) {
+          archivedPhoneOpsCount++;
+        } else {
+          openPhoneOpsCount++;
+          totalPhoneActive = Math.round((totalPhoneActive + amt) * 100) / 100;
+          day.sumPhone = Math.round((day.sumPhone + amt) * 100) / 100;
+          day.authorsMap.set(author, Math.round(((day.authorsMap.get(author) || 0) + amt) * 100) / 100);
+        }
+        day.rows.push({
+          source: 'phone',
+          isArchived: isClosed1C,
+          client: op.client,
+          docLabel: shortDebtDocLabel(op.doc),
+          docTitle: op.doc,
+          amount: amt,
+          author,
+          note: op.note || '',
+          type: '',
+          pending: !!op.pending,
+          ts: op.ts || 0
+        });
+      }
+    }
+
+    // 2. 1C payments from base.pay (across ALL clients when scopeSet is null)
+    if (debtReportSrc === 'all' || debtReportSrc === '1c') {
+      if (base?.pay && typeof base.pay === 'object') {
+        for (const [clientName, list] of Object.entries(base.pay)) {
+          if (scopeSet && !scopeSet.has(clientName)) continue;
+          if (!Array.isArray(list)) continue;
+          for (const item of list) {
+            const dt = Array.isArray(item) ? String(item[0] || '').trim() : String(item?.date || '').trim();
+            const tot = Array.isArray(item) ? (Number(item[1]) || 0) : (Number(item?.sum) || 0);
+            const tp = Array.isArray(item) ? String(item[2] || '').trim() : String(item?.type || '').trim();
+            const docRows = Array.isArray(item) ? (Array.isArray(item[3]) ? item[3] : []) : (Array.isArray(item?.docs) ? item.docs : []);
+            if (!dt || tot <= 0.009) continue;
+            const day = ensureDay(dt, parseAnyRuDateMs(dt));
+            const cleanTot = Math.round(tot * 100) / 100;
+            total1C = Math.round((total1C + cleanTot) * 100) / 100;
+            day.sum1C = Math.round((day.sum1C + cleanTot) * 100) / 100;
+            const shortDocs = docRows
+              .map(dr => shortDebtDocLabel(Array.isArray(dr) ? dr[0] : dr?.doc))
+              .filter(Boolean);
+            day.rows.push({
+              source: '1c',
+              isArchived: false,
+              client: clientName,
+              docLabel: shortDocs.length ? shortDocs.slice(0, 3).join(', ') + (shortDocs.length > 3 ? ` +${shortDocs.length - 3}` : '') : 'Аванс',
+              docTitle: '',
+              amount: cleanTot,
+              author: '1С',
+              note: '',
+              type: tp,
+              pending: false,
+              ts: parseAnyRuDateMs(dt)
+            });
+          }
+        }
+      }
+    }
+
+    const days = Array.from(daysMap.values()).sort((a, b) => b.ts - a.ts);
+    days.forEach(d => {
+      d.rows.sort((a, b) => {
+        if (a.source !== b.source) return a.source === 'phone' ? -1 : 1;
+        if (a.isArchived !== b.isArchived) return a.isArchived ? 1 : -1;
+        return String(a.client).localeCompare(String(b.client), 'ru');
+      });
     });
-    const lines = [`Принятые оплаты (${new Date().toLocaleDateString('ru-RU')}):`];
-    for (const [client, list] of byClient.entries()) {
-      const cSum = list.reduce((s, x) => s + (Number(x.paid) || 0), 0);
-      lines.push(`\n${client} — ${fmtMoney(cSum)}`);
-      list.forEach(p => {
-        const tag = p.full ? 'полностью' : `частично из ${fmtMoney(p.debt)}`;
-        const authors = Array.isArray(p.authors) && p.authors.length ? ` · ${p.authors.join(', ')}` : '';
-        lines.push(`• ${p.doc}: ${fmtMoney(p.paid)} (${tag}${authors})${p.note ? ` [${p.note}]` : ''}`);
+
+    return { days, totalPhoneActive, total1C, openPhoneOpsCount, archivedPhoneOpsCount };
+  }
+
+  function buildPaymentsReportText() {
+    const data = collectReportPaymentsByDay();
+    if (!data.days.length) return '';
+    const scopeLabel = (getRepAllowedClientsSet() || (debtReportScope === 'filter' && debtFilter.mode === 'selected'))
+      ? 'по отбору'
+      : 'все клиенты';
+    const lines = [`Принятые оплаты (${scopeLabel}):`];
+    for (const day of data.days) {
+      const dayTotal = Math.round((day.sumPhone + day.sum1C) * 100) / 100;
+      const headParts = [];
+      if (day.sumPhone > 0) headParts.push(`тел: ${fmtMoney(day.sumPhone)}`);
+      if (day.sum1C > 0) headParts.push(`1С: ${fmtMoney(day.sum1C)}`);
+      lines.push(`\n${getDayLabelRu(day.date)} — ${fmtMoney(dayTotal)}${headParts.length > 1 ? ` (${headParts.join(', ')})` : ''}`);
+      if (day.authorsMap.size > 0) {
+        const authList = Array.from(day.authorsMap.entries()).map(([n, s]) => `${n}: ${fmtMoney(s)}`).join(', ');
+        lines.push(`  Приняли: ${authList}`);
+      }
+      day.rows.forEach(r => {
+        if (r.isArchived) {
+          lines.push(`  • [в 1С] ${r.client}: ${fmtMoney(r.amount)} (${r.author}, ${r.docLabel})`);
+        } else if (r.source === 'phone') {
+          lines.push(`  • ${r.client}: ${fmtMoney(r.amount)} — ${r.author}${r.note ? ` [${r.note}]` : ''} (${r.docLabel})`);
+        } else {
+          lines.push(`  • [1С] ${r.client}: ${fmtMoney(r.amount)}${r.type ? ` (${r.type})` : ''}`);
+        }
       });
     }
-    lines.push(`\nИтого принято: ${fmtMoney(total)}`);
+    const grand = Math.round((data.totalPhoneActive + data.total1C) * 100) / 100;
+    lines.push(`\nИтого: ${fmtMoney(grand)}` + (data.totalPhoneActive > 0 && data.total1C > 0 ? ` (тел: ${fmtMoney(data.totalPhoneActive)}, 1С: ${fmtMoney(data.total1C)})` : ''));
     return lines.join('\n');
   }
 
+  function renderDebtReportModalContent() {
+    const canChooseAll = !getRepAllowedClientsSet() && debtFilter.mode === 'selected';
+    $('debtReportScopeRow').classList.toggle('hidden', !canChooseAll);
+    $('btnRepScopeAll').classList.toggle('active', debtReportScope === 'all');
+    $('btnRepScopeFilter').classList.toggle('active', debtReportScope === 'filter');
+
+    $('debtReportSrcRow').querySelectorAll('.pay-type-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.repsrc === debtReportSrc);
+    });
+
+    const isDays = debtReportTab === 'days';
+    $('btnRepTabDays').classList.toggle('active', isDays);
+    $('btnRepTabText').classList.toggle('active', !isDays);
+    $('debtReportDaysList').classList.toggle('hidden', !isDays);
+    $('debtReportText').classList.toggle('hidden', isDays);
+
+    const data = collectReportPaymentsByDay();
+    const parts = [];
+    if (debtReportSrc !== '1c') parts.push(`С телефона: <b>${fmtMoney(data.totalPhoneActive)}</b>`);
+    if (debtReportSrc !== 'phone') parts.push(`Из 1С: <b>${fmtMoney(data.total1C)}</b>`);
+    if (data.archivedPhoneOpsCount > 0 && debtReportSrc !== '1c') {
+      parts.push(`закрыто в 1С: ${data.archivedPhoneOpsCount}`);
+    }
+    $('debtReportSub').innerHTML = parts.join(' · ') + (data.days.length ? ` · Дней: ${data.days.length}` : '');
+
+    $('debtReportText').value = buildPaymentsReportText();
+
+    const listEl = $('debtReportDaysList');
+    listEl.innerHTML = '';
+    if (!data.days.length) {
+      const hint = debtReportSrc === '1c' && !(base?.pay && Object.keys(base.pay).length)
+        ? 'В базе нет сводных оплат из 1С (выгрузите базу через v46).'
+        : 'Оплат по выбранным фильтрам пока нет.';
+      listEl.innerHTML = `<div class="empty">${hint}</div>`;
+      return;
+    }
+
+    data.days.forEach((day) => {
+      const isOpen = expandedReportDays.has(day.date);
+      const dayTotal = Math.round((day.sumPhone + day.sum1C) * 100) / 100;
+      const card = document.createElement('div');
+      card.className = 'rep-day-card';
+
+      const authorSummary = [];
+      if (day.authorsMap.size > 0) {
+        authorSummary.push(Array.from(day.authorsMap.entries()).map(([n, s]) => `${escapeHtml(n)}: ${fmtMoney(s)}`).join(' · '));
+      }
+      if (day.sum1C > 0) {
+        authorSummary.push(`1С: ${fmtMoney(day.sum1C)}`);
+      }
+
+      const head = document.createElement('div');
+      head.className = 'rep-day-head';
+      head.innerHTML = `
+        <div style="min-width:0; flex:1;">
+          <div class="rep-day-title">📅 ${escapeHtml(getDayLabelRu(day.date))}</div>
+          ${authorSummary.length ? `<div class="rep-day-authors">${authorSummary.join(' · ')}</div>` : ''}
+        </div>
+        <div style="display:flex; align-items:center; flex-shrink:0;">
+          <span class="rep-day-sum">${fmtMoney(dayTotal)}</span>
+          <span class="rep-day-caret">${isOpen ? '▲' : '▼'}</span>
+        </div>
+      `;
+      head.onclick = () => {
+        if (expandedReportDays.has(day.date)) expandedReportDays.delete(day.date);
+        else expandedReportDays.add(day.date);
+        renderDebtReportModalContent();
+      };
+      card.appendChild(head);
+
+      if (isOpen) {
+        const rowsBox = document.createElement('div');
+        rowsBox.className = 'rep-day-rows';
+        day.rows.forEach(r => {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'rep-pay-row' + (r.isArchived ? ' is-archived' : '');
+          const metaParts = [];
+          if (r.source === 'phone') {
+            metaParts.push(`👤 ${r.author}`);
+            if (r.docLabel) metaParts.push(r.docLabel);
+            if (r.note) metaParts.push(r.note);
+            if (r.isArchived) metaParts.push('✓ уже в 1С');
+            if (r.pending) metaParts.push('⏳');
+          } else {
+            if (r.type) metaParts.push(r.type);
+            if (r.docLabel) metaParts.push(r.docLabel);
+          }
+          rowEl.innerHTML = `
+            <div class="rep-pay-left">
+              <div class="rep-pay-client">${escapeHtml(r.client)}</div>
+              <div class="rep-pay-meta">${escapeHtml(metaParts.join(' · '))}</div>
+            </div>
+            <div class="rep-pay-right">
+              <div class="rep-pay-amt">${fmtMoney(r.amount)}</div>
+              <span class="rep-pay-src ${r.source === 'phone' ? 'is-phone' : ''}">${r.source === 'phone' ? 'тел' : '1С'}</span>
+            </div>
+          `;
+          rowsBox.appendChild(rowEl);
+        });
+        card.appendChild(rowsBox);
+      }
+
+      listEl.appendChild(card);
+    });
+  }
+
   $('btnDebtReport').onclick = () => {
-    const entries = getVisibleActivePaymentEntries();
-    const txt = buildPaymentsReportText();
-    if (!txt) return toast('Нет открытых отмеченных оплат');
-    $('debtReportSub').textContent = `Отмечено документов: ${entries.length} (уже закрытые в 1С не включены)`;
-    $('debtReportText').value = txt;
+    const canChooseAll = !getRepAllowedClientsSet() && debtFilter.mode === 'selected';
+    debtReportScope = canChooseAll ? 'all' : debtReportScope;
+    debtReportTab = 'days';
+    expandedReportDays.clear();
+    const previewData = collectReportPaymentsByDay();
+    previewData.days.slice(0, 2).forEach(d => expandedReportDays.add(d.date));
+    renderDebtReportModalContent();
     $('debtReportModal').classList.add('open');
+    scheduleScrollTopUpdate();
   };
+  $('btnRepTabDays').onclick = () => { debtReportTab = 'days'; renderDebtReportModalContent(); scheduleScrollTopUpdate(); };
+  $('btnRepTabText').onclick = () => { debtReportTab = 'text'; renderDebtReportModalContent(); scheduleScrollTopUpdate(); };
+  $('btnRepScopeAll').onclick = () => { debtReportScope = 'all'; renderDebtReportModalContent(); };
+  $('btnRepScopeFilter').onclick = () => { debtReportScope = 'filter'; renderDebtReportModalContent(); };
+  $('debtReportSrcRow').querySelectorAll('.pay-type-chip').forEach(btn => {
+    btn.onclick = () => {
+      debtReportSrc = btn.dataset.repsrc || 'all';
+      renderDebtReportModalContent();
+    };
+  });
+  $('btnDebtReportCloseTop').onclick = () => $('debtReportModal').classList.remove('open');
   $('btnDebtReportClose').onclick = () => $('debtReportModal').classList.remove('open');
   $('debtReportModal').addEventListener('click', (e) => {
     if (e.target === $('debtReportModal')) $('debtReportModal').classList.remove('open');
   });
   $('btnDebtReportCopy').onclick = async () => {
+    const txt = $('debtReportText').value;
+    if (!txt) return toast('Нет оплат для копирования');
     try {
-      await navigator.clipboard.writeText($('debtReportText').value);
+      await navigator.clipboard.writeText(txt);
       toast('Отчёт скопирован');
     } catch { toast('Не удалось скопировать'); }
   };
   $('btnDebtReportShare').onclick = async () => {
     const text = $('debtReportText').value;
+    if (!text) return toast('Нет оплат для отправки');
     if (navigator.share) {
       try { await navigator.share({ title: 'Принятые оплаты', text }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
@@ -7873,14 +8529,17 @@
   };
   $('btnDebtReportClear').onclick = async () => {
     const entries = getVisibleActivePaymentEntries();
-    if (!entries.length) return toast('Нет отметок для очистки');
+    if (!entries.length) return toast('Нет открытых телефонных отметок для очистки');
     const syncHint = hasPaymentsSyncConfig() ? ' (отмена также отправится на другие телефоны)' : '';
-    if (!confirm(`Очистить отмеченные оплаты (${entries.length} док.)${syncHint}?`)) return;
+    const scopeHint = (!getRepAllowedClientsSet() && debtReportScope === 'all' && debtFilter.mode === 'selected')
+      ? '\nВнимание: выбран режим «Все клиенты» — будут отменены отметки и других менеджеров.'
+      : '';
+    if (!confirm(`Очистить отмеченные оплаты с телефона (${entries.length} док.)${syncHint}?${scopeHint}`)) return;
     for (const p of entries) {
       softDeleteAllPayOpsForKey(getDebtKey(p.client, p.doc));
     }
     await saveDebtPayments();
-    $('debtReportModal').classList.remove('open');
+    renderDebtReportModalContent();
     renderDebts();
     toast('Отметки оплат очищены');
   };
@@ -7899,8 +8558,8 @@
 
   function openHistoryViewModal(h, idx) {
     $('histViewTitle').textContent = h.client || 'Заявка';
-    const totalQty = (h.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
-    $('histViewMeta').textContent = `${h.archivedAt || ''} · ${h.items.length} поз. / ${totalQty} шт.`;
+    const hTotals = calcOrderTotals(h);
+    $('histViewMeta').textContent = `${h.archivedAt || ''} · ${hTotals.count} поз. / ${hTotals.totalQty} шт.` + (hTotals.totalSum > 0 ? ` · ${fmtMoney(hTotals.totalSum)}` : '');
     $('histViewComment').textContent = h.comment ? `💬 ${h.comment}` : '';
     $('histViewComment').classList.toggle('hidden', !h.comment);
 
@@ -7910,11 +8569,13 @@
       const row = document.createElement('div');
       row.className = 'card';
       row.style.padding = '8px 10px';
+      const lineSum = Number(it.price || 0) > 0 ? Math.round(Number(it.price) * Number(it.qty || 0) * 100) / 100 : 0;
       row.innerHTML = `
         <div class="prod-top">
           <div class="prod-name" style="font-size:13px;">${escapeHtml(it.name)}</div>
           <span class="badge">${it.qty} шт.</span>
         </div>
+        ${lineSum > 0 ? `<div class="prod-sub">${fmtMoney(it.price)} × ${it.qty} = <b>${fmtMoney(lineSum)}</b></div>` : ''}
         ${it.comment ? `<div class="prod-sub">💬 ${escapeHtml(it.comment)}</div>` : ''}
       `;
       itemsBox.appendChild(row);
@@ -8023,13 +8684,13 @@
 
       const card = document.createElement('div');
       card.className = 'card swipe-fg';
-      const totalQty = h.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const hTotals = calcOrderTotals(h);
       card.innerHTML = `
         <div class="prod-top">
           <div class="prod-name">${escapeHtml(h.client)}</div>
-          <span class="badge">${h.items.length} поз. / ${totalQty} шт.</span>
+          <span class="badge">${hTotals.count} поз. / ${hTotals.totalQty} шт.</span>
         </div>
-        <div class="prod-sub">${escapeHtml(h.archivedAt || '')}${h.photos?.length ? ` · 📷 ${h.photos.length}` : ''}</div>
+        <div class="prod-sub">${escapeHtml(h.archivedAt || '')}${hTotals.totalSum > 0 ? ` · <span class="order-sum-inline">${fmtMoney(hTotals.totalSum)}</span>` : ''}${h.photos?.length ? ` · 📷 ${h.photos.length}` : ''}</div>
         ${h.comment ? `<div class="prod-sub">💬 ${escapeHtml(h.comment)}</div>` : ''}
         <div class="hist-actions-row">
           <button class="btn btn-sec btn-repeat">Повторить</button>
@@ -8472,7 +9133,8 @@
     'clientInvList',
     'invViewItems',
     'paperInvoiceScroll',
-    'jsonOrderItems'
+    'jsonOrderItems',
+    'debtReportDaysList'
   ];
   let scrollTopTarget = null;
   let scrollTopRaf = null;
@@ -8584,6 +9246,56 @@
       modalObserver.observe(authGateEl, { attributes: true, attributeFilter: ['class'] });
     }
     scheduleScrollTopUpdate();
+  }
+
+  function calcOrderTotals(order) {
+    const items = Array.isArray(order?.items) ? order.items : [];
+    let totalQty = 0;
+    let totalSum = 0;
+    let pricedCount = 0;
+    let missingPriceCount = 0;
+    for (const it of items) {
+      const q = Number(it?.qty || 0) || 0;
+      const p = Number(it?.price || 0) || 0;
+      totalQty += q;
+      if (p > 0) {
+        totalSum += p * q;
+        pricedCount++;
+      } else {
+        missingPriceCount++;
+      }
+    }
+    return {
+      count: items.length,
+      totalQty: Math.round(totalQty * 1000) / 1000,
+      totalSum: Math.round(totalSum * 100) / 100,
+      pricedCount,
+      missingPriceCount
+    };
+  }
+
+  function resolveLiveProductStock(item) {
+    const hasBase = !!(base && Array.isArray(base.p) && productsIndexed.length > 0);
+    if (!hasBase) {
+      const fallbackStock = item?.stock !== undefined ? Number(item.stock) : null;
+      return { hasBase: false, found: fallbackStock !== null, stock: fallbackStock, prod: null };
+    }
+    const bc = String(item?.barcode || '').trim();
+    const nm = String(item?.name || '').trim();
+    const normNm = nm.toLowerCase().replace(/\s+/g, ' ');
+    let prod = null;
+    if (bc) prod = productsIndexed.find(p => p.barcode && p.barcode === bc) || null;
+    if (!prod && nm) prod = productsIndexed.find(p => p.name === nm) || null;
+    if (!prod && normNm) prod = productsIndexed.find(p => p.nameLower.replace(/\s+/g, ' ') === normNm) || null;
+    if (!prod) {
+      return { hasBase: true, found: false, stock: 0, prod: null };
+    }
+    return { hasBase: true, found: true, stock: Number(prod.stock || 0), prod };
+  }
+
+  function fmtShortQty(n) {
+    const v = Math.round((Number(n) || 0) * 1000) / 1000;
+    return String(v);
   }
 
   function compareNamesEnFirst(a, b) {
@@ -8808,14 +9520,14 @@
 
     toast('Загрузка базы из GitHub...');
     try {
-      const resp = await fetch(url, {
+      const resp = await fetchWithTimeout(url, {
         method: 'GET',
         cache: 'no-store',
         headers: {
           'Authorization': 'Bearer ' + token,
           'Accept': 'application/vnd.github.raw+json'
         }
-      });
+      }, 30000);
 
       if (resp.status === 401 || resp.status === 403) {
         throw new Error('Нет доступа (проверьте токен GitHub)');
@@ -8855,7 +9567,10 @@
       toast(`База обновлена: ${productsIndexed.length} поз.`);
       return true;
     } catch (err) {
-      toast(err.message || 'Ошибка загрузки из GitHub');
+      const msg = err?.name === 'AbortError'
+        ? 'Превышено время ожидания сети (30 сек.)'
+        : (err?.message || 'Ошибка загрузки из GitHub');
+      toast(msg);
       return false;
     }
   }
@@ -9892,23 +10607,6 @@
     });
   })();
 })();
-  (function patchRepClientModal() {
-    const filterBox = () => {
-      const allowSet = getRepAllowedClientsSet();
-      if (!allowSet) return;
-      const listBox = $('clientSearchList');
-      if (!listBox) return;
-      Array.from(listBox.children).forEach(el => {
-        const txt = (el.textContent || '').trim();
-        if (txt && !allowSet.has(txt)) el.classList.add('hidden');
-      });
-    };
-    const btnClient = $('btnSelectClient');
-    if (btnClient) btnClient.addEventListener('click', () => setTimeout(filterBox, 0));
-    const searchInp = $('clientSearchInput');
-    if (searchInp) searchInp.addEventListener('input', () => setTimeout(filterBox, 0));
-  })();
-
 </script>
 </body>
 </html>
