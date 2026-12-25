@@ -1720,7 +1720,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v74</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v75</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Можно загрузить <code>config-bundle.json</code> с телефона или из приватного репозитория.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2186,7 +2186,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v74</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v75</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2316,7 +2316,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v74</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v75</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2626,7 +2626,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v74';
+  const APP_VERSION = 'v75';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -10603,11 +10603,15 @@
   // === Cloud Base Sync (Private GitHub) ===
   function resolveGhConfig(customCfg) {
     const cfg = customCfg || settings || {};
-    const repo = String(cfg.ghRepo || cloudBundleConfig?.repo || '').trim()
+    const domVal = (id) => {
+      const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
+      return el && el.value ? String(el.value).trim() : '';
+    };
+    const repo = String(cfg.ghRepo || domVal('settingGhRepo') || cloudBundleConfig?.repo || '').trim()
       .replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
-    const path = String(cfg.ghPath || cfg.ghFile || cloudBundleConfig?.file || 'base.json').trim().replace(/^\/+/, '') || 'base.json';
-    const branch = String(cfg.ghBranch || cloudBundleConfig?.branch || 'main').trim() || 'main';
-    const token = String(cfg.ghToken || '').trim();
+    const path = String(cfg.ghPath || cfg.ghFile || domVal('settingGhPath') || cloudBundleConfig?.file || 'base.json').trim().replace(/^\/+/, '') || 'base.json';
+    const branch = String(cfg.ghBranch || domVal('settingGhBranch') || cloudBundleConfig?.branch || 'main').trim() || 'main';
+    const token = String(cfg.ghToken || domVal('settingGhToken') || '').trim();
     return { repo, path, branch, token };
   }
 
@@ -11047,8 +11051,18 @@
 
   $('btnSyncCloud').onclick = async () => {
     const cfg = resolveGhConfig();
-    await refreshRemoteBundlePermissions({ silent: true, force: true, customCfg: cfg, allowLocalFallback: false });
-    await syncBaseFromGitHub(cfg);
+    const custom = {
+      ghRepo: cfg.repo,
+      ghPath: cfg.path,
+      ghBranch: cfg.branch,
+      ghToken: cfg.token
+    };
+    if (cfg.repo && cfg.token && (!settings.ghRepo || !settings.ghToken)) {
+      settings = { ...settings, ghRepo: cfg.repo, ghPath: cfg.path, ghFile: cfg.path, ghBranch: cfg.branch, ghToken: cfg.token };
+      await dbSet('settings', settings);
+    }
+    await refreshRemoteBundlePermissions({ silent: true, force: true, customCfg: custom, allowLocalFallback: false });
+    await syncBaseFromGitHub(custom);
     if (hasPaymentsSyncConfig()) await syncPaymentsWithGitHub({ silent: true });
   };
   $('btnSyncCloudFromSettings').onclick = async () => {
