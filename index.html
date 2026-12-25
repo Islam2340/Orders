@@ -333,8 +333,9 @@
     .auth-gate-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
     .cloud-locked { opacity: 0.45; pointer-events: none; }
     .rep-clients-box {
-      max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
-      margin-top: 6px; padding: 6px; border-radius: 10px;
+      min-height: 220px; max-height: 46dvh; flex: 1 0 220px;
+      overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      margin-top: 4px; padding: 6px; border-radius: 10px;
       background: var(--surface-2); border: 1px solid var(--border);
     }
     .ready-details { margin-top: 8px; font-size: 13px; color: var(--text); }
@@ -1656,23 +1657,24 @@
     }
     .rep-user-caret { color: var(--muted); font-size: 14px; font-weight: 700; }
     .rep-editor-sheet {
-      max-height: 92vh; display: flex; flex-direction: column;
+      height: 92dvh; max-height: 92dvh; display: flex; flex-direction: column;
     }
     .rep-editor-body {
-      overflow-y: auto; flex: 1; padding-right: 2px;
-      display: flex; flex-direction: column; gap: 8px;
+      overflow-y: auto; flex: 1; min-height: 0; padding-right: 2px;
+      display: flex; flex-direction: column; gap: 6px;
     }
     .rep-perm-list {
-      display: flex; flex-direction: column; gap: 5px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
     }
     .rep-perm-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 10px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 9px;
       background: var(--surface-2); border: 1px solid var(--border);
-      cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text);
+      cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text);
     }
+    .rep-perm-row.is-wide { grid-column: span 2; }
     .rep-perm-row input[type="checkbox"] {
-      width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex-shrink: 0;
+      width: 16px; height: 16px; accent-color: var(--accent); margin: 0; flex-shrink: 0;
     }
     .rep-clients-toolbar {
       display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
@@ -1717,7 +1719,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v65</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v66</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2169,7 +2171,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v65</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v66</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2193,11 +2195,7 @@
         <div id="repUsersList" class="rep-users-compact-list"></div>
 
         <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px;">
-          <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Сменить пароль администратора</div>
-          <div class="preset-bar">
-            <input type="password" id="adminNewPassInput" placeholder="Новый пароль админа" />
-            <button class="btn btn-sec" id="btnAdminPassSave" type="button" style="width:auto; padding:8px 12px; font-size:12px;">Сохранить</button>
-          </div>
+          <button class="btn btn-sec" id="btnOpenAdminPassModal" type="button" style="padding:9px 12px; font-size:12.5px;">🔑 Сменить пароль администратора</button>
         </div>
         <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
           <div style="font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px;">Пакет доступа (config-bundle.json для GitHub)</div>
@@ -2239,7 +2237,7 @@
           <label class="rep-perm-row"><span>Настройки</span><input type="checkbox" id="permSettings" /></label>
           <label class="rep-perm-row"><span>Отмечать оплаты</span><input type="checkbox" id="permEditPay" checked /></label>
           <label class="rep-perm-row"><span>Очищать оплаты</span><input type="checkbox" id="permClearPay" /></label>
-          <label class="rep-perm-row"><span>Закупочные цены</span><input type="checkbox" id="permPurchasePrice" /></label>
+          <label class="rep-perm-row is-wide"><span>Закупочные цены</span><input type="checkbox" id="permPurchasePrice" /></label>
         </div>
 
         <div class="field-label" style="margin-top:6px;">Доступные клиенты (заявки + долги)</div>
@@ -2258,11 +2256,29 @@
       </div>
 
       <div class="rep-editor-footer">
-        <button class="btn" id="btnRepSave" type="button">Сохранить</button>
         <div class="btn-row" style="margin-top:0;">
-          <button class="btn btn-sec" id="btnRepEditorCancel" type="button">Отмена</button>
-          <button class="btn btn-danger hidden" id="btnRepDelete" type="button">🗑 Удалить пользователя</button>
+          <button class="btn btn-sec" id="btnRepEditorCancel" type="button" style="padding:9px 8px; font-size:12.5px;">Отмена</button>
+          <button class="btn btn-danger hidden" id="btnRepDelete" type="button" style="padding:9px 8px; font-size:12.5px;">🗑 Удалить</button>
+          <button class="btn" id="btnRepSave" type="button" style="padding:9px 8px; font-size:12.5px;">Сохранить</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: СМЕНА ПАРОЛЯ АДМИНИСТРАТОРА -->
+  <div class="modal-backdrop" id="adminPassModal" style="z-index: 96; align-items: center;">
+    <div class="sheet" style="border-radius: 16px; max-width: 400px; width: 100%;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <h3 class="sheet-title" style="margin:0; font-size:16px;">Пароль администратора</h3>
+        <button class="icon-btn" id="btnAdminPassClose" type="button" style="height:30px; min-width:30px; font-size:13px;">✕</button>
+      </div>
+      <div class="hint-text" style="margin:0 0 8px;">Минимум 4 символа. После смены не забудьте обновить <b>config-bundle.json</b>.</div>
+      <input type="password" id="adminNewPassInput" placeholder="Новый пароль админа" autocomplete="new-password" />
+      <input type="password" id="adminNewPassConfirm" placeholder="Повторите новый пароль" autocomplete="new-password" style="margin-top:8px;" />
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-sec" id="btnAdminPassCancel" type="button">Отмена</button>
+        <button class="btn" id="btnAdminPassSave" type="button">Сохранить</button>
       </div>
     </div>
   </div>
@@ -2285,7 +2301,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v65</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v66</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2595,7 +2611,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v65';
+  const APP_VERSION = 'v66';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -8114,7 +8130,8 @@
 
     $('btnRepDelete').classList.toggle('hidden', isNew);
     $('repUserEditorModal').classList.add('open');
-    setTimeout(() => (isNew ? $('repLoginInput') : $('repPassInput')).focus(), 60);
+    const bodyEl = document.querySelector('#repUserEditorModal .rep-editor-body');
+    if (bodyEl) bodyEl.scrollTop = 0;
   }
 
   function closeRepUserEditor() {
@@ -8274,7 +8291,7 @@
     debtSearchQuery = '';
     if ($('debtSearchInput')) $('debtSearchInput').value = '';
     editingOpId = null;
-    ['repUserEditorModal', 'debtPayEditOpModal', 'debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
+    ['adminPassModal', 'repUserEditorModal', 'debtPayEditOpModal', 'debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
       const el = $(mid);
       if (el) el.classList.remove('open');
     });
@@ -8496,11 +8513,28 @@
     closeRepUserEditor();
     toast('Пользователь удалён');
   };
+  const closeAdminPassModal = () => {
+    $('adminNewPassInput').value = '';
+    $('adminNewPassConfirm').value = '';
+    $('adminPassModal').classList.remove('open');
+  };
+  $('btnOpenAdminPassModal').onclick = () => {
+    $('adminNewPassInput').value = '';
+    $('adminNewPassConfirm').value = '';
+    $('adminPassModal').classList.add('open');
+  };
+  $('btnAdminPassClose').onclick = closeAdminPassModal;
+  $('btnAdminPassCancel').onclick = closeAdminPassModal;
+  $('adminPassModal').addEventListener('click', (e) => {
+    if (e.target === $('adminPassModal')) closeAdminPassModal();
+  });
   $('btnAdminPassSave').onclick = async () => {
     const np = $('adminNewPassInput').value;
+    const np2 = $('adminNewPassConfirm').value;
     if (!np || np.length < 4) return toast('Пароль минимум 4 символа');
+    if (np !== np2) return toast('Пароли не совпадают');
     authState.adminPassHash = await sha256Hex(np);
-    $('adminNewPassInput').value = '';
+    closeAdminPassModal();
     await dbSet('authState', authState);
     toast('Пароль админа обновлён');
   };
