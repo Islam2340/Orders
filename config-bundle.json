@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "exportedAt": "2026-12-20T18:05:00.000Z",
+  "exportedAt": "2026-12-25T00:00:13.633Z",
   "auth": {
     "adminPassHash": "60268aab32d11a32c302fe4caa4288eae7aba6947c0bb4b2f7cf2ca1e7502e12",
     "users": [
@@ -194,6 +194,13 @@
     "repo": "Islam2340/my-1c-base",
     "branch": "main",
     "file": "base.json",
-    "token": ""
+    "token": "",
+    "payments": {
+      "enabled": true,
+      "repo": "Islam2340/my-1c-payments",
+      "branch": "main",
+      "file": "payments.json",
+      "token": ""
+    }
   }
 }
