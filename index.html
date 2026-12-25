@@ -1720,11 +1720,23 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v71</span></h2>
-    <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v72</span></h2>
+    <div class="auth-gate-sub">Введите логин и пароль. Если <code>config-bundle.json</code> лежит в приватном репозитории, укажите репозиторий и токен для первичной загрузки прав.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
       <input type="password" id="gatePassInput" placeholder="Пароль" autocomplete="current-password" />
+      <details id="gatePrivateRepoBox" style="border:1px solid var(--border); border-radius:10px; padding:8px 10px; background:var(--surface-2);">
+        <summary style="font-size:12.5px; font-weight:600; cursor:pointer; color:var(--text);">Приватный репозиторий для config-bundle.json (опционально)</summary>
+        <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+          <input type="text" id="gateGhRepo" placeholder="Репозиторий (например: owner/my-1c-base)" autocomplete="off" />
+          <div style="display:flex; gap:7px;">
+            <input type="text" id="gateGhBranch" placeholder="Ветка (main)" value="main" style="flex:0 0 110px;" autocomplete="off" />
+            <input type="password" id="gateGhToken" placeholder="Fine-grained токен (Read-only)" autocomplete="off" style="flex:1; min-width:0;" />
+          </div>
+          <button class="btn btn-sec" id="btnGateFetchBundle" type="button" style="padding:7px 10px; font-size:12.5px;">Загрузить права из приватного репо</button>
+        </div>
+      </details>
+      <div id="gateErrorMsg" class="hidden" style="font-size:12.5px; color:#c62828; background:rgba(198,40,40,0.09); border:1px solid rgba(198,40,40,0.3); border-radius:9px; padding:8px 10px; line-height:1.35;"></div>
       <button class="btn" id="btnGateLogin" type="button">Войти</button>
     </div>
   </div>
@@ -2172,7 +2184,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v71</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v72</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2302,7 +2314,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v71</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v72</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2612,7 +2624,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v71';
+  const APP_VERSION = 'v72';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -8222,27 +8234,52 @@
     const token = String(resolved.token || '').trim();
     const branch = String(resolved.branch || 'main').trim() || 'main';
     const bundlePath = String(opts.bundlePath || 'config-bundle.json').trim().replace(/^\/+/, '') || 'config-bundle.json';
+    const diag = opts.diag || null;
 
-    if (!repo || !token) return null;
+    if (!repo || !token) {
+      if (diag) diag.reason = 'missing_cfg';
+      return null;
+    }
 
     const encodedPath = bundlePath.split('/').map(encodeURIComponent).join('/');
     const url = `https://api.github.com/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
 
-    const resp = await fetchWithTimeout(url, {
-      method: 'GET',
-      cache: 'no-store',
-      headers: {
-        'Authorization': 'Bearer ' + token,
-        'Accept': 'application/vnd.github.raw+json'
-      }
-    }, 15000);
+    let resp;
+    try {
+      resp = await fetchWithTimeout(url, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Accept': 'application/vnd.github.raw+json'
+        }
+      }, 15000);
+    } catch (err) {
+      if (diag) diag.reason = err?.name === 'AbortError' ? 'timeout' : 'network';
+      throw err;
+    }
 
-    if (resp.status === 404) return null;
+    if (diag) diag.status = resp.status;
+    if (resp.status === 401 || resp.status === 403) {
+      if (diag) diag.reason = 'auth';
+      throw new Error('Нет доступа к приватному репозиторию (проверьте токен GitHub)');
+    }
+    if (resp.status === 404) {
+      if (diag) diag.reason = 'not_found';
+      return null;
+    }
     if (!resp.ok) {
-      throw new Error(`GitHub bundle (${resp.status})`);
+      if (diag) diag.reason = 'http';
+      throw new Error(`Ошибка GitHub при загрузке config-bundle.json (${resp.status})`);
     }
     const text = await resp.text();
-    const parsed = JSON.parse(text);
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      if (diag) diag.reason = 'bad_json';
+      throw new Error('Некорректный JSON в config-bundle.json');
+    }
     if (!parsed || typeof parsed !== 'object') return null;
     return parsed;
   }
@@ -8377,13 +8414,31 @@
     if (saveBtn) saveBtn.classList.toggle('hidden', !canEditSettings && !canPP);
   }
 
+  function setGateError(msg) {
+    const el = $('gateErrorMsg');
+    if (!el) return;
+    const clean = String(msg || '').trim();
+    if (!clean) {
+      el.textContent = '';
+      el.classList.add('hidden');
+      return;
+    }
+    el.textContent = clean;
+    el.classList.remove('hidden');
+  }
+
   function showAuthGate(show) {
     const gate = $('authGateModal');
     if (!gate) return;
     gate.classList.toggle('hidden', !show);
     if (show) {
+      const resolved = resolveGhConfig();
       $('gateLoginInput').value = '';
       $('gatePassInput').value = '';
+      if ($('gateGhRepo')) $('gateGhRepo').value = resolved.repo || '';
+      if ($('gateGhBranch')) $('gateGhBranch').value = resolved.branch || 'main';
+      if ($('gateGhToken')) $('gateGhToken').value = resolved.token || '';
+      setGateError('');
       setTimeout(() => $('gateLoginInput').focus(), 50);
     }
   }
@@ -8433,9 +8488,110 @@
     return { ok: true };
   }
 
+  function readGateRepoCfg() {
+    const repo = String($('gateGhRepo')?.value || '').trim()
+      .replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    const branch = String($('gateGhBranch')?.value || 'main').trim() || 'main';
+    const token = String($('gateGhToken')?.value || '').trim();
+    return { repo, branch, token };
+  }
+
+  async function applyGateRepoCfgToSettings() {
+    const { repo, branch, token } = readGateRepoCfg();
+    if (!repo && !token) return { repo: '', branch, token: '' };
+    settings = {
+      ...settings,
+      ghRepo: repo || settings.ghRepo || '',
+      ghBranch: branch || settings.ghBranch || 'main',
+      ghToken: token || settings.ghToken || ''
+    };
+    await dbSet('settings', settings);
+    return resolveGhConfig(settings);
+  }
+
+  $('btnGateFetchBundle').onclick = async () => {
+    setGateError('');
+    const cfg = await applyGateRepoCfgToSettings();
+    if (!cfg.repo || !cfg.token) {
+      const msg = 'Укажите репозиторий (owner/repo) и токен GitHub для загрузки прав';
+      setGateError(msg);
+      return toast(msg);
+    }
+    const diag = {};
+    try {
+      const bundle = await fetchBundleFromPrivateRepo({ customCfg: cfg, diag });
+      if (!bundle) {
+        const msg = 'config-bundle.json не найден в репозитории (404). Проверьте имя репозитория и ветку.';
+        setGateError(msg);
+        return toast(msg);
+      }
+      await applyConfigBundle(bundle);
+      lastRemoteBundleDigest = computeBundleDigest(bundle);
+      toast('Права и профили загружены из приватного репозитория');
+    } catch (err) {
+      const msg = diag.reason === 'timeout'
+        ? 'Превышено время ожидания GitHub (15 сек.). Проверьте сеть или VPN.'
+        : (err?.message || 'Ошибка загрузки config-bundle.json из приватного репозитория');
+      setGateError(msg);
+      toast(msg);
+    }
+  };
+
   $('btnGateLogin').onclick = async () => {
-    const res = await performLogin($('gateLoginInput').value, $('gatePassInput').value);
-    if (!res.ok) return toast(res.msg);
+    setGateError('');
+    const loginVal = String($('gateLoginInput').value || '').trim();
+    const passVal = String($('gatePassInput').value || '');
+    if (!loginVal || !passVal) {
+      const msg = 'Введите логин и пароль';
+      setGateError(msg);
+      return toast(msg);
+    }
+
+    const gateCfg = readGateRepoCfg();
+    if (gateCfg.repo || gateCfg.token) {
+      const cfg = await applyGateRepoCfgToSettings();
+      if (cfg.repo && cfg.token) {
+        const diag = {};
+        try {
+          const bundle = await fetchBundleFromPrivateRepo({ customCfg: cfg, diag });
+          if (bundle) {
+            await applyConfigBundle(bundle);
+            lastRemoteBundleDigest = computeBundleDigest(bundle);
+          } else if (loginVal.toLowerCase() !== 'admin') {
+            const hasLocalUser = (authState.users || []).some(u => u.login.toLowerCase() === loginVal.toLowerCase());
+            if (!hasLocalUser) {
+              const msg = 'config-bundle.json не найден (404) и локального профиля нет. Проверьте репозиторий и ветку.';
+              setGateError(msg);
+              return toast(msg);
+            }
+          }
+        } catch (err) {
+          const msg = diag.reason === 'timeout'
+            ? 'Таймаут при обращении к GitHub. Проверьте сеть/VPN.'
+            : (err?.message || 'Нет доступа к приватному репозиторию (проверьте токен)');
+          const hasLocalUser = loginVal.toLowerCase() === 'admin'
+            ? !!authState.adminPassHash
+            : (authState.users || []).some(u => u.login.toLowerCase() === loginVal.toLowerCase());
+          if (!hasLocalUser) {
+            setGateError(msg);
+            return toast(msg);
+          }
+          toast(msg);
+        }
+      }
+    }
+
+    const res = await performLogin(loginVal, passVal);
+    if (!res.ok) {
+      const hasUsers = Array.isArray(authState.users) && authState.users.length > 0;
+      let msg = res.msg || 'Неверный логин или пароль';
+      if (loginVal.toLowerCase() !== 'admin' && !hasUsers) {
+        msg = `${msg}. Профили не загружены — откройте блок «Приватный репозиторий» выше и укажите репозиторий и токен.`;
+      }
+      setGateError(msg);
+      return toast(msg);
+    }
+    setGateError('');
     showAuthGate(false);
     toast(`Добро пожаловать, ${authState.login}.`);
     setTimeout(() => checkForUpdates({ silent: true, force: true }), 500);
