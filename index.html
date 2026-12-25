@@ -1628,13 +1628,96 @@
       margin-top: 5px;
     }
 
+  
+    /* === compact users list & dedicated user editor modal === */
+    .rep-add-btn {
+      width: 100%; padding: 10px 12px; font-size: 13.5px; font-weight: 700;
+    }
+    .rep-users-compact-list {
+      display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
+    }
+    .rep-user-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      cursor: pointer; text-align: left; width: 100%;
+    }
+    .rep-user-row:active { opacity: 0.78; }
+    .rep-user-main { min-width: 0; flex: 1; }
+    .rep-user-name {
+      font-size: 14px; font-weight: 700; color: var(--text);
+      word-break: break-word;
+    }
+    .rep-user-sub {
+      font-size: 11px; color: var(--muted); margin-top: 2px;
+    }
+    .rep-user-right {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .rep-user-caret { color: var(--muted); font-size: 14px; font-weight: 700; }
+    .rep-editor-sheet {
+      max-height: 92vh; display: flex; flex-direction: column;
+    }
+    .rep-editor-body {
+      overflow-y: auto; flex: 1; padding-right: 2px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .rep-perm-list {
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .rep-perm-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text);
+    }
+    .rep-perm-row input[type="checkbox"] {
+      width: 18px; height: 18px; accent-color: var(--accent); margin: 0; flex-shrink: 0;
+    }
+    .rep-clients-toolbar {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    }
+    .rep-clients-toolbar .chip-mini {
+      padding: 5px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      cursor: pointer;
+    }
+    .rep-clients-toolbar .chip-mini.active {
+      background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+    }
+    .rep-client-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 9px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 13px; cursor: pointer;
+    }
+    .rep-client-item.is-selected {
+      border-color: var(--accent);
+      background: rgba(116, 140, 98, 0.14);
+    }
+    .rep-client-item-left {
+      display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+    }
+    .rep-client-item-name {
+      word-break: break-word; line-height: 1.25;
+    }
+    .rep-client-rm-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--danger);
+      border-radius: 7px; padding: 2px 7px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .rep-editor-footer {
+      display: flex; flex-direction: column; gap: 6px;
+      padding-top: 8px; border-top: 1px solid var(--border); margin-top: 4px;
+    }
+
   </style>
 </head>
 <body>
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v64</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v65</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2086,7 +2169,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v64</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v65</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2102,36 +2185,14 @@
       </div>
 
       <div id="adminUsersSection" class="hidden" style="margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
-        <h4 style="margin:0 0 8px; font-size:14px;">Торговые представители и доступы (Админ)</h4>
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <input type="text" id="repLoginInput" placeholder="Логин представителя" />
-          <input type="password" id="repPassInput" placeholder="Пароль представителя" />
-          <div style="font-size:12px; font-weight:600; color:var(--muted); margin-top:4px;">Доступные клиенту контрагенты (заявки + долги)</div>
-          <div class="preset-bar" style="margin-top:0;">
-            <select id="repPresetSelect">
-              <option value="">— Подставить из сохранённого отбора —</option>
-            </select>
-            <button class="btn btn-sec" id="btnRepAllClients" type="button" style="width:auto; padding:7px 10px; font-size:11px; white-space:nowrap;">Все</button>
-            <button class="btn btn-sec" id="btnRepClearClients" type="button" style="width:auto; padding:7px 10px; font-size:11px; white-space:nowrap;">Очистить</button>
-          </div>
-          <input type="search" id="repClientSearch" placeholder="Поиск клиента для выдачи доступа..." autocomplete="off" />
-          <div id="repClientCounter" style="font-size:11px; color:var(--muted);">Выбрано: 0 (если 0 — видны все)</div>
-          <div id="repClientsChecklist" class="rep-clients-box"></div>
-          <div class="perm-grid">
-            <label class="perm-item"><input type="checkbox" id="permCatalog" checked /> Каталог</label>
-            <label class="perm-item"><input type="checkbox" id="permOrder" checked /> Заявка</label>
-            <label class="perm-item"><input type="checkbox" id="permReady" checked /> Готовые</label>
-            <label class="perm-item"><input type="checkbox" id="permDebts" checked /> Долги</label>
-            <label class="perm-item"><input type="checkbox" id="permHistory" /> История</label>
-            <label class="perm-item"><input type="checkbox" id="permSettings" /> Настройки</label>
-            <label class="perm-item"><input type="checkbox" id="permEditPay" checked /> Отмечать оплаты</label>
-            <label class="perm-item"><input type="checkbox" id="permClearPay" /> Очищать оплаты</label>
-            <label class="perm-item"><input type="checkbox" id="permPurchasePrice" /> Закупочные цены</label>
-          </div>
-          <button class="btn btn-sec" id="btnRepSave" type="button">➕ Добавить / обновить представителя</button>
+        <div class="prod-top" style="margin-bottom:8px; align-items:center;">
+          <h4 style="margin:0; font-size:14px;">Пользователи</h4>
+          <span class="badge" id="repUsersCountBadge">0</span>
         </div>
-        <div id="repUsersList" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;"></div>
-        <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
+        <button class="btn rep-add-btn" id="btnRepAddNew" type="button">➕ Добавить пользователя</button>
+        <div id="repUsersList" class="rep-users-compact-list"></div>
+
+        <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px;">
           <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Сменить пароль администратора</div>
           <div class="preset-bar">
             <input type="password" id="adminNewPassInput" placeholder="Новый пароль админа" />
@@ -2146,6 +2207,61 @@
             <button class="btn btn-sec" id="btnImportBundle" type="button" style="padding:8px; font-size:12px;">⬆ Загрузить bundle.json</button>
           </div>
           <input type="file" id="bundleFileInput" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: КАРТОЧКА ПОЛЬЗОВАТЕЛЯ (ИМЯ, ПАРОЛЬ, ПРАВА, КЛИЕНТЫ) -->
+  <div class="modal-backdrop" id="repUserEditorModal" style="z-index: 90;">
+    <div class="sheet rep-editor-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h3 class="sheet-title" id="repEditorTitle" style="margin:0; font-size:16px;">Новый пользователь</h3>
+        <button class="icon-btn" id="btnRepEditorClose" type="button" style="height:30px; min-width:30px; font-size:13px;">✕</button>
+      </div>
+
+      <div class="rep-editor-body">
+        <label class="field-label" for="repLoginInput" style="margin-top:0;">Имя / логин</label>
+        <input type="text" id="repLoginInput" placeholder="Например: Гаджи" autocomplete="off" />
+
+        <label class="field-label" for="repPassInput">Пароль</label>
+        <input type="password" id="repPassInput" placeholder="Оставьте пустым, чтобы не менять" autocomplete="new-password" />
+        <div class="hint-text" id="repPassHint">Для нового пользователя пароль обязателен.</div>
+
+        <div class="field-label" style="margin-top:6px;">Возможности в приложении</div>
+        <div class="rep-perm-list">
+          <label class="rep-perm-row"><span>Каталог</span><input type="checkbox" id="permCatalog" checked /></label>
+          <label class="rep-perm-row"><span>Заявка</span><input type="checkbox" id="permOrder" checked /></label>
+          <label class="rep-perm-row"><span>Готовые</span><input type="checkbox" id="permReady" checked /></label>
+          <label class="rep-perm-row"><span>Долги</span><input type="checkbox" id="permDebts" checked /></label>
+          <label class="rep-perm-row"><span>История</span><input type="checkbox" id="permHistory" /></label>
+          <label class="rep-perm-row"><span>Настройки</span><input type="checkbox" id="permSettings" /></label>
+          <label class="rep-perm-row"><span>Отмечать оплаты</span><input type="checkbox" id="permEditPay" checked /></label>
+          <label class="rep-perm-row"><span>Очищать оплаты</span><input type="checkbox" id="permClearPay" /></label>
+          <label class="rep-perm-row"><span>Закупочные цены</span><input type="checkbox" id="permPurchasePrice" /></label>
+        </div>
+
+        <div class="field-label" style="margin-top:6px;">Доступные клиенты (заявки + долги)</div>
+        <select id="repPresetSelect">
+          <option value="">— Подставить из сохранённого отбора —</option>
+        </select>
+        <div class="rep-clients-toolbar">
+          <button type="button" class="chip-mini active" id="btnRepTabSelected">Выбранные (0)</button>
+          <button type="button" class="chip-mini" id="btnRepTabAll">Все из базы</button>
+          <button type="button" class="chip-mini" id="btnRepAllClients">Отметить всех</button>
+          <button type="button" class="chip-mini" id="btnRepClearClients">Очистить</button>
+        </div>
+        <input type="search" id="repClientSearch" placeholder="Поиск клиента..." autocomplete="off" />
+        <div id="repClientCounter" style="font-size:11.5px; color:var(--muted);">Выбрано: 0 (пусто = видны все)</div>
+        <div id="repClientsChecklist" class="rep-clients-box"></div>
+      </div>
+
+      <div class="rep-editor-footer">
+        <button class="btn" id="btnRepSave" type="button">Сохранить</button>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-sec" id="btnRepEditorCancel" type="button">Отмена</button>
+          <button class="btn btn-danger hidden" id="btnRepDelete" type="button">🗑 Удалить пользователя</button>
         </div>
       </div>
     </div>
@@ -2169,7 +2285,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v64</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v65</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2479,7 +2595,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v64';
+  const APP_VERSION = 'v65';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -7864,92 +7980,181 @@
     return null;
   }
 
+  let editingRepOriginalLogin = '';
+  let repClientListMode = 'selected'; // 'selected' | 'all'
+
+  function updateRepClientCounter() {
+    const el = $('repClientCounter');
+    const n = repSelectedClients.size;
+    if (el) {
+      el.textContent = n
+        ? `Выбрано: ${n} (видны только отмеченные)`
+        : 'Выбрано: 0 (пусто = видны все клиенты)';
+    }
+    const tabSel = $('btnRepTabSelected');
+    if (tabSel) tabSel.textContent = `Выбранные (${n})`;
+  }
+
   function renderRepClientsChecklist() {
     const box = $('repClientsChecklist');
     if (!box) return;
     const q = ($('repClientSearch')?.value || '').trim().toLowerCase();
     const all = getAllKnownClients();
-    const list = q ? all.filter(c => c.toLowerCase().includes(q)) : all;
-    box.innerHTML = '';
-    if (!list.length) {
-      box.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:6px;">Клиенты не найдены</div>';
+    const allSet = new Set(all);
+
+    let items = [];
+    if (repClientListMode === 'selected') {
+      const selectedSorted = Array.from(repSelectedClients).sort((a, b) => a.localeCompare(b, 'ru', { sensitivity: 'base' }));
+      items = q ? selectedSorted.filter(c => c.toLowerCase().includes(q)) : selectedSorted;
     } else {
-      const frag = document.createDocumentFragment();
-      list.forEach(name => {
-        const lbl = document.createElement('label');
-        lbl.className = 'filter-item';
-        lbl.style.padding = '6px 8px';
-        const chk = document.createElement('input');
-        chk.type = 'checkbox';
-        chk.checked = repSelectedClients.has(name);
-        chk.onchange = () => {
-          if (chk.checked) repSelectedClients.add(name);
-          else repSelectedClients.delete(name);
-          updateRepClientCounter();
-        };
-        const sp = document.createElement('span');
-        sp.className = 'filter-item-name';
-        sp.textContent = name;
-        lbl.appendChild(chk);
-        lbl.appendChild(sp);
-        frag.appendChild(lbl);
-      });
-      box.appendChild(frag);
+      items = q ? all.filter(c => c.toLowerCase().includes(q)) : all;
     }
+
+    box.innerHTML = '';
+    if (!items.length) {
+      const msg = repClientListMode === 'selected'
+        ? (q ? 'Нет выбранных клиентов по запросу' : 'Клиенты не назначены — нажмите «Все из базы» для добавления')
+        : 'Клиенты не найдены';
+      box.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px;">${msg}</div>`;
+      updateRepClientCounter();
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    items.forEach(name => {
+      const isSel = repSelectedClients.has(name);
+      const row = document.createElement('div');
+      row.className = 'rep-client-item' + (isSel ? ' is-selected' : '');
+
+      const left = document.createElement('div');
+      left.className = 'rep-client-item-left';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = isSel;
+      chk.onchange = () => {
+        if (chk.checked) repSelectedClients.add(name);
+        else repSelectedClients.delete(name);
+        updateRepClientCounter();
+        if (repClientListMode === 'selected') renderRepClientsChecklist();
+        else row.classList.toggle('is-selected', chk.checked);
+      };
+      const sp = document.createElement('span');
+      sp.className = 'rep-client-item-name';
+      sp.textContent = name + (!allSet.has(name) ? ' (нет в базе)' : '');
+      left.appendChild(chk);
+      left.appendChild(sp);
+      left.onclick = (e) => {
+        if (e.target === chk) return;
+        chk.checked = !chk.checked;
+        chk.dispatchEvent(new Event('change'));
+      };
+      row.appendChild(left);
+
+      if (repClientListMode === 'selected') {
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'rep-client-rm-btn';
+        rmBtn.textContent = 'Убрать';
+        rmBtn.onclick = (e) => {
+          e.stopPropagation();
+          repSelectedClients.delete(name);
+          updateRepClientCounter();
+          renderRepClientsChecklist();
+        };
+        row.appendChild(rmBtn);
+      }
+      frag.appendChild(row);
+    });
+    box.appendChild(frag);
     updateRepClientCounter();
   }
 
-  function updateRepClientCounter() {
-    const el = $('repClientCounter');
-    if (!el) return;
-    const n = repSelectedClients.size;
-    el.textContent = n ? `Выбрано клиентов: ${n}` : 'Выбрано: 0 (пусто = доступ ко всем клиентам)';
+  function setRepClientListMode(mode) {
+    repClientListMode = mode === 'all' ? 'all' : 'selected';
+    $('btnRepTabSelected')?.classList.toggle('active', repClientListMode === 'selected');
+    $('btnRepTabAll')?.classList.toggle('active', repClientListMode === 'all');
+    renderRepClientsChecklist();
+  }
+
+  function openRepUserEditor(userObj) {
+    const isNew = !userObj;
+    editingRepOriginalLogin = isNew ? '' : String(userObj.login || '');
+    $('repEditorTitle').textContent = isNew ? 'Новый пользователь' : `Пользователь: ${editingRepOriginalLogin}`;
+    $('repLoginInput').value = isNew ? '' : editingRepOriginalLogin;
+    $('repPassInput').value = '';
+    $('repPassHint').textContent = isNew
+      ? 'Для нового пользователя пароль обязателен.'
+      : 'Оставьте пустым, чтобы сохранить текущий пароль.';
+
+    const p = userObj?.perms || {};
+    $('permCatalog').checked = p.tabCatalog !== false;
+    $('permOrder').checked = p.tabOrder !== false;
+    $('permReady').checked = p.tabReady !== false;
+    $('permDebts').checked = p.tabDebts !== false;
+    $('permHistory').checked = !!p.tabHistory;
+    $('permSettings').checked = !!p.canSettings;
+    $('permEditPay').checked = p.canEditPay !== false;
+    $('permClearPay').checked = !!p.canClearPay;
+    $('permPurchasePrice').checked = p.canSeePurchasePrice !== undefined
+      ? !!p.canSeePurchasePrice
+      : (userObj ? isDefaultPurchasePriceUser(userObj.login) : false);
+
+    const sel = $('repPresetSelect');
+    sel.innerHTML = '<option value="">— Подставить из сохранённого отбора —</option>';
+    debtPresets.forEach(pr => {
+      const opt = document.createElement('option');
+      opt.value = pr.name;
+      opt.textContent = `${pr.name} (${pr.clients.length})`;
+      sel.appendChild(opt);
+    });
+
+    repSelectedClients = new Set(Array.isArray(p.allowedClients) ? p.allowedClients : []);
+    $('repClientSearch').value = '';
+    setRepClientListMode(repSelectedClients.size > 0 ? 'selected' : 'all');
+
+    $('btnRepDelete').classList.toggle('hidden', isNew);
+    $('repUserEditorModal').classList.add('open');
+    setTimeout(() => (isNew ? $('repLoginInput') : $('repPassInput')).focus(), 60);
+  }
+
+  function closeRepUserEditor() {
+    editingRepOriginalLogin = '';
+    $('repUserEditorModal').classList.remove('open');
   }
 
   function renderRepUsersList() {
     const box = $('repUsersList');
     if (!box) return;
+    const users = authState.users || [];
+    const badge = $('repUsersCountBadge');
+    if (badge) badge.textContent = String(users.length);
     box.innerHTML = '';
-    (authState.users || []).forEach((u, idx) => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.style.padding = '8px 10px';
-      card.style.cursor = 'default';
-      const clientCount = Array.isArray(u.perms?.allowedClients) && u.perms.allowedClients.length
-        ? `${u.perms.allowedClients.length} клиентов` : 'все клиенты';
-      card.innerHTML = `
-        <div class="prod-top">
-          <div class="prod-name">${escapeHtml(u.login)}</div>
-          <span class="badge">${clientCount}</span>
+    if (!users.length) {
+      box.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:6px 2px;">Пользователей пока нет. Нажмите «Добавить пользователя».</div>';
+      return;
+    }
+    users.forEach((u, idx) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'rep-user-row';
+      const cnt = Array.isArray(u.perms?.allowedClients) ? u.perms.allowedClients.length : 0;
+      const clientLabel = cnt > 0 ? `${cnt} клиентов` : 'все клиенты';
+      const perms = u.perms || {};
+      const tags = [];
+      if (perms.canEditPay !== false) tags.push('оплаты');
+      if (perms.canSeePurchasePrice) tags.push('закуп');
+      if (perms.canSettings) tags.push('настройки');
+      row.innerHTML = `
+        <div class="rep-user-main">
+          <div class="rep-user-name">${escapeHtml(u.login)}</div>
+          <div class="rep-user-sub">${escapeHtml(clientLabel)}${tags.length ? ` · ${escapeHtml(tags.join(', '))}` : ''}</div>
         </div>
-        <div class="btn-row" style="margin-top:6px;">
-          <button class="btn btn-sec btn-rep-load" type="button" style="padding:6px; font-size:12px;">Загрузить</button>
-          <button class="btn btn-danger btn-rep-del" type="button" style="padding:6px; font-size:12px;">Удалить</button>
+        <div class="rep-user-right">
+          <span class="rep-user-caret">›</span>
         </div>
       `;
-      card.querySelector('.btn-rep-load').onclick = () => {
-        $('repLoginInput').value = u.login;
-        $('repPassInput').value = '';
-        const p = u.perms || {};
-        $('permCatalog').checked = p.tabCatalog !== false;
-        $('permOrder').checked = p.tabOrder !== false;
-        $('permReady').checked = p.tabReady !== false;
-        $('permDebts').checked = p.tabDebts !== false;
-        $('permHistory').checked = !!p.tabHistory;
-        $('permSettings').checked = !!p.canSettings;
-        $('permEditPay').checked = p.canEditPay !== false;
-        $('permClearPay').checked = !!p.canClearPay;
-        $('permPurchasePrice').checked = p.canSeePurchasePrice !== undefined ? !!p.canSeePurchasePrice : isDefaultPurchasePriceUser(u.login);
-        repSelectedClients = new Set(p.allowedClients || []);
-        renderRepClientsChecklist();
-      };
-      card.querySelector('.btn-rep-del').onclick = async () => {
-        authState.users.splice(idx, 1);
-        await dbSet('authState', authState);
-        renderRepUsersList();
-        toast('Представитель удалён');
-      };
-      box.appendChild(card);
+      row.onclick = () => openRepUserEditor(authState.users[idx]);
+      box.appendChild(row);
     });
   }
 
@@ -8069,7 +8274,7 @@
     debtSearchQuery = '';
     if ($('debtSearchInput')) $('debtSearchInput').value = '';
     editingOpId = null;
-    ['debtPayEditOpModal', 'debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
+    ['repUserEditorModal', 'debtPayEditOpModal', 'debtReportModal', 'debtPayModal', 'debtAutoPayModal'].forEach(mid => {
       const el = $(mid);
       if (el) el.classList.remove('open');
     });
@@ -8174,16 +8379,6 @@
     const isAdmin = authState.role === 'admin';
     $('adminUsersSection').classList.toggle('hidden', !isAdmin);
     if (isAdmin) {
-      const sel = $('repPresetSelect');
-      sel.innerHTML = '<option value="">— Из сохранённого отбора (пресета) —</option>';
-      debtPresets.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.name;
-        opt.textContent = `${p.name} (${p.clients.length})`;
-        sel.appendChild(opt);
-      });
-      $('repClientSearch').value = '';
-      renderRepClientsChecklist();
       renderRepUsersList();
     }
     $('authModal').classList.add('open');
@@ -8195,6 +8390,7 @@
     cloudSyncUnlocked = false;
     await dbSet('authState', authState);
     $('authModal').classList.remove('open');
+    closeRepUserEditor();
     stopPayPollTimer();
     resetSessionViewState();
     applyRolePermissions();
@@ -8204,11 +8400,23 @@
   $('authModal').addEventListener('click', (e) => {
     if (e.target === $('authModal')) $('authModal').classList.remove('open');
   });
+
+  $('btnRepAddNew').onclick = () => openRepUserEditor(null);
+  $('btnRepEditorClose').onclick = closeRepUserEditor;
+  $('btnRepEditorCancel').onclick = closeRepUserEditor;
+  $('repUserEditorModal').addEventListener('click', (e) => {
+    if (e.target === $('repUserEditorModal')) closeRepUserEditor();
+  });
+
+  $('btnRepTabSelected').onclick = () => setRepClientListMode('selected');
+  $('btnRepTabAll').onclick = () => setRepClientListMode('all');
+
   $('repPresetSelect').onchange = () => {
     const p = debtPresets.find(x => x.name === $('repPresetSelect').value);
     if (p) {
       repSelectedClients = new Set(p.clients || []);
       renderRepClientsChecklist();
+      toast(`Подставлено клиентов: ${repSelectedClients.size}`);
     }
   };
   $('repClientSearch').addEventListener('input', renderRepClientsChecklist);
@@ -8226,6 +8434,7 @@
     const res = await performLogin($('authLoginInput').value, $('authPassInput').value);
     if (!res.ok) return toast(res.msg);
     $('authModal').classList.remove('open');
+    closeRepUserEditor();
     toast(authState.role === 'admin' ? 'Вход выполнен: Админ' : `Вход выполнен: ${authState.login}`);
     setTimeout(() => checkForUpdates({ silent: true, force: true, onlyIfNoModal: true }), 500);
     if (hasPaymentsSyncConfig()) setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 800);
@@ -8233,10 +8442,20 @@
   $('btnRepSave').onclick = async () => {
     const login = $('repLoginInput').value.trim();
     const pass = $('repPassInput').value;
-    if (!login) return toast('Укажите логин представителя');
-    const existingIdx = (authState.users || []).findIndex(u => u.login.toLowerCase() === login.toLowerCase());
-    if (existingIdx === -1 && !pass) return toast('Задайте пароль для нового представителя');
-    const rawClients = Array.from(repSelectedClients);
+    if (!login) return toast('Укажите имя / логин пользователя');
+    if (login.toLowerCase() === 'admin') return toast('Имя «admin» зарезервировано');
+
+    const users = authState.users || [];
+    const origIdx = editingRepOriginalLogin
+      ? users.findIndex(u => u.login.toLowerCase() === editingRepOriginalLogin.toLowerCase())
+      : -1;
+    const dupIdx = users.findIndex(u => u.login.toLowerCase() === login.toLowerCase());
+    if (dupIdx !== -1 && dupIdx !== origIdx) {
+      return toast('Пользователь с таким именем уже существует');
+    }
+    const targetIdx = origIdx !== -1 ? origIdx : dupIdx;
+    if (targetIdx === -1 && !pass) return toast('Задайте пароль для нового пользователя');
+
     const perms = {
       tabCatalog: $('permCatalog').checked,
       tabOrder: $('permOrder').checked,
@@ -8247,15 +8466,35 @@
       canEditPay: $('permEditPay').checked,
       canClearPay: $('permClearPay').checked,
       canSeePurchasePrice: $('permPurchasePrice').checked,
-      allowedClients: rawClients
+      allowedClients: Array.from(repSelectedClients)
     };
-    const passHash = pass ? await sha256Hex(pass) : authState.users[existingIdx].passHash;
+    const passHash = pass ? await sha256Hex(pass) : users[targetIdx].passHash;
+    const prevCloud = targetIdx !== -1 ? users[targetIdx].cloud : undefined;
+    const prevAi = targetIdx !== -1 ? users[targetIdx].ai : undefined;
     const record = { login, passHash, perms };
-    if (existingIdx >= 0) authState.users[existingIdx] = record;
-    else authState.users.push(record);
+    if (prevCloud) record.cloud = prevCloud;
+    if (prevAi) record.ai = prevAi;
+
+    if (targetIdx >= 0) users[targetIdx] = record;
+    else users.push(record);
+    authState.users = users;
     await dbSet('authState', authState);
     renderRepUsersList();
-    toast('Представитель сохранён');
+    closeRepUserEditor();
+    toast('Пользователь сохранён');
+  };
+  $('btnRepDelete').onclick = async () => {
+    if (!editingRepOriginalLogin) return;
+    const users = authState.users || [];
+    const idx = users.findIndex(u => u.login.toLowerCase() === editingRepOriginalLogin.toLowerCase());
+    if (idx === -1) return;
+    if (!confirm(`Удалить пользователя «${users[idx].login}»?`)) return;
+    users.splice(idx, 1);
+    authState.users = users;
+    await dbSet('authState', authState);
+    renderRepUsersList();
+    closeRepUserEditor();
+    toast('Пользователь удалён');
   };
   $('btnAdminPassSave').onclick = async () => {
     const np = $('adminNewPassInput').value;
@@ -8953,7 +9192,8 @@
     const isDays = debtReportTab === 'days';
     $('btnRepTabDays').classList.toggle('active', isDays);
     $('btnRepTabText').classList.toggle('active', !isDays);
-    $('debtReportDaysList').classList.toggle('hidden', !isDays);
+    $('debtReportDaysList',
+    'repClientsChecklist').classList.toggle('hidden', !isDays);
     $('debtReportText').classList.toggle('hidden', isDays);
 
     const data = collectReportPaymentsByDay();
@@ -11043,7 +11283,7 @@
       if (top.id === 'voiceModal' && typeof stopVoiceRecording === 'function') {
         try { stopVoiceRecording(); } catch {}
       }
-      if (top.id === 'debtPayEditOpModal') editingOpId = null;
+      if (top.id === 'debtPayEditOpModal') editingOpId = null; if (top.id === 'repUserEditorModal') editingRepOriginalLogin = '';
       top.classList.remove('open');
       try { window.history.pushState({ appMain: true }, ''); } catch {}
       return;
