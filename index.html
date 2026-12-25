@@ -1719,7 +1719,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v67</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v68</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2171,7 +2171,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v67</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v68</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2301,7 +2301,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v67</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v68</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2611,7 +2611,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v67';
+  const APP_VERSION = 'v68';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -8213,6 +8213,37 @@
     return `${bundle.exportedAt || ''}|${authPart.length}:${authPart.slice(0, 64)}|${presetsPart.length}|${cloudPart}`;
   }
 
+  async function fetchBundleFromPrivateRepo(opts = {}) {
+    const resolved = resolveGhConfig(opts.customCfg);
+    const repo = String(resolved.repo || '').trim();
+    const token = String(resolved.token || '').trim();
+    const branch = String(resolved.branch || 'main').trim() || 'main';
+    const bundlePath = String(opts.bundlePath || 'config-bundle.json').trim().replace(/^\/+/, '') || 'config-bundle.json';
+
+    if (!repo || !token) return null;
+
+    const encodedPath = bundlePath.split('/').map(encodeURIComponent).join('/');
+    const url = `https://api.github.com/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`;
+
+    const resp = await fetchWithTimeout(url, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Accept': 'application/vnd.github.raw+json'
+      }
+    }, 15000);
+
+    if (resp.status === 404) return null;
+    if (!resp.ok) {
+      throw new Error(`GitHub bundle (${resp.status})`);
+    }
+    const text = await resp.text();
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  }
+
   async function refreshRemoteBundlePermissions(opts = {}) {
     const silent = opts.silent !== false;
     const force = !!opts.force;
@@ -8222,9 +8253,14 @@
     }
     lastBundleRefreshAt = now;
     try {
-      const res = await fetch('./config-bundle.json?t=' + now, { cache: 'no-store' });
-      if (!res.ok) return false;
-      const bundle = await res.json();
+      let bundle = null;
+      const resolved = resolveGhConfig(opts.customCfg);
+      if (resolved.repo && resolved.token) {
+        bundle = await fetchBundleFromPrivateRepo(opts);
+      } else if (opts.allowLocalFallback !== false) {
+        const res = await fetch('./config-bundle.json?t=' + now, { cache: 'no-store' });
+        if (res.ok) bundle = await res.json();
+      }
       if (!bundle || typeof bundle !== 'object') return false;
 
       const digest = computeBundleDigest(bundle);
@@ -8273,7 +8309,7 @@
   }
 
   async function tryFetchRemoteBundle() {
-    return refreshRemoteBundlePermissions({ silent: true, force: true });
+    return refreshRemoteBundlePermissions({ silent: true, force: true, allowLocalFallback: true });
   }
 
   function applyCloudConfigForCurrentUser() {
@@ -10813,8 +10849,9 @@
   }
 
   $('btnSyncCloud').onclick = async () => {
-    await refreshRemoteBundlePermissions({ silent: true, force: true });
-    await syncBaseFromGitHub();
+    const cfg = resolveGhConfig();
+    await refreshRemoteBundlePermissions({ silent: true, force: true, customCfg: cfg, allowLocalFallback: false });
+    await syncBaseFromGitHub(cfg);
     if (hasPaymentsSyncConfig()) await syncPaymentsWithGitHub({ silent: true });
   };
   $('btnSyncCloudFromSettings').onclick = async () => {
@@ -11539,7 +11576,7 @@
       if (document.visibilityState === 'visible') {
         setTimeout(() => checkForUpdates({ silent: true, onlyIfNoModal: true }), 700);
         if (isAuthenticatedSession) {
-          setTimeout(() => refreshRemoteBundlePermissions({ silent: true }), 600);
+          setTimeout(() => refreshRemoteBundlePermissions({ silent: true, allowLocalFallback: false }), 600);
         }
         if (isAuthenticatedSession && hasPaymentsSyncConfig() && (debtPayMeta.dirty || Date.now() - paySyncLastAttemptAt > 30000)) {
           setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 1100);
