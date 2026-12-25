@@ -278,6 +278,7 @@
     .debt-doc-title { font-size: 13px; font-weight: 500; line-height: 1.3; word-break: break-word; }
     .debt-doc-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .debt-doc-paid-tag { font-size: 11px; color: var(--accent); font-weight: 600; margin-top: 3px; }
+    .debt-doc-comment { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.3; word-break: break-word; font-style: italic; }
     .debt-doc-actions { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 4px; flex-shrink: 0; padding-top: 2px; }
     .debt-doc-sum { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .debt-part-btn {
@@ -1719,7 +1720,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v68</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v71</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2171,7 +2172,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v68</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v71</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2301,7 +2302,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v68</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v71</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2611,7 +2612,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v68';
+  const APP_VERSION = 'v71';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -7170,7 +7171,8 @@
             debt,
             items: Array.isArray(d[3]) ? d[3] : [],
             closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0),
-            pays: normalizeDocPays(d[5])
+            pays: normalizeDocPays(d[5]),
+            comment: String(d[6] || '').trim()
           };
         });
         return { client, total, docs };
@@ -7201,7 +7203,8 @@
             debt,
             items: Array.isArray(d.items) ? d.items : [],
             closedIn1C: closedFlag || (debt <= 0.009 && docSum > 0),
-            pays: normalizeDocPays(d.pays)
+            pays: normalizeDocPays(d.pays),
+            comment: String(d.comment || d.cmt || '').trim()
           };
         })
       };
@@ -7799,7 +7802,7 @@
             openInvoiceViewModal(entry.client, doc.title, docItems, doc.docSum || doc.debt, isBaseClosed ? 0 : doc.debt, doc.pays);
           };
           info.innerHTML = `
-            <div class="debt-doc-title">${escapeHtml(doc.title)}</div>
+            <div class="debt-doc-title">${escapeHtml(doc.title)}</div>${doc.comment ? `<div class="debt-doc-comment">💬 ${escapeHtml(doc.comment)}</div>` : ''}
             ${isBaseClosed ? `<div class="debt-doc-paid-tag">✅ Оплачено в 1С${doc.docSum > 0 ? ` (${fmtMoney(doc.docSum)})` : ''}</div>${pays1CHtml}${archivedPay ? `<div class="debt-archived-note">☑️ Отметка <span class="pay-pwa-badge is-muted">📱 PWA</span> скрыта (закрыто в 1С): ${fmtMoney(archivedPay.paid)}${archivedPay.by ? ` · ${escapeHtml(archivedPay.by)}` : ''}${archivedPay.note ? ` · 💬 ${escapeHtml(archivedPay.note)}` : ''}</div>` : ''}` : ''}
             ${isBasePart && isLocalFull ? `<div class="debt-doc-meta">Сумма док.: ${fmtMoney(doc.docSum)} · Ранее в 1С: ${fmtMoney(basePaid)}</div>${pays1CHtml}` : ''}
             ${isBasePart && !isLocalFull ? `<div class="debt-doc-paid-tag">🔸 Частично в 1С: опл. ${fmtMoney(basePaid)} из ${fmtMoney(doc.docSum)}</div>${pays1CHtml}` : ''}
@@ -8499,6 +8502,10 @@
     $('authPassInput').value = '';
     const isAdmin = authState.role === 'admin';
     $('adminUsersSection').classList.toggle('hidden', !isAdmin);
+    const adminPassWrap = $('btnOpenAdminPassModal')?.parentElement;
+    if (adminPassWrap) adminPassWrap.classList.toggle('hidden', !isAdmin);
+    const bundleWrap = $('btnExportBundle')?.closest('div[style*="margin-top:12px"]');
+    if (bundleWrap) bundleWrap.classList.toggle('hidden', !isAdmin);
     if (isAdmin) {
       renderRepUsersList();
     }
