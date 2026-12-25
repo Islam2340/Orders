@@ -1719,7 +1719,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v66</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v67</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Конфигурация облака и права доступа подставятся автоматически после входа.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2171,7 +2171,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v66</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v67</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2301,7 +2301,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v66</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v67</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2611,7 +2611,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v66';
+  const APP_VERSION = 'v67';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -8197,15 +8197,83 @@
     return true;
   }
 
-  async function tryFetchRemoteBundle() {
+  let lastRemoteBundleDigest = '';
+  let lastBundleRefreshAt = 0;
+
+  function computeBundleDigest(bundle) {
+    if (!bundle || typeof bundle !== 'object') return '';
+    const authPart = JSON.stringify(bundle.auth || {});
+    const presetsPart = JSON.stringify(bundle.debtPresets || []);
+    const cloudPart = JSON.stringify({
+      repo: bundle.cloud?.repo || '',
+      branch: bundle.cloud?.branch || '',
+      file: bundle.cloud?.file || '',
+      payments: bundle.cloud?.payments || {}
+    });
+    return `${bundle.exportedAt || ''}|${authPart.length}:${authPart.slice(0, 64)}|${presetsPart.length}|${cloudPart}`;
+  }
+
+  async function refreshRemoteBundlePermissions(opts = {}) {
+    const silent = opts.silent !== false;
+    const force = !!opts.force;
+    const now = Date.now();
+    if (!force && lastBundleRefreshAt && (now - lastBundleRefreshAt) < 15000) {
+      return false;
+    }
+    lastBundleRefreshAt = now;
     try {
-      const res = await fetch('./config-bundle.json?t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch('./config-bundle.json?t=' + now, { cache: 'no-store' });
       if (!res.ok) return false;
       const bundle = await res.json();
-      return await applyConfigBundle(bundle);
+      if (!bundle || typeof bundle !== 'object') return false;
+
+      const digest = computeBundleDigest(bundle);
+      const changed = digest !== lastRemoteBundleDigest;
+      const ok = await applyConfigBundle(bundle);
+      if (!ok) return false;
+      lastRemoteBundleDigest = digest;
+
+      if (isAuthenticatedSession) {
+        applyCloudConfigForCurrentUser();
+        // If current representative was deleted from bundle, force re-login
+        if (authState.role === 'rep') {
+          const stillExists = (authState.users || []).some(
+            u => u.login.toLowerCase() === String(authState.login || '').toLowerCase()
+          );
+          if (!stillExists) {
+            authState.isLoggedIn = false;
+            isAuthenticatedSession = false;
+            cloudSyncUnlocked = false;
+            await dbSet('authState', authState);
+            stopPayPollTimer();
+            resetSessionViewState();
+            applyRolePermissions();
+            showAuthGate(true);
+            if (!silent) toast('Профиль удалён в конфиге — войдите заново');
+            return true;
+          }
+        }
+        applyRolePermissions();
+        hideSensitiveSettingsForRep();
+        if (changed) {
+          expandedDebtClients.clear();
+          debtClientViewMode.clear();
+          autoExpandedPayDateClients.clear();
+          renderCatalog();
+          renderOrder();
+          renderDebts();
+          updateDebtSyncBar();
+          if (!silent) toast('Права и доступ обновлены из конфига');
+        }
+      }
+      return changed;
     } catch {
       return false;
     }
+  }
+
+  async function tryFetchRemoteBundle() {
+    return refreshRemoteBundlePermissions({ silent: true, force: true });
   }
 
   function applyCloudConfigForCurrentUser() {
@@ -10745,6 +10813,7 @@
   }
 
   $('btnSyncCloud').onclick = async () => {
+    await refreshRemoteBundlePermissions({ silent: true, force: true });
     await syncBaseFromGitHub();
     if (hasPaymentsSyncConfig()) await syncPaymentsWithGitHub({ silent: true });
   };
@@ -11469,6 +11538,9 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         setTimeout(() => checkForUpdates({ silent: true, onlyIfNoModal: true }), 700);
+        if (isAuthenticatedSession) {
+          setTimeout(() => refreshRemoteBundlePermissions({ silent: true }), 600);
+        }
         if (isAuthenticatedSession && hasPaymentsSyncConfig() && (debtPayMeta.dirty || Date.now() - paySyncLastAttemptAt > 30000)) {
           setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 1100);
         }
