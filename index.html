@@ -1720,11 +1720,13 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v72</span></h2>
-    <div class="auth-gate-sub">Введите логин и пароль. Если <code>config-bundle.json</code> лежит в приватном репозитории, укажите репозиторий и токен для первичной загрузки прав.</div>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v73</span></h2>
+    <div class="auth-gate-sub">Введите логин и пароль. Можно загрузить <code>config-bundle.json</code> с телефона или из приватного репозитория.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
       <input type="password" id="gatePassInput" placeholder="Пароль" autocomplete="current-password" />
+      <button class="btn btn-sec" id="btnGateImportFile" type="button" style="padding:8px 10px; font-size:12.5px;">⬆ Загрузить config-bundle.json с телефона</button>
+      <input type="file" id="gateBundleFileInput" accept=".json,application/json" class="hidden" />
       <details id="gatePrivateRepoBox" style="border:1px solid var(--border); border-radius:10px; padding:8px 10px; background:var(--surface-2);">
         <summary style="font-size:12.5px; font-weight:600; cursor:pointer; color:var(--text);">Приватный репозиторий для config-bundle.json (опционально)</summary>
         <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
@@ -2184,7 +2186,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v72</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v73</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2314,7 +2316,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v72</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v73</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2624,7 +2626,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v72';
+  const APP_VERSION = 'v73';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -8535,6 +8537,28 @@
       setGateError(msg);
       toast(msg);
     }
+  };
+
+  $('btnGateImportFile').onclick = () => $('gateBundleFileInput').click();
+  $('gateBundleFileInput').onchange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setGateError('');
+    try {
+      const txt = await file.text();
+      const bundle = JSON.parse(txt);
+      if (!bundle || typeof bundle !== 'object') throw new Error('Некорректный формат файла');
+      await applyConfigBundle(bundle);
+      lastRemoteBundleDigest = computeBundleDigest(bundle);
+      applyCloudConfigForCurrentUser();
+      const count = Array.isArray(authState.users) ? authState.users.length : 0;
+      toast(`Пакет прав загружен (${count} польз.). Введите логин и пароль.`);
+    } catch (err) {
+      const msg = 'Ошибка чтения config-bundle.json: ' + (err?.message || 'проверьте файл');
+      setGateError(msg);
+      toast(msg);
+    }
+    e.target.value = '';
   };
 
   $('btnGateLogin').onclick = async () => {
