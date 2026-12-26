@@ -370,12 +370,14 @@
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.45);
       z-index: 50; display: none; align-items: flex-end; justify-content: center;
+      overscroll-behavior: contain;
     }
     .modal-backdrop.open { display: flex; }
     .sheet {
       background: var(--surface); width: 100%; max-width: 600px;
       border-radius: 18px 18px 0 0; padding: 16px;
       max-height: 88vh; overflow-y: auto; border-top: 1px solid var(--border);
+      overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     }
     .sheet-title { font-size: 16px; font-weight: 700; margin: 0 0 10px; }
 
@@ -1446,17 +1448,21 @@
       background: var(--accent); color: var(--accent-text); border-color: var(--accent);
     }
     .pay-report-sheet {
-      max-height: 88vh; display: flex; flex-direction: column;
+      max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;
     }
     .pay-report-filters {
       display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px;
+      flex-shrink: 0;
     }
     .pay-report-days-list {
       display: flex; flex-direction: column; gap: 8px;
-      overflow-y: auto; max-height: 50vh; padding-right: 1px;
+      flex: 1 1 auto; min-height: 0;
+      overflow-y: auto; max-height: 56vh; padding-right: 1px;
       margin-bottom: 8px;
+      overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     }
     .rep-day-card {
+      flex-shrink: 0;
       border-radius: 12px; overflow: hidden;
       background: var(--surface-2); border: 1px solid var(--border);
     }
@@ -1720,7 +1726,7 @@
 <!-- GATE: ОБЯЗАТЕЛЬНЫЙ ВХОД НА НОВОМ УСТРОЙСТВЕ -->
 <div class="auth-gate-backdrop hidden" id="authGateModal">
   <div class="auth-gate-card">
-    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v77</span></h2>
+    <h2 class="auth-gate-title">Вход в систему <span class="badge" style="font-size:11px; vertical-align:middle;">v79</span></h2>
     <div class="auth-gate-sub">Введите логин и пароль. Можно загрузить <code>config-bundle.json</code> с телефона или из приватного репозитория.</div>
     <div style="display:flex; flex-direction:column; gap:8px;">
       <input type="text" id="gateLoginInput" placeholder="Логин (admin или представитель)" autocomplete="username" />
@@ -2186,7 +2192,7 @@
     <div class="sheet">
       <div class="prod-top" style="margin-bottom:6px;">
         <h3 class="sheet-title" style="margin:0;">Вход и права доступа</h3>
-        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v77</span>
+        <span class="badge" id="authCurrentBadge">Админ</span> <span class="badge" style="opacity:0.8;">v79</span>
       </div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
         Локальные профили (пароли хранятся в SHA-256). Для строгой защиты данных без передачи на устройство используйте разные файлы базы на GitHub.
@@ -2316,7 +2322,7 @@
   <div class="modal-backdrop" id="settingsModal">
   <div class="sheet">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v77</span></h3>
+      <h3 class="sheet-title" style="margin:0;">Настройки <span class="badge" style="font-size:11px; vertical-align:middle;">v79</span></h3>
       <button class="icon-btn" id="btnCloseSettings" style="height:32px; min-width:32px;">✕</button>
     </div>
 
@@ -2626,7 +2632,7 @@
   let isAuthenticatedSession = false;
   let cloudSyncUnlocked = false;
   let cloudBundleConfig = null;
-  const APP_VERSION = 'v77';
+  const APP_VERSION = 'v79';
   let authState = {
     role: 'admin',
     login: 'admin',
@@ -5179,9 +5185,27 @@
         }
 
         // 2. Merge remote + local ops (CRDT LWW by id + updatedAt + deleted tombstones + compaction guard)
+        const prevPayIds = new Set(Object.keys(debtPayOps || {}));
+        const hadPrevPaySync = Number(debtPayMeta?.lastSyncAt || 0) > 0 || prevPayIds.size > 0;
         const effectiveCmpBefore = Math.max(remoteCompactedBefore, Number(debtPayMeta.compactedBefore) || 0);
         const { mergedMap, remoteChanged, localChanged } = mergePayOps(debtPayOps, remoteOps, remoteCompactedBefore);
         if (localChanged) finalLocalChanged = true;
+
+        if (hadPrevPaySync) {
+          const myAuthorLower = String(getCurrentAuthorName() || '').trim().toLowerCase();
+          const myLoginLower = String(authState?.login || '').trim().toLowerCase();
+          const brandNewRemote = [];
+          for (const [opId, op] of Object.entries(mergedMap)) {
+            if (!op || op.deleted || !(Number(op.amount) > 0)) continue;
+            if (prevPayIds.has(opId)) continue;
+            const byLower = String(op.by || '').trim().toLowerCase();
+            if (byLower && (byLower === myAuthorLower || byLower === myLoginLower)) continue;
+            brandNewRemote.push(op);
+          }
+          if (brandNewRemote.length > 0 && typeof notifyIncomingRemotePayments === 'function') {
+            try { notifyIncomingRemotePayments(brandNewRemote); } catch {}
+          }
+        }
 
         debtPayOps = mergedMap;
         const nowCompactMs = Date.now();
@@ -5311,6 +5335,9 @@
       }
     }
 
+    if (typeof pushPayConfigToAndroid === 'function') {
+      try { pushPayConfigToAndroid(); } catch {}
+    }
     if (paySyncQueued) {
       paySyncQueued = false;
       setTimeout(() => syncPaymentsWithGitHub({ silent: true }), 150);
@@ -8489,6 +8516,10 @@
     renderOrder();
     renderDebts();
     updateDebtSyncBar();
+    setTimeout(() => {
+      if (typeof pushPayConfigToAndroid === 'function') pushPayConfigToAndroid();
+      if (typeof checkPendingAndroidJson === 'function') checkPendingAndroidJson();
+    }, 350);
     return { ok: true };
   }
 
@@ -10600,6 +10631,7 @@
     updateDebtSyncBar();
     $('settingsModal').classList.remove('open');
     if (hasPaymentsSyncConfig()) syncPaymentsWithGitHub({ silent: true });
+    if (typeof pushPayConfigToAndroid === 'function') pushPayConfigToAndroid();
     toast('Настройки сохранены');
   };
 
@@ -11797,7 +11829,208 @@
         }
       }
     });
+    pushPayConfigToAndroid();
+    checkPendingAndroidJson();
   })();
+
+  // === Android APK Bridge: JSON Open, Payment Sound & Background Sync, Native Share/Save ===
+  let pendingAndroidJsonPayload = null;
+
+  function playWebPaymentChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      const notes = [1046.5, 1318.5, 1568.0]; // C6, E6, G6
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.34);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.36);
+      });
+      setTimeout(() => { try { ctx.close(); } catch {} }, 1200);
+    } catch {}
+  }
+
+  function notifyIncomingRemotePayments(ops) {
+    if (!Array.isArray(ops) || !ops.length) return;
+    const totalSum = ops.reduce((acc, o) => acc + (Number(o.amount) || 0), 0);
+    const sumText = fmtMoney(totalSum);
+    let title = '';
+    let body = '';
+    if (ops.length === 1) {
+      const op = ops[0];
+      title = `💰 Новая оплата: ${sumText}`;
+      const who = op.by ? ` • принял: ${op.by}` : '';
+      body = `${op.client || 'Клиент'}${who}`;
+    } else {
+      title = `💰 Новые оплаты (${ops.length}): ${sumText}`;
+      const clients = [...new Set(ops.map(o => o.client).filter(Boolean))].slice(0, 3).join(', ');
+      const authors = [...new Set(ops.map(o => o.by).filter(Boolean))].join(', ');
+      body = `${clients}${authors ? ' • ' + authors : ''}`;
+    }
+    toast(`${title} — ${body}`);
+    if (window.AndroidBridge && typeof window.AndroidBridge.notifyNewPayments === 'function') {
+      try { window.AndroidBridge.notifyNewPayments(title, body); } catch {}
+    } else {
+      playWebPaymentChime();
+    }
+  }
+
+  function pushPayConfigToAndroid() {
+    if (!window.AndroidBridge || typeof window.AndroidBridge.savePaySyncConfig !== 'function') return;
+    try {
+      const cfg = resolvePayGhConfig();
+      const enabled = !!(isAuthenticatedSession && cfg.enabled && cfg.repo && cfg.token);
+      const myAuthor = String(getCurrentAuthorName() || '').trim();
+      const myLogin = String(authState?.login || '').trim();
+      const seenIds = Object.keys(debtPayOps || {}).slice(-1500);
+      window.AndroidBridge.savePaySyncConfig(
+        enabled,
+        cfg.repo || '',
+        cfg.path || 'payments.json',
+        cfg.branch || 'main',
+        cfg.token || '',
+        myAuthor || myLogin || '',
+        JSON.stringify(seenIds)
+      );
+    } catch {}
+  }
+
+  async function processIncomingAndroidJson(fileName, text) {
+    const cleanName = String(fileName || 'order.json').trim() || 'order.json';
+    const rawText = String(text || '').trim();
+    if (!rawText) return;
+    try {
+      const parsedObj = JSON.parse(rawText);
+      // 1) Check if it's a config-bundle.json
+      if (parsedObj && typeof parsedObj === 'object' && !Array.isArray(parsedObj) &&
+          (parsedObj.format === 'orders-1c-pwa-bundle' || (parsedObj.auth && parsedObj.cloud))) {
+        await applyConfigBundle(parsedObj);
+        applyCloudConfigForCurrentUser();
+        if (typeof renderRepUsersList === 'function') renderRepUsersList();
+        toast(`Пакет доступа загружен: ${cleanName}`);
+        return;
+      }
+      // 2) Otherwise treat as an Order JSON
+      if (!isAuthenticatedSession) {
+        pendingAndroidJsonPayload = { fileName: cleanName, text: rawText };
+        toast('Войдите в профиль, чтобы открыть заявку из JSON');
+        return;
+      }
+      const ord = parseImportedJsonOrder(rawText, cleanName);
+      openImportedJsonOrderModal(ord);
+    } catch (err) {
+      toast(`Ошибка JSON (${cleanName}): ${err?.message || 'неверный формат'}`);
+    }
+  }
+
+  window.__onAndroidIncomingJson = (fileName, base64Text) => {
+    try {
+      const decoded = decodeBase64Utf8(String(base64Text || ''));
+      processIncomingAndroidJson(fileName, decoded);
+    } catch (err) {
+      toast('Не удалось прочитать JSON-файл');
+    }
+  };
+
+  window.__onAndroidBack = () => {
+    const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+    if (openModals.length > 0) {
+      const topModal = openModals[openModals.length - 1];
+      if (topModal.id === 'authGateModal') return false;
+      topModal.classList.remove('open');
+      return true;
+    }
+    return false;
+  };
+
+  function checkPendingAndroidJson() {
+    if (pendingAndroidJsonPayload && isAuthenticatedSession) {
+      const payload = pendingAndroidJsonPayload;
+      pendingAndroidJsonPayload = null;
+      processIncomingAndroidJson(payload.fileName, payload.text);
+      return;
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.consumePendingJson === 'function') {
+      try {
+        const raw = window.AndroidBridge.consumePendingJson();
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && obj.b64) {
+            window.__onAndroidIncomingJson(obj.name || 'order.json', obj.b64);
+          }
+        }
+      } catch {}
+    }
+  }
+
+  // Native Android share/download bridge for WebView
+  if (window.AndroidBridge) {
+    const blobToBase64 = (blob) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const res = String(reader.result || '');
+        const idx = res.indexOf(',');
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
+    if (typeof window.AndroidBridge.shareFile === 'function') {
+      navigator.canShare = (data) => !!(data && (data.text || (Array.isArray(data.files) && data.files.length > 0)));
+      navigator.share = async (data) => {
+        if (!data) return;
+        if (Array.isArray(data.files) && data.files.length > 0) {
+          const f = data.files[0];
+          const b64 = await blobToBase64(f);
+          window.AndroidBridge.shareFile(b64, f.name || 'file.dat', f.type || 'application/octet-stream', data.title || f.name || 'Заявки 1С');
+          return;
+        }
+        if (data.text && typeof window.AndroidBridge.shareText === 'function') {
+          window.AndroidBridge.shareText(data.title || 'Заявки 1С', String(data.text));
+        }
+      };
+    }
+
+    if (typeof window.AndroidBridge.saveFile === 'function') {
+      const origCreateElement = document.createElement.bind(document);
+      const origClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function() {
+        if (this.download && this.href && (this.href.startsWith('blob:') || this.href.startsWith('data:'))) {
+          const fname = this.download;
+          const href = this.href;
+          fetch(href).then(r => r.blob()).then(b => blobToBase64(b).then(b64 => {
+            window.AndroidBridge.saveFile(b64, fname, b.type || 'application/octet-stream');
+          })).catch(() => origClick.call(this));
+          return;
+        }
+        return origClick.call(this);
+      };
+    }
+  }
+
+  // Periodic foreground payment check (every 60s) + Android config sync
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && isAuthenticatedSession && hasPaymentsSyncConfig()) {
+      syncPaymentsWithGitHub({ silent: true });
+    }
+  }, 60000);
+
+  setTimeout(() => {
+    pushPayConfigToAndroid();
+    checkPendingAndroidJson();
+  }, 1500);
+
 })();
 </script>
 </body>
